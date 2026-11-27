@@ -62,7 +62,7 @@ public struct NKSession: Sendable {
         return URLSession(configuration: config, delegate: extensionSessionDelegate, delegateQueue: .main)
     }
 
-    /// The delegate of the extension sessions, which every account shares.
+    /// The delegate of the extension sessions, without an account, so they answer client certificate challenges by host only.
     private let extensionSessionDelegate: URLSessionDelegate
 
     init(nkCommonInstance: NKCommon,
@@ -87,7 +87,7 @@ public struct NKSession: Sendable {
         self.httpMaximumConnectionsPerHost = httpMaximumConnectionsPerHost
         self.httpMaximumConnectionsPerHostInDownload = httpMaximumConnectionsPerHostInDownload
         self.httpMaximumConnectionsPerHostInUpload = httpMaximumConnectionsPerHostInUpload
-        self.backgroundSessionDelegate = NKBackground(nkCommonInstance: nkCommonInstance)
+        self.backgroundSessionDelegate = NKBackground(nkCommonInstance: nkCommonInstance, account: account)
         self.extensionSessionDelegate = NKBackground(nkCommonInstance: nkCommonInstance)
 
         // Strange but works ?!?!
@@ -104,7 +104,7 @@ public struct NKSession: Sendable {
 
         configurationSessionData.httpCookieStorage = HTTPCookieStorage.sharedCookieStorage(forGroupContainerIdentifier: sharedCookieStorage)
         sessionData = sessionDataOverride ?? Alamofire.Session(configuration: configurationSessionData,
-                                                               delegate: NextcloudKitSessionDelegate(nkCommonInstance: nkCommonInstance),
+                                                               delegate: NextcloudKitSessionDelegate(nkCommonInstance: nkCommonInstance, account: account),
                                                                rootQueue: nkCommonInstance.rootQueue,
                                                                requestQueue: nkCommonInstance.requestQueue,
                                                                serializationQueue: nkCommonInstance.serializationQueue,
@@ -117,7 +117,7 @@ public struct NKSession: Sendable {
         configurationSessionDataNoCache.httpCookieStorage = HTTPCookieStorage.sharedCookieStorage(forGroupContainerIdentifier: sharedCookieStorage)
 
         sessionDataNoCache = Alamofire.Session(configuration: configurationSessionDataNoCache,
-                                               delegate: NextcloudKitSessionDelegate(nkCommonInstance: nkCommonInstance),
+                                               delegate: NextcloudKitSessionDelegate(nkCommonInstance: nkCommonInstance, account: account),
                                                rootQueue: nkCommonInstance.rootQueue,
                                                requestQueue: nkCommonInstance.requestQueue,
                                                serializationQueue: nkCommonInstance.serializationQueue,

@@ -18,8 +18,12 @@ private func backgroundTransferLocation(for url: URL?) -> (fileName: String, ser
 public final class NKBackground: NSObject, URLSessionTaskDelegate, URLSessionDelegate, URLSessionDownloadDelegate {
     let nkCommonInstance: NKCommon
 
-    public init(nkCommonInstance: NKCommon) {
+    /// The account whose client certificate comes first when this is a session's delegate; `nil` to match by host only.
+    let account: String?
+
+    public init(nkCommonInstance: NKCommon, account: String? = nil) {
         self.nkCommonInstance = nkCommonInstance
+        self.account = account
         super.init()
     }
 
@@ -289,6 +293,10 @@ public final class NKBackground: NSObject, URLSessionTaskDelegate, URLSessionDel
         let (fileName, serverUrl) = backgroundTransferLocation(for: task.currentRequest?.url) ?? ("", "")
         var nkError: NKError = .success
 
+        if let response = task.response as? HTTPURLResponse {
+            NKClientCertificateChallengeLog.shared.recordResponse(url: response.url, statusCode: response.statusCode)
+        }
+
         if let response = (task.response as? HTTPURLResponse) {
             if response.statusCode >= 200 && response.statusCode < 300 {
                 if let error = error {
@@ -311,6 +319,15 @@ public final class NKBackground: NSObject, URLSessionTaskDelegate, URLSessionDel
     }
 
     public func urlSession(_ session: URLSession, didReceive challenge: URLAuthenticationChallenge, completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
+        #if os(iOS) || os(visionOS)
+        if challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodClientCertificate,
+           let store = nkCommonInstance.clientIdentityStore {
+            let resolution = store.resolve(challenge, account: account)
+            completionHandler(resolution.disposition, resolution.credential)
+            return
+        }
+        #endif
+
         if self.nkCommonInstance.delegate == nil {
             completionHandler(URLSession.AuthChallengeDisposition.performDefaultHandling, nil)
         } else {
