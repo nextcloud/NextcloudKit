@@ -31,7 +31,9 @@ public protocol NextcloudKitDelegate: AnyObject, Sendable {
 }
 
 public extension NextcloudKitDelegate {
-    func authenticationChallenge(_ session: URLSession, didReceive challenge: URLAuthenticationChallenge, completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) { }
+    func authenticationChallenge(_ session: URLSession, didReceive challenge: URLAuthenticationChallenge, completionHandler: @Sendable @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
+        completionHandler(.performDefaultHandling, nil)
+    }
     func urlSessionDidFinishEvents(forBackgroundURLSession session: URLSession) { }
 
     func networkReachabilityObserver(_ typeReachability: NKTypeReachability) { }
