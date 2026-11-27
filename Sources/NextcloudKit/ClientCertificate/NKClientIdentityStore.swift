@@ -1,0 +1,512 @@
+// SPDX-FileCopyrightText: Nextcloud GmbH
+// SPDX-FileCopyrightText: 2026 Milen Pivchev
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#if os(iOS) || os(visionOS)
+
+import Foundation
+import Security
+
+///
+/// Keeps client certificates (identities) in the keychain and answers TLS client certificate challenges with them.
+///
+/// An identity is presented only to the host and port it's bound to: through an account, a host binding, a login attempt
+/// or the account's allowed hosts. Other hosts never see it.
+/// Every change bumps ``generation`` in the app group and posts a Darwin notification, so all processes start new connections.
+///
+public final class NKClientIdentityStore: @unchecked Sendable {
+    static let labelPrefix = "com.nextcloud.mtls.identity."
+    static let chainService = "com.nextcloud.mtls.chain"
+    static let bindingsService = "com.nextcloud.mtls.bindings"
+    static let bindingsAccount = "bindings"
+    static let generationKey = "com.nextcloud.mtls.generation"
+
+    /// Login attempts, and imports never bound, are removed after this.
+    static let loginAttemptLifetime: TimeInterval = 24 * 60 * 60
+
+    struct ImportedIdentity {
+        let identity: SecIdentity
+        let certificate: SecCertificate
+        let intermediates: [SecCertificate]
+    }
+
+    enum Resolution {
+        case identity(SecIdentity, intermediates: [SecCertificate], fingerprint: String)
+        case none
+        case locked
+    }
+
+    let keychain: NKClientIdentityKeychain
+    let changeNotificationName: String
+    private let defaults: UserDefaults
+    private let now: @Sendable () -> Date
+    private let lock = NSRecursiveLock()
+    private var allowedHosts: [String: Set<NKClientCertificateHost>] = [:]
+
+    ///
+    /// - Parameters:
+    ///   - accessGroup: The keychain access group the app shares with its extensions. When `nil`, the first group of the entitlements.
+    ///   - groupIdentifier: The app group in which ``generation`` is shared with the extensions.
+    ///
+    public convenience init(accessGroup: String?, groupIdentifier: String? = nil) {
+        self.init(keychain: NKSystemClientIdentityKeychain(accessGroup: accessGroup), groupIdentifier: groupIdentifier)
+    }
+
+    init(keychain: NKClientIdentityKeychain, groupIdentifier: String?, now: @escaping @Sendable () -> Date = { Date() }) {
+        self.keychain = keychain
+        self.defaults = groupIdentifier.flatMap { UserDefaults(suiteName: $0) } ?? .standard
+        self.changeNotificationName = "com.nextcloud.mtls.changed." + (groupIdentifier ?? "default")
+        self.now = now
+    }
+
+    // MARK: - Generation
+
+    ///
+    /// Changes whenever identities or bindings change, in any process of the app group.
+    ///
+    public var generation: Int {
+        defaults.integer(forKey: Self.generationKey)
+    }
+
+    private func didChange() {
+        defaults.set(generation &+ 1, forKey: Self.generationKey)
+        CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), CFNotificationName(changeNotificationName as CFString), nil, nil, true)
+    }
+
+    // MARK: - Import
+
+    ///
+    /// Imports the identity of a PKCS #12 file with its intermediate certificates.
+    ///
+    /// Bind it with ``bind(_:account:serverURL:)`` or ``setLoginAttempt(_:hosts:)``. Identities never bound are removed after a day.
+    ///
+    @discardableResult
+    public func importPKCS12(_ data: Data, password: String) throws(NKClientIdentityError) -> NKClientIdentity {
+        let imported = try Self.parsePKCS12(data, password: password)
+        let fingerprint = NKClientIdentity.fingerprint(of: imported.certificate)
+        let label = Self.label(for: fingerprint)
+
+        lock.lock()
+        defer { lock.unlock() }
+
+        try keychain.addIdentity(imported.identity, label: label)
+        try keychain.setData(Self.encode(imported.intermediates), service: Self.chainService, account: fingerprint)
+
+        guard try keychain.identity(label: label) != nil else { throw .noIdentity }
+
+        var bindings = try loadBindings()
+
+        if let index = bindings.loginAttempts.firstIndex(where: { $0.fingerprint == fingerprint }) {
+            bindings.loginAttempts[index].date = now()
+        } else if bindings.referencedFingerprints.contains(fingerprint) == false {
+            bindings.loginAttempts.append(.init(fingerprint: fingerprint, hosts: [], date: now()))
+        }
+
+        try collectGarbage(&bindings)
+        didChange()
+
+        return NKClientIdentity(certificate: imported.certificate, hasIntermediates: imported.intermediates.isEmpty == false)
+    }
+
+    ///
+    /// Moves a client certificate the app stored itself, such as a PKCS #12 file and its password, into the store and binds it to the account.
+    ///
+    /// Returns once the identity has been written and read back, so the caller can delete its own copy afterwards. A `nil` password is tried as empty.
+    ///
+    @discardableResult
+    public func migrateLegacyPKCS12(data: Data, password: String?, account: String, serverURL: URL) throws(NKClientIdentityError) -> NKClientIdentity {
+        let identity = try importPKCS12(data, password: password ?? "")
+
+        try bind(identity.fingerprint, account: account, serverURL: serverURL)
+
+        guard let stored = try loadIdentity(fingerprint: identity.fingerprint) else { throw .noIdentity }
+
+        return stored
+    }
+
+    static func parsePKCS12(_ data: Data, password: String) throws(NKClientIdentityError) -> ImportedIdentity {
+        var items: CFArray?
+        let status = SecPKCS12Import(data as CFData, [kSecImportExportPassphrase as String: password] as CFDictionary, &items)
+
+        guard status == errSecSuccess else { throw NKClientIdentityError(importStatus: status, password: password) }
+
+        let entries = items as? [[String: Any]] ?? []
+        let identities: [SecIdentity] = entries.compactMap { entry in
+            guard let value = entry[kSecImportItemIdentity as String], CFGetTypeID(value as CFTypeRef) == SecIdentityGetTypeID() else { return nil }
+
+            // swiftlint:disable:next force_cast
+            return (value as! SecIdentity)
+        }
+
+        guard identities.count < 2 else { throw .multipleIdentities }
+
+        guard let identity = identities.first else { throw .noIdentity }
+
+        var certificate: SecCertificate?
+        SecIdentityCopyCertificate(identity, &certificate)
+
+        guard let certificate else { throw .noIdentity }
+
+        let chain = entries.flatMap { $0[kSecImportItemCertChain as String] as? [SecCertificate] ?? [] }
+
+        return ImportedIdentity(identity: identity, certificate: certificate, intermediates: orderedIntermediates(for: certificate, from: chain))
+    }
+
+    ///
+    /// The certificates from the one that issued the leaf upwards, without the leaf and without a self-signed root.
+    ///
+    static func orderedIntermediates(for leaf: SecCertificate, from certificates: [SecCertificate]) -> [SecCertificate] {
+        var pool: [(certificate: SecCertificate, names: NKCertificateDERReader)] = []
+        var seen: Set<Data> = [SecCertificateCopyData(leaf) as Data]
+
+        for certificate in certificates {
+            let der = SecCertificateCopyData(certificate) as Data
+
+            if seen.insert(der).inserted, let names = NKCertificateDERReader(der: der) {
+                pool.append((certificate, names))
+            }
+        }
+
+        var result: [SecCertificate] = []
+        var current = NKCertificateDERReader(der: SecCertificateCopyData(leaf) as Data)
+
+        while let names = current, names.issuer != names.subject,
+              let index = pool.firstIndex(where: { $0.names.subject == names.issuer }) {
+            let issuer = pool.remove(at: index)
+
+            guard issuer.names.issuer != issuer.names.subject else { break }
+
+            result.append(issuer.certificate)
+            current = issuer.names
+        }
+
+        return result
+    }
+
+    // MARK: - Bindings
+
+    ///
+    /// Presents the identity to the server's host and port for the account's requests.
+    ///
+    /// The account's previous identity is removed unless something else is still bound to it.
+    ///
+    public func bind(_ fingerprint: String, account: String, serverURL: URL) throws(NKClientIdentityError) {
+        guard let host = NKClientCertificateHost(url: serverURL) else { throw .keychain(errSecParam) }
+
+        lock.lock()
+        defer { lock.unlock() }
+
+        var bindings = try loadBindings()
+        bindings.accounts[account] = .init(fingerprint: fingerprint, host: host.description)
+        bindings.loginAttempts.removeAll { $0.fingerprint == fingerprint }
+
+        if bindings.hosts[host.description] == fingerprint {
+            bindings.hosts[host.description] = nil
+        }
+
+        try collectGarbage(&bindings)
+        didChange()
+    }
+
+    ///
+    /// Removes the account's binding.
+    ///
+    /// - Parameter deleteIdentity: Whether the identity is deleted, unless something else is still bound to it.
+    ///   When `false`, it stays bound to the account's host, so logging in again needs no import, e.g. after the server revoked the account's password.
+    ///
+    public func unbind(account: String, deleteIdentity: Bool) throws(NKClientIdentityError) {
+        lock.lock()
+        defer { lock.unlock() }
+
+        var bindings = try loadBindings()
+
+        guard let binding = bindings.accounts.removeValue(forKey: account) else { return }
+
+        if deleteIdentity == false {
+            bindings.hosts[binding.host] = binding.fingerprint
+        }
+
+        allowedHosts[account] = nil
+
+        try collectGarbage(&bindings)
+        didChange()
+    }
+
+    ///
+    /// Presents the identity to these hosts for requests of no account during a login: the entered address, the login page, the poll endpoint and the server it returns.
+    ///
+    /// Calling it again for the same identity adds hosts. Bind the identity once the account exists; the attempt is removed after a day otherwise.
+    ///
+    public func setLoginAttempt(_ fingerprint: String, hosts: [URL]) throws(NKClientIdentityError) {
+        let keys = hosts.compactMap { NKClientCertificateHost(url: $0)?.description }
+
+        lock.lock()
+        defer { lock.unlock() }
+
+        var bindings = try loadBindings()
+
+        let index = bindings.loginAttempts.firstIndex { $0.fingerprint == fingerprint } ?? {
+            bindings.loginAttempts.append(.init(fingerprint: fingerprint, hosts: [], date: now()))
+            return bindings.loginAttempts.count - 1
+        }()
+
+        for key in keys where bindings.loginAttempts[index].hosts.contains(key) == false {
+            bindings.loginAttempts[index].hosts.append(key)
+        }
+
+        bindings.loginAttempts[index].date = now()
+
+        try collectGarbage(&bindings)
+        didChange()
+    }
+
+    ///
+    /// Also presents the account's identity to these hosts in this process, e.g. to the document server of Collabora Online.
+    ///
+    public func setAllowedHosts(_ urls: [URL], forAccount account: String) {
+        lock.lock()
+        defer { lock.unlock() }
+
+        allowedHosts[account] = Set(urls.compactMap { NKClientCertificateHost(url: $0) })
+    }
+
+    // MARK: - Removal
+
+    ///
+    /// Deletes the identity and every binding to it.
+    ///
+    public func remove(fingerprint: String) throws(NKClientIdentityError) {
+        lock.lock()
+        defer { lock.unlock() }
+
+        var bindings = try loadBindings()
+        bindings.removeAll(fingerprint: fingerprint)
+
+        try saveBindings(bindings)
+        try deleteIdentity(fingerprint: fingerprint)
+        didChange()
+    }
+
+    ///
+    /// Deletes every identity and binding of the store, e.g. when the app is reset.
+    ///
+    public func removeAll() throws(NKClientIdentityError) {
+        lock.lock()
+        defer { lock.unlock() }
+
+        for label in try keychain.identityLabels(prefix: Self.labelPrefix) {
+            try keychain.deleteIdentity(label: label)
+        }
+
+        try keychain.deleteData(service: Self.chainService, account: nil)
+        try keychain.deleteData(service: Self.bindingsService, account: nil)
+        allowedHosts.removeAll()
+        didChange()
+    }
+
+    // MARK: - Queries
+
+    ///
+    /// The identity bound to the account, ``NKClientIdentity/isMissing`` when it's gone from the keychain.
+    ///
+    public func identity(forAccount account: String) -> NKClientIdentity? {
+        lock.lock()
+        defer { lock.unlock() }
+
+        guard let binding = try? loadBindings().accounts[account] else { return nil }
+
+        do {
+            return try loadIdentity(fingerprint: binding.fingerprint) ?? .missing(fingerprint: binding.fingerprint)
+        } catch {
+            return nil
+        }
+    }
+
+    ///
+    /// The identity a challenge from this server's host would be answered with, ignoring the certificate authorities the server names.
+    ///
+    public func identity(for url: URL, account: String? = nil) -> NKClientIdentity? {
+        guard let host = NKClientCertificateHost(url: url), case .identity(let identity, let intermediates, _) = resolution(for: host, distinguishedNames: [], account: account) else { return nil }
+
+        var certificate: SecCertificate?
+        SecIdentityCopyCertificate(identity, &certificate)
+
+        return certificate.map { NKClientIdentity(certificate: $0, hasIntermediates: intermediates.isEmpty == false) }
+    }
+
+    public func identity(fingerprint: String) -> NKClientIdentity? {
+        lock.lock()
+        defer { lock.unlock() }
+
+        return try? loadIdentity(fingerprint: fingerprint)
+    }
+
+    private func loadIdentity(fingerprint: String) throws(NKClientIdentityError) -> NKClientIdentity? {
+        guard let credential = try loadCredential(fingerprint: fingerprint) else { return nil }
+
+        return NKClientIdentity(certificate: credential.certificate, hasIntermediates: credential.intermediates.isEmpty == false)
+    }
+
+    // MARK: - Challenges
+
+    ///
+    /// Answers a client certificate challenge with the identity bound to its host and port, or with default handling when there is none.
+    ///
+    /// The account's own identity comes first, then login attempts, host bindings and other accounts on the host.
+    /// The certificate authorities the server names break ties. A locked keychain cancels the challenge rather than continuing without a certificate.
+    ///
+    public func resolve(_ challenge: URLAuthenticationChallenge, account: String?) -> (disposition: URLSession.AuthChallengeDisposition, credential: URLCredential?) {
+        let space = challenge.protectionSpace
+
+        guard space.authenticationMethod == NSURLAuthenticationMethodClientCertificate else { return (.performDefaultHandling, nil) }
+
+        let host = NKClientCertificateHost(host: space.host, port: space.port)
+
+        switch resolution(for: host, distinguishedNames: space.distinguishedNames ?? [], account: account) {
+        case .identity(let identity, let intermediates, _):
+            NKClientCertificateChallengeLog.shared.recordChallenge(host: host, presentedIdentity: true)
+
+            return (.useCredential, URLCredential(identity: identity, certificates: intermediates.isEmpty ? nil : intermediates, persistence: .forSession))
+
+        case .none:
+            NKClientCertificateChallengeLog.shared.recordChallenge(host: host, presentedIdentity: false)
+
+            return (.performDefaultHandling, nil)
+
+        case .locked:
+            nkLog(error: "The keychain is locked, cancelling the client certificate challenge of \(host)")
+
+            return (.cancelAuthenticationChallenge, nil)
+        }
+    }
+
+    func resolution(for host: NKClientCertificateHost, distinguishedNames: [Data], account: String?) -> Resolution {
+        lock.lock()
+        defer { lock.unlock() }
+
+        let bindings: NKClientIdentityBindings
+
+        do {
+            bindings = try loadBindings()
+        } catch {
+            return error.isKeychainLocked ? .locked : .none
+        }
+
+        let candidates = bindings.candidates(for: host, account: account, allowedHosts: account.flatMap { allowedHosts[$0] } ?? [])
+        var fallback: Resolution?
+
+        for fingerprint in candidates {
+            let credential: (identity: SecIdentity, certificate: SecCertificate, intermediates: [SecCertificate])?
+
+            do {
+                credential = try loadCredential(fingerprint: fingerprint)
+            } catch {
+                if error.isKeychainLocked {
+                    return .locked
+                }
+
+                continue
+            }
+
+            guard let credential else { continue }
+
+            let resolution = Resolution.identity(credential.identity, intermediates: credential.intermediates, fingerprint: fingerprint)
+            let issuers = Self.issuerNames(of: credential.certificate, intermediates: credential.intermediates)
+
+            if distinguishedNames.isEmpty || issuers.contains(where: distinguishedNames.contains) {
+                return resolution
+            }
+
+            fallback = fallback ?? resolution
+        }
+
+        return fallback ?? .none
+    }
+
+    ///
+    /// The names a server may list as acceptable certificate authorities for this identity.
+    ///
+    static func issuerNames(of certificate: SecCertificate, intermediates: [SecCertificate]) -> [Data] {
+        var names: [Data] = []
+
+        if let leaf = NKCertificateDERReader(der: SecCertificateCopyData(certificate) as Data) {
+            names.append(leaf.issuer)
+        }
+
+        for intermediate in intermediates {
+            if let reader = NKCertificateDERReader(der: SecCertificateCopyData(intermediate) as Data) {
+                names += [reader.subject, reader.issuer]
+            }
+        }
+
+        return names
+    }
+
+    // MARK: - Storage
+
+    static func label(for fingerprint: String) -> String {
+        labelPrefix + fingerprint
+    }
+
+    static func encode(_ certificates: [SecCertificate]) -> Data {
+        certificates.reduce(into: Data()) { $0.append(SecCertificateCopyData($1) as Data) }
+    }
+
+    static func decode(_ data: Data) -> [SecCertificate] {
+        NKCertificateDERReader.split(data).compactMap { SecCertificateCreateWithData(nil, $0 as CFData) }
+    }
+
+    private func loadCredential(fingerprint: String) throws(NKClientIdentityError) -> (identity: SecIdentity, certificate: SecCertificate, intermediates: [SecCertificate])? {
+        guard let identity = try keychain.identity(label: Self.label(for: fingerprint)) else { return nil }
+
+        var certificate: SecCertificate?
+        SecIdentityCopyCertificate(identity, &certificate)
+
+        guard let certificate else { return nil }
+
+        let chain = try keychain.data(service: Self.chainService, account: fingerprint) ?? Data()
+
+        return (identity, certificate, Self.decode(chain))
+    }
+
+    func loadBindings() throws(NKClientIdentityError) -> NKClientIdentityBindings {
+        guard let data = try keychain.data(service: Self.bindingsService, account: Self.bindingsAccount) else { return NKClientIdentityBindings() }
+
+        // An unreadable item must not look empty, or garbage collection would delete every identity.
+        guard let bindings = try? JSONDecoder().decode(NKClientIdentityBindings.self, from: data) else { throw .keychain(errSecDecode) }
+
+        return bindings
+    }
+
+    private func saveBindings(_ bindings: NKClientIdentityBindings) throws(NKClientIdentityError) {
+        guard let data = try? JSONEncoder().encode(bindings) else { throw .keychain(errSecParam) }
+
+        try keychain.setData(data, service: Self.bindingsService, account: Self.bindingsAccount)
+    }
+
+    ///
+    /// Saves the bindings without expired login attempts, then deletes the identities nothing is bound to.
+    ///
+    private func collectGarbage(_ bindings: inout NKClientIdentityBindings) throws(NKClientIdentityError) {
+        bindings.removeLoginAttempts(olderThan: now().addingTimeInterval(-Self.loginAttemptLifetime))
+
+        try saveBindings(bindings)
+
+        let referenced = bindings.referencedFingerprints
+
+        for label in try keychain.identityLabels(prefix: Self.labelPrefix) {
+            let fingerprint = String(label.dropFirst(Self.labelPrefix.count))
+
+            if referenced.contains(fingerprint) == false {
+                try deleteIdentity(fingerprint: fingerprint)
+            }
+        }
+    }
+
+    private func deleteIdentity(fingerprint: String) throws(NKClientIdentityError) {
+        try keychain.deleteIdentity(label: Self.label(for: fingerprint))
+        try keychain.deleteData(service: Self.chainService, account: fingerprint)
+    }
+}
+
+#endif
