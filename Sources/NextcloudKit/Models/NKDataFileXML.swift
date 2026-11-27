@@ -279,7 +279,12 @@ public class NKDataFileXML: NSObject {
 
     func convertDataFile(xmlData: Data, nkSession: NKSession, rootFileName: String, showHiddenFiles: Bool, includeHiddenFiles: [String]) async -> [NKFile] {
         var files: [NKFile] = []
-        let rootFiles = "/" + nkSession.dav + "/files/"
+        let basePath = URLComponents(string: nkSession.urlBase)?.percentEncodedPath ?? ""
+        let encodedWebroot = NSString.path(withComponents: ["/", basePath])
+        let decodedWebroot = encodedWebroot.removingPercentEncoding ?? encodedWebroot
+        let acceptsDecodedWebroot = decodedWebroot != encodedWebroot
+            && encodedWebroot.range(of: "%2F", options: .caseInsensitive) == nil
+        let rootFiles = NSString.path(withComponents: [encodedWebroot, nkSession.dav, "files"]) + "/"
         let davUserId = nkSession.userId.isEmpty ? nkSession.user : nkSession.userId
         guard let baseUrl = self.nkCommonInstance.getHostName(urlString: nkSession.urlBase) else {
             return files
@@ -315,7 +320,11 @@ public class NKDataFileXML: NSObject {
                 file.account = nkSession.account
 
                 // path
-                let parentPath = (fileNamePath as NSString).deletingLastPathComponent + "/"
+                var parentPath = (fileNamePath as NSString).deletingLastPathComponent + "/"
+                // SabreDAV can copy the decoded webroot verbatim and encode the suffix separately.
+                if acceptsDecodedWebroot, parentPath.hasPrefix(decodedWebroot + "/") {
+                    parentPath = encodedWebroot + parentPath.dropFirst(decodedWebroot.count)
+                }
                 file.path = parentPath.removingPercentEncoding ?? ""
 
                 // fileName
@@ -325,7 +334,7 @@ public class NKDataFileXML: NSObject {
                 // An encoded separator in the parent must not match the DAV Files collection.
                 if parentPath == rootFiles, file.fileName.utf8.elementsEqual(davUserId.utf8) {
                     file.fileName = rootFileName
-                    file.serverUrl = baseUrl + rootFiles + davUserId
+                    file.serverUrl = baseUrl + file.path + davUserId
                 } else {
                     file.serverUrl = baseUrl + file.path.dropLast()
                 }
