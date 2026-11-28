@@ -9,21 +9,21 @@ import Testing
 import WebKit
 
 ///
-/// Tests for the page load rules of ``ProviderSignUpModel``, which need no page to load.
+/// Tests for the page load rules of ``WebLoginModel``, which need no page to load.
 ///
 @MainActor
 @Suite
-struct ProviderSignUpModelTests {
+struct WebLoginModelTests {
     // Nothing listens on port 1, so a load the model starts by itself goes nowhere.
     private let signUpURL = URL(string: "http://127.0.0.1:1/signup")!
     private let pageURL = URL(string: "https://provider.example.com/register")!
 
-    private func makeModel() -> ProviderSignUpModel {
-        ProviderSignUpModel(url: signUpURL, callbackScheme: "nc", userAgent: nil) { _ in }
+    private func makeModel() -> WebLoginModel {
+        WebLoginModel(url: signUpURL, callbackScheme: "nc", userAgent: nil) { _ in }
     }
 
     @Test func requestHasTheAPIHeaderAndAShortTimeout() {
-        let request = ProviderSignUpModel.request(for: pageURL)
+        let request = WebLoginModel.request(for: pageURL)
 
         #expect(request.value(forHTTPHeaderField: "OCS-APIRequest") == "true")
         #expect(request.timeoutInterval == 20)
@@ -32,8 +32,8 @@ struct ProviderSignUpModelTests {
     @Test func uncachedURLAddsAQueryItem() {
         let withQuery = URL(string: "https://nextcloud.com/signup-ios?lang=de")!
 
-        #expect(ProviderSignUpModel.uncachedURL(pageURL).absoluteString == "https://provider.example.com/register?ocsapi=1")
-        #expect(ProviderSignUpModel.uncachedURL(withQuery).absoluteString == "https://nextcloud.com/signup-ios?lang=de&ocsapi=1")
+        #expect(WebLoginModel.uncachedURL(pageURL).absoluteString == "https://provider.example.com/register?ocsapi=1")
+        #expect(WebLoginModel.uncachedURL(withQuery).absoluteString == "https://nextcloud.com/signup-ios?lang=de&ocsapi=1")
     }
 
     @Test func callbackURLFinishesInAnyLetterCase() {
@@ -47,16 +47,16 @@ struct ProviderSignUpModelTests {
         let model = makeModel()
         let request = URLRequest(url: pageURL)
 
-        #expect(model.policy(for: request, isMainFrame: true) == .reissue(ProviderSignUpModel.request(for: pageURL)))
+        #expect(model.policy(for: request, isMainFrame: true) == .reissue(WebLoginModel.request(for: pageURL)))
         #expect(model.policy(for: request, isMainFrame: true) == .allow)
 
         model.webView(model.webView, didFinish: nil)
 
-        #expect(model.policy(for: request, isMainFrame: true) == .reissue(ProviderSignUpModel.request(for: pageURL)))
+        #expect(model.policy(for: request, isMainFrame: true) == .reissue(WebLoginModel.request(for: pageURL)))
 
         model.retry()
 
-        #expect(model.policy(for: request, isMainFrame: true) == .reissue(ProviderSignUpModel.request(for: pageURL)))
+        #expect(model.policy(for: request, isMainFrame: true) == .reissue(WebLoginModel.request(for: pageURL)))
     }
 
     @Test func pageLoadWithHeaderSubframesAndPostsPass() {
@@ -64,7 +64,7 @@ struct ProviderSignUpModelTests {
         var post = URLRequest(url: pageURL)
         post.httpMethod = "POST"
 
-        #expect(model.policy(for: ProviderSignUpModel.request(for: pageURL), isMainFrame: true) == .allow)
+        #expect(model.policy(for: WebLoginModel.request(for: pageURL), isMainFrame: true) == .allow)
         #expect(model.policy(for: URLRequest(url: pageURL), isMainFrame: false) == .allow)
         #expect(model.policy(for: post, isMainFrame: true) == .allow)
     }
@@ -92,7 +92,7 @@ struct ProviderSignUpModelTests {
     ])
     func statusMapping(statusCode: Int, kind: NKError.Kind) throws {
         let response = try #require(HTTPURLResponse(url: pageURL, statusCode: statusCode, httpVersion: nil, headerFields: nil))
-        let error = try #require(ProviderSignUpModel.error(for: response, canShowMIMEType: true))
+        let error = try #require(WebLoginModel.error(for: response, canShowMIMEType: true))
 
         #expect(error.errorCode == statusCode)
         #expect(error.kind == kind)
@@ -102,9 +102,9 @@ struct ProviderSignUpModelTests {
         let page = try #require(HTTPURLResponse(url: pageURL, statusCode: 200, httpVersion: nil, headerFields: ["Content-Length": "120"]))
         let empty = try #require(HTTPURLResponse(url: pageURL, statusCode: 200, httpVersion: nil, headerFields: ["Content-Length": "0"]))
 
-        #expect(ProviderSignUpModel.error(for: page, canShowMIMEType: true) == nil)
-        #expect(ProviderSignUpModel.error(for: page, canShowMIMEType: false)?.kind == .invalidResponse)
-        #expect(ProviderSignUpModel.error(for: empty, canShowMIMEType: true)?.kind == .invalidResponse)
+        #expect(WebLoginModel.error(for: page, canShowMIMEType: true) == nil)
+        #expect(WebLoginModel.error(for: page, canShowMIMEType: false)?.kind == .invalidResponse)
+        #expect(WebLoginModel.error(for: empty, canShowMIMEType: true)?.kind == .invalidResponse)
     }
 
     @Test func webContentProcessEndReloadsOnceThenFails() {
@@ -135,5 +135,13 @@ struct ProviderSignUpModelTests {
         model.showLoadError(NSError(domain: NSURLErrorDomain, code: NSURLErrorTimedOut))
 
         #expect(model.errorMessage == NKError(errorCode: NSURLErrorTimedOut).localizedGenericMessage)
+    }
+
+    @Test func loginPageNeedsNoAPIHeader() {
+        let page = WebLoginModel(url: URL(string: "https://cloud.example.com/login/v2/flow/abc")!, callbackScheme: "nc", userAgent: nil, sendsAPIHeader: false) { _ in }
+        let request = URLRequest(url: URL(string: "https://cloud.example.com/login")!)
+
+        #expect(page.policy(for: request, isMainFrame: true) == .allow)
+        #expect(page.webView.configuration.applicationNameForUserAgent?.contains("Safari") == true)
     }
 }

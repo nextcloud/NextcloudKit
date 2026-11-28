@@ -374,14 +374,14 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
     // MARK: - Provider sign-up
 
     /// The provider sign-up page while it is open.
-    var providerSignUp: ProviderSignUpModel?
+    var providerSignUp: WebLoginModel?
 
     /// The login callback URL the sign-up ended on, handled once its page has closed.
     private var providerSignUpCallbackURL: URL?
 
     func presentProviderSignUp(_ url: URL) {
         providerSignUpCallbackURL = nil
-        providerSignUp = ProviderSignUpModel(url: url, callbackScheme: configuration.loginURLScheme, userAgent: userAgent) { [weak self] callbackURL in
+        providerSignUp = WebLoginModel(url: url, callbackScheme: configuration.loginURLScheme, userAgent: userAgent) { [weak self] callbackURL in
             self?.finishProviderSignUp(callbackURL: callbackURL)
         }
     }
