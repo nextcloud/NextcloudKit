@@ -93,35 +93,18 @@ public struct NKSession: Sendable {
         // Strange but works ?!?!
         sharedCookieStorage = user + "@" + urlBase
 
-        // SessionData Alamofire
-        let configurationSessionData = URLSessionConfiguration.af.default
-        configurationSessionData.requestCachePolicy = .useProtocolCachePolicy
-        configurationSessionData.httpMaximumConnectionsPerHost = httpMaximumConnectionsPerHost
-
-        #if os(iOS) || targetEnvironment(macCatalyst)
-        configurationSessionData.multipathServiceType = .handover
-        #endif
-
-        configurationSessionData.httpCookieStorage = HTTPCookieStorage.sharedCookieStorage(forGroupContainerIdentifier: sharedCookieStorage)
-        sessionData = sessionDataOverride ?? Alamofire.Session(configuration: configurationSessionData,
-                                                               delegate: NextcloudKitSessionDelegate(nkCommonInstance: nkCommonInstance, account: account),
-                                                               rootQueue: nkCommonInstance.rootQueue,
-                                                               requestQueue: nkCommonInstance.requestQueue,
-                                                               serializationQueue: nkCommonInstance.serializationQueue,
-                                                               eventMonitors: [NKMonitor(nkCommonInstance: nkCommonInstance)])
-
-        // SessionDataNoCache Alamofire
-        let configurationSessionDataNoCache = URLSessionConfiguration.af.default
-        configurationSessionDataNoCache.requestCachePolicy = .reloadIgnoringLocalAndRemoteCacheData
-        configurationSessionDataNoCache.httpMaximumConnectionsPerHost = httpMaximumConnectionsPerHost
-        configurationSessionDataNoCache.httpCookieStorage = HTTPCookieStorage.sharedCookieStorage(forGroupContainerIdentifier: sharedCookieStorage)
-
-        sessionDataNoCache = Alamofire.Session(configuration: configurationSessionDataNoCache,
-                                               delegate: NextcloudKitSessionDelegate(nkCommonInstance: nkCommonInstance, account: account),
-                                               rootQueue: nkCommonInstance.rootQueue,
-                                               requestQueue: nkCommonInstance.requestQueue,
-                                               serializationQueue: nkCommonInstance.serializationQueue,
-                                               eventMonitors: [NKMonitor(nkCommonInstance: nkCommonInstance)])
+        sessionData = sessionDataOverride ?? Self.makeSessionData(nkCommonInstance: nkCommonInstance,
+                                                                  account: account,
+                                                                  cachePolicy: .useProtocolCachePolicy,
+                                                                  usesMultipath: true,
+                                                                  httpMaximumConnectionsPerHost: httpMaximumConnectionsPerHost,
+                                                                  sharedCookieStorage: sharedCookieStorage)
+        sessionDataNoCache = Self.makeSessionData(nkCommonInstance: nkCommonInstance,
+                                                  account: account,
+                                                  cachePolicy: .reloadIgnoringLocalAndRemoteCacheData,
+                                                  usesMultipath: false,
+                                                  httpMaximumConnectionsPerHost: httpMaximumConnectionsPerHost,
+                                                  sharedCookieStorage: sharedCookieStorage)
 
         // Session Download Background
         let configurationDownloadBackground = URLSessionConfiguration.background(withIdentifier: NKCommon().getSessionConfigurationIdentifier(NKCommon().identifierSessionDownloadBackground, account: account))
@@ -174,5 +157,65 @@ public struct NKSession: Sendable {
         configurationUploadBackgroundWWan.requestCachePolicy = .useProtocolCachePolicy
         configurationUploadBackgroundWWan.httpCookieStorage = HTTPCookieStorage.sharedCookieStorage(forGroupContainerIdentifier: sharedCookieStorage)
         sessionUploadBackgroundWWan = URLSession(configuration: configurationUploadBackgroundWWan, delegate: backgroundSessionDelegate, delegateQueue: OperationQueue.main)
+    }
+
+    ///
+    /// The session with new Alamofire sessions, so new connections and TLS handshakes are made. The background sessions can't be recreated and stay.
+    ///
+    init(resetting session: NKSession, nkCommonInstance: NKCommon) {
+        self.urlBase = session.urlBase
+        self.user = session.user
+        self.userId = session.userId
+        self.password = session.password
+        self.account = session.account
+        self.userAgent = session.userAgent
+        self.groupIdentifier = session.groupIdentifier
+        self.httpMaximumConnectionsPerHost = session.httpMaximumConnectionsPerHost
+        self.httpMaximumConnectionsPerHostInDownload = session.httpMaximumConnectionsPerHostInDownload
+        self.httpMaximumConnectionsPerHostInUpload = session.httpMaximumConnectionsPerHostInUpload
+        self.sharedCookieStorage = session.sharedCookieStorage
+        self.backgroundSessionDelegate = session.backgroundSessionDelegate
+        self.extensionSessionDelegate = session.extensionSessionDelegate
+        self.sessionDownloadBackground = session.sessionDownloadBackground
+        self.sessionUploadBackground = session.sessionUploadBackground
+        self.sessionUploadBackgroundWWan = session.sessionUploadBackgroundWWan
+        self.sessionData = Self.makeSessionData(nkCommonInstance: nkCommonInstance,
+                                                account: session.account,
+                                                cachePolicy: .useProtocolCachePolicy,
+                                                usesMultipath: true,
+                                                httpMaximumConnectionsPerHost: session.httpMaximumConnectionsPerHost,
+                                                sharedCookieStorage: session.sharedCookieStorage)
+        self.sessionDataNoCache = Self.makeSessionData(nkCommonInstance: nkCommonInstance,
+                                                       account: session.account,
+                                                       cachePolicy: .reloadIgnoringLocalAndRemoteCacheData,
+                                                       usesMultipath: false,
+                                                       httpMaximumConnectionsPerHost: session.httpMaximumConnectionsPerHost,
+                                                       sharedCookieStorage: session.sharedCookieStorage)
+    }
+
+    private static func makeSessionData(nkCommonInstance: NKCommon,
+                                        account: String,
+                                        cachePolicy: URLRequest.CachePolicy,
+                                        usesMultipath: Bool,
+                                        httpMaximumConnectionsPerHost: Int,
+                                        sharedCookieStorage: String) -> Alamofire.Session {
+        let configuration = URLSessionConfiguration.af.default
+        configuration.requestCachePolicy = cachePolicy
+        configuration.httpMaximumConnectionsPerHost = httpMaximumConnectionsPerHost
+
+        #if os(iOS) || targetEnvironment(macCatalyst)
+        if usesMultipath {
+            configuration.multipathServiceType = .handover
+        }
+        #endif
+
+        configuration.httpCookieStorage = HTTPCookieStorage.sharedCookieStorage(forGroupContainerIdentifier: sharedCookieStorage)
+
+        return Alamofire.Session(configuration: configuration,
+                                 delegate: NextcloudKitSessionDelegate(nkCommonInstance: nkCommonInstance, account: account),
+                                 rootQueue: nkCommonInstance.rootQueue,
+                                 requestQueue: nkCommonInstance.requestQueue,
+                                 serializationQueue: nkCommonInstance.serializationQueue,
+                                 eventMonitors: [NKMonitor(nkCommonInstance: nkCommonInstance)])
     }
 }

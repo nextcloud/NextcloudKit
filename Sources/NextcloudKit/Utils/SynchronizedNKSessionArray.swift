@@ -91,6 +91,17 @@ public final class SynchronizedNKSessionArray: @unchecked Sendable {
         }
     }
 
+    ///
+    /// Replaces the account's session with the result of `transform` in one step under the lock, so concurrent updates don't undo each other.
+    ///
+    func update(account: String, _ transform: (NKSession) -> NKSession) {
+        lock.perform {
+            if let index = array.firstIndex(where: { $0.account == account }) {
+                array[index] = transform(array[index])
+            }
+        }
+    }
+
     // MARK: - Write Operations
 
     /// Appends a new session to the array.

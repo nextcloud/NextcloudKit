@@ -2,12 +2,13 @@
 // SPDX-FileCopyrightText: 2026 Milen Pivchev
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import Alamofire
 import Foundation
 import Testing
 @testable import NextcloudKit
 
 ///
-/// Tests for how sessions use the client identity store.
+/// Tests for how sessions use the client identity store and start over.
 ///
 @Suite("Client certificates in sessions")
 struct NextcloudKitClientCertificateTests {
@@ -21,6 +22,34 @@ struct NextcloudKitClientCertificateTests {
         nextcloudKit.appendSession(account: account, urlBase: serverURL.absoluteString, user: "jane", userId: "jane", password: "secret", userAgent: "Test", groupIdentifier: "test")
 
         return nextcloudKit
+    }
+
+    @Test func resetReplacesDataSessionsAndKeepsBackgroundSessions() throws {
+        let nextcloudKit = makeNextcloudKit()
+        let before = try #require(nextcloudKit.nkCommonInstance.nksessions.session(forAccount: account))
+
+        nextcloudKit.updateSession(account: account, password: "changed")
+        nextcloudKit.resetSessions(account: account)
+
+        let after = try #require(nextcloudKit.nkCommonInstance.nksessions.session(forAccount: account))
+
+        #expect(after.sessionData !== before.sessionData)
+        #expect(after.sessionDataNoCache !== before.sessionDataNoCache)
+        #expect(after.sessionDownloadBackground === before.sessionDownloadBackground)
+        #expect(after.sessionUploadBackground === before.sessionUploadBackground)
+        #expect(after.password == "changed")
+        #expect(after.sharedCookieStorage == before.sharedCookieStorage)
+    }
+
+    @Test func unauthorizedSessionStartsOverAfterReset() {
+        let nextcloudKit = makeNextcloudKit()
+        let before = nextcloudKit.unauthorizedSession
+
+        #expect(nextcloudKit.unauthorizedSession === before)
+
+        nextcloudKit.resetUnauthorizedSession()
+
+        #expect(nextcloudKit.unauthorizedSession !== before)
     }
 
     @Test func laterSetupKeepsTheStore() {
@@ -61,5 +90,21 @@ struct NextcloudKitClientCertificateTests {
         #expect(foreground.0 == .useCredential)
         #expect(foreground.1?.identity != nil)
         #expect(background.0 == .useCredential)
+    }
+
+    @Test func retiredSessionsAreReleasedOnceIdle() async {
+        let retiring = NKRetiringSessions(checkInterval: 60, timeout: 60)
+
+        retiring.retire(Alamofire.Session())
+
+        #expect(retiring.count == 1)
+
+        await withCheckedContinuation { continuation in
+            retiring.releaseFinishedSessions {
+                continuation.resume()
+            }
+        }
+
+        #expect(retiring.count == 0)
     }
 }
