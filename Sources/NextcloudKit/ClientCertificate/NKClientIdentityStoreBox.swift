@@ -12,6 +12,7 @@ import Foundation
 final class NKClientIdentityStoreBox: @unchecked Sendable {
     private let lock = NSLock()
     private var storage: NKClientIdentityStore?
+    private var seenGeneration: Int?
 
     var store: NKClientIdentityStore? {
         lock.perform { storage }
@@ -27,8 +28,26 @@ final class NKClientIdentityStoreBox: @unchecked Sendable {
             guard storage == nil, let store else { return false }
 
             storage = store
+            seenGeneration = store.generation
 
             return true
+        }
+    }
+
+    ///
+    /// Records the store's current generation.
+    ///
+    /// - Returns: Whether it changed since the last call, so connections must start over.
+    ///
+    func updateGeneration() -> Bool {
+        lock.perform {
+            guard let storage else { return false }
+
+            let generation = storage.generation
+
+            defer { seenGeneration = generation }
+
+            return seenGeneration != generation
         }
     }
 }

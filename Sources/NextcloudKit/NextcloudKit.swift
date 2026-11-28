@@ -31,7 +31,11 @@ open class NextcloudKit: @unchecked Sendable {
 
     /// The session for requests of no account, such as the login. Recreated after ``resetUnauthorizedSession()``.
     internal var unauthorizedSession: Alamofire.Session {
-        unauthorizedSessionLock.perform {
+        #if os(iOS) || os(visionOS)
+        resetSessionsIfClientIdentitiesChanged()
+        #endif
+
+        return unauthorizedSessionLock.perform {
             if let unauthorizedSessionStorage {
                 return unauthorizedSessionStorage
             }
@@ -82,6 +86,9 @@ open class NextcloudKit: @unchecked Sendable {
     deinit {
 #if !os(watchOS)
         stopNetworkReachabilityObserver()
+#endif
+#if os(iOS) || os(visionOS)
+        CFNotificationCenterRemoveEveryObserver(CFNotificationCenterGetDarwinNotifyCenter(), Unmanaged.passUnretained(self).toOpaque())
 #endif
     }
 

@@ -8,7 +8,7 @@ import Testing
 @testable import NextcloudKit
 
 ///
-/// Tests for how sessions use the client identity store and start over.
+/// Tests for how sessions use the client identity store and start over when it changes.
 ///
 @Suite("Client certificates in sessions")
 struct NextcloudKitClientCertificateTests {
@@ -50,6 +50,20 @@ struct NextcloudKitClientCertificateTests {
         nextcloudKit.resetUnauthorizedSession()
 
         #expect(nextcloudKit.unauthorizedSession !== before)
+    }
+
+    @Test func storeChangesResetSessions() throws {
+        let (store, _) = ClientCertificateFixtures.makeStore()
+        let nextcloudKit = makeNextcloudKit(store: store)
+        let before = try #require(nextcloudKit.nkCommonInstance.nksessions.session(forAccount: account))
+        let unauthorized = nextcloudKit.unauthorizedSession
+
+        #expect(nextcloudKit.nkCommonInstance.nksessions.session(forAccount: account)?.sessionData === before.sessionData)
+
+        try store.importPKCS12(ClientCertificateFixtures.root, password: ClientCertificateFixtures.password)
+
+        #expect(nextcloudKit.nkCommonInstance.nksessions.session(forAccount: account)?.sessionData !== before.sessionData)
+        #expect(nextcloudKit.unauthorizedSession !== unauthorized)
     }
 
     @Test func laterSetupKeepsTheStore() {

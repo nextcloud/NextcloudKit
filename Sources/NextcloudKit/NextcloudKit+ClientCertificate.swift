@@ -33,7 +33,7 @@ public extension NextcloudKit {
     /// Sets up NextcloudKit like ``setup(groupIdentifier:delegate:memoryCapacity:diskCapacity:removeAllCachedResponses:)``
     /// and lets the store answer the client certificate challenges of all sessions. Other challenges still go to the delegate.
     ///
-    /// A `nil` store keeps one set earlier.
+    /// A `nil` store keeps one set earlier. Sessions start over when another process changes the store's identities.
     ///
     func setup(groupIdentifier: String? = nil,
                delegate: NextcloudKitDelegate? = nil,
@@ -43,7 +43,31 @@ public extension NextcloudKit {
                clientIdentityStore: NKClientIdentityStore?) {
         setup(groupIdentifier: groupIdentifier, delegate: delegate, memoryCapacity: memoryCapacity, diskCapacity: diskCapacity, removeAllCachedResponses: removeAllCachedResponses)
 
-        _ = nkCommonInstance.clientIdentityStoreBox.set(clientIdentityStore)
+        guard let clientIdentityStore, nkCommonInstance.clientIdentityStoreBox.set(clientIdentityStore) else { return }
+
+        nkCommonInstance.nksessions.setWillLookUpSession { [weak self] in
+            self?.resetSessionsIfClientIdentitiesChanged()
+        }
+
+        let observer = Unmanaged.passUnretained(self).toOpaque()
+
+        CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), observer, { _, observer, _, _, _ in
+            guard let observer else { return }
+
+            Unmanaged<NextcloudKit>.fromOpaque(observer).takeUnretainedValue().resetSessionsIfClientIdentitiesChanged()
+        }, clientIdentityStore.changeNotificationName as CFString, nil, .deliverImmediately)
+    }
+
+    ///
+    /// Starts new connections everywhere when the store changed since the last check, in this or another process.
+    ///
+    internal func resetSessionsIfClientIdentitiesChanged() {
+        guard nkCommonInstance.clientIdentityStoreBox.updateGeneration() else { return }
+
+        nkLog(info: "Client certificates changed, starting new connections")
+
+        resetSessions()
+        resetUnauthorizedSession()
     }
 }
 
