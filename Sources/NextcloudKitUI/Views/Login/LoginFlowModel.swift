@@ -13,18 +13,36 @@ import SwiftUI
 ///
 /// The flow is identical across all consuming apps, so it lives in the package: check the server
 /// status, request the login flow, present its web page, and poll until the server grants an app
-/// password. The consumer only provides ``AddAccountHandler`` to persist the resulting credentials.
+/// password. The consumer only provides ``AddAccountContextHandler`` to persist the resulting credentials.
+///
+/// When the server asks for a client certificate, the model offers importing one and retries the step that failed.
 ///
 @MainActor
 @Observable
 final class LoginFlowModel: QRCodeParsing, URLSanitizing {
     private let userAgent: String?
     private let configuration: LoginFlowConfiguration
-    private let addAccount: AddAccountHandler
+    private let addAccount: AddAccountContextHandler
 
-    init(userAgent: String?, configuration: LoginFlowConfiguration = LoginFlowConfiguration(), addAccount: @escaping AddAccountHandler) {
+    /// Presents client certificates during the login, and stores imported ones.
+    let clientIdentityStore: NKClientIdentityStore?
+
+    convenience init(userAgent: String?,
+                     configuration: LoginFlowConfiguration = LoginFlowConfiguration(),
+                     clientIdentityStore: NKClientIdentityStore? = NextcloudKit.shared.nkCommonInstance.clientIdentityStore,
+                     addAccount: @escaping AddAccountHandler) {
+        self.init(userAgent: userAgent, configuration: configuration, clientIdentityStore: clientIdentityStore) { host, name, password, _ in
+            try await addAccount(host, name, password)
+        }
+    }
+
+    init(userAgent: String?,
+         configuration: LoginFlowConfiguration = LoginFlowConfiguration(),
+         clientIdentityStore: NKClientIdentityStore? = NextcloudKit.shared.nkCommonInstance.clientIdentityStore,
+         addAccount: @escaping AddAccountContextHandler) {
         self.userAgent = userAgent
         self.configuration = configuration
+        self.clientIdentityStore = clientIdentityStore
         self.addAccount = addAccount
         self.enteredServerAddress = configuration.initialServerAddress ?? ""
     }
@@ -49,8 +67,40 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
     /// State toggle for presenting the error alert.
     var isPresentingAlert = false
 
-    /// State toggle for presenting the login page in the system browser.
+    /// State toggle for presenting the login page, where ``loginPagePresentation`` says.
     var isPresentingLoginPage = false
+
+    /// Where the login page is shown: in the browser, or in the app when a client certificate is bound to its host.
+    var loginPagePresentation: LoginPagePresentation = .browser
+
+    /// The login page shown in the app.
+    var loginWebPage: WebLoginModel?
+
+    /// Asks the user to import a client certificate.
+    var clientCertificateImport: ClientCertificateImportRequest?
+
+    /// Whether the user can import a client certificate during the login.
+    var canImportClientCertificate: Bool {
+        configuration.offersClientCertificateImport && clientIdentityStore != nil
+    }
+
+    /// An import request waiting for the scanner or the login page to close.
+    private var pendingClientCertificateImport: ClientCertificateImportRequest?
+
+    /// The import request whose sheet is open, handled once it has closed.
+    private var openClientCertificateImport: ClientCertificateImportRequest?
+
+    private var importedClientIdentity: NKClientIdentity?
+
+    /// The client certificate imported during this login, presented to ``loginHosts``.
+    private var importedClientIdentityFingerprint: String?
+
+    /// The hosts this login went through: the entered address, the login page, the poll endpoint and the account's server.
+    private var loginHosts: [URL] = []
+
+    /// What follows once the login page in the app has closed.
+    private var opensLoginPageInBrowser = false
+    private var opensCodeScannerAfterLoginPage = false
 
     /// State toggle for presenting the QR code scanner, which stays open while a scanned code logs in.
     var isPresentingCodeScanner = false
@@ -82,6 +132,7 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
         }
 
         enteredServerAddress = sanitizedServerAddress.absoluteString
+        startNewLoginAttempt()
         start(serverURL: sanitizedServerAddress)
     }
 
@@ -91,6 +142,7 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
     func start(serverURL: URL) {
         loginTask?.cancel()
         isActive = true
+        addLoginHosts([serverURL])
 
         loginTask = Task {
             let options = NKRequestOptions(customUserAgent: userAgent)
@@ -100,6 +152,10 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
             guard Task.isCancelled == false else { return }
 
             if case .failure(let error) = statusResult {
+                if requestClientCertificate(for: error, host: serverURL, retry: .start(serverURL)) {
+                    return
+                }
+
                 await recover(from: error, serverURL: serverURL)
                 return
             }
@@ -109,12 +165,16 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
 
                 guard Task.isCancelled == false else { return }
 
-                loginAddress = login
-                isPresentingLoginPage = true
+                addLoginHosts([login, endpoint])
+                showLoginPage(login)
 
-                await poll(token: token, endpoint: endpoint, options: options)
+                await poll(token: token, endpoint: endpoint, serverURL: serverURL, options: options)
             } catch {
                 guard Task.isCancelled == false else { return }
+
+                if let error = error as? NKError, requestClientCertificate(for: error, host: serverURL, retry: .start(serverURL)) {
+                    return
+                }
 
                 endLogin(error)
             }
@@ -140,7 +200,7 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
         }
     }
 
-    private func poll(token: String, endpoint: URL, options: NKRequestOptions) async {
+    private func poll(token: String, endpoint: URL, serverURL: URL, options: NKRequestOptions) async {
         let deadline = ContinuousClock.now + Self.pollingTimeout
 
         while Task.isCancelled == false {
@@ -158,6 +218,7 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
                let server = result.server, let host = URL(string: server),
                let loginName = result.loginName,
                let appPassword = result.appPassword {
+                addLoginHosts([host])
                 complete(host: host, name: loginName, password: appPassword)
                 return
             }
@@ -166,12 +227,127 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
             let isPending = result.error == .success || result.responseData?.response?.statusCode == 404 || LoginPollingPolicy.isTransient(result.error)
 
             if isPending == false {
+                if requestClientCertificate(for: result.error, host: serverURL, retry: .start(serverURL)) {
+                    return
+                }
+
                 endLogin(result.error)
                 return
             }
 
             try? await Task.sleep(for: .seconds(1))
         }
+    }
+
+    ///
+    /// Show the login page in the app when a client certificate is bound to its host, which the browser couldn't present. Otherwise in the browser.
+    ///
+    private func showLoginPage(_ url: URL) {
+        loginAddress = url
+
+        if clientIdentityStore?.identity(for: url) != nil {
+            loginPagePresentation = .webView
+            loginWebPage = makeLoginWebPage(url)
+        } else {
+            loginPagePresentation = .browser
+        }
+
+        isPresentingLoginPage = true
+    }
+
+    private func makeLoginWebPage(_ url: URL) -> WebLoginModel {
+        let store = clientIdentityStore
+        let serverTrustEvaluator = configuration.serverTrustEvaluator
+
+        // Safari's user agent, since identity providers may refuse web views.
+        return WebLoginModel(url: url, callbackScheme: configuration.loginURLScheme, userAgent: nil, sendsAPIHeader: false) { challenge in
+            Self.answer(challenge, store: store, serverTrustEvaluator: serverTrustEvaluator)
+        } onCallback: { [weak self] callbackURL in
+            self?.loginWebPageDidReachCallback(callbackURL)
+        }
+    }
+
+    ///
+    /// Answers a challenge of the login page: client certificates by their host, untrusted server certificates by the host app.
+    ///
+    nonisolated static func answer(_ challenge: URLAuthenticationChallenge,
+                                   store: NKClientIdentityStore?,
+                                   serverTrustEvaluator: (@Sendable (SecTrust, String) -> Bool)?) -> (URLSession.AuthChallengeDisposition, URLCredential?) {
+        let space = challenge.protectionSpace
+
+        switch space.authenticationMethod {
+        case NSURLAuthenticationMethodClientCertificate:
+            guard let store else { return (.performDefaultHandling, nil) }
+
+            let resolution = store.resolve(challenge, account: nil)
+
+            return (resolution.disposition, resolution.credential)
+
+        case NSURLAuthenticationMethodServerTrust:
+            guard let trust = space.serverTrust, let serverTrustEvaluator, SecTrustEvaluateWithError(trust, nil) == false, serverTrustEvaluator(trust, space.host) else {
+                return (.performDefaultHandling, nil)
+            }
+
+            return (.useCredential, URLCredential(trust: trust))
+
+        default:
+            return (.performDefaultHandling, nil)
+        }
+    }
+
+    private func loginWebPageDidReachCallback(_ callbackURL: URL) {
+        guard isPresentingLoginPage, let credentials = try? parseLoginCallback(callbackURL, scheme: configuration.loginURLScheme) else { return }
+
+        loginTask?.cancel()
+        complete(host: credentials.host, name: credentials.user, password: credentials.password)
+    }
+
+    ///
+    /// Continue in the browser, which can present a client certificate installed with a configuration profile.
+    ///
+    func openLoginPageInBrowser() {
+        opensLoginPageInBrowser = true
+        loginWebPage = nil
+    }
+
+    ///
+    /// Stop this login and scan a QR code of an app password instead.
+    ///
+    func switchLoginPageToCodeScanner() {
+        opensCodeScannerAfterLoginPage = true
+        cancel()
+    }
+
+    ///
+    /// Continue once the login page in the app has closed: in the browser, with the scanner, with an import, or by ending the login the user closed.
+    ///
+    func loginWebPageDidClose() {
+        if opensLoginPageInBrowser {
+            opensLoginPageInBrowser = false
+            loginPagePresentation = .browser
+            return
+        }
+
+        if opensCodeScannerAfterLoginPage {
+            opensCodeScannerAfterLoginPage = false
+            presentCodeScanner()
+            return
+        }
+
+        if presentPendingClientCertificateImport() {
+            return
+        }
+
+        if isPresentingLoginPage {
+            cancel()
+        }
+    }
+
+    ///
+    /// Continue once the browser has closed, with an import that was waiting for it.
+    ///
+    func browserLoginPageDidClose() {
+        _ = presentPendingClientCertificateImport()
     }
 
     func presentLoginPage(_ url: URL, using session: WebAuthenticationSession) async {
@@ -206,14 +382,22 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
     private func complete(host: URL, name: String, password: String, restartsLoginIfUnauthorized: Bool = false) {
         loginTask = nil
         isPresentingLoginPage = false
+        loginWebPage = nil
         isActive = true
         isAddingAccount = true
+
+        // The certificate presented to the account's server, which the host binds to the account.
+        let context = AddAccountContext(clientIdentityFingerprint: clientIdentityStore?.identity(for: host)?.fingerprint)
 
         // Not a child of the login or presentation task, which end when the login page closes.
         Task {
             do {
-                try await addAccount(host, name, password)
+                try await addAccount(host, name, password, context)
                 isPresentingCodeScanner = false
+            } catch let error as NKError where canImportClientCertificate && error.isClientCertificateError {
+                isAddingAccount = false
+                requestClientCertificate(ClientCertificateImportRequest(host: host, error: error, retry: .complete(host: host, name: name, password: password, restartsLoginIfUnauthorized: restartsLoginIfUnauthorized)))
+                return
             } catch let error as NKError where restartsLoginIfUnauthorized && error.kind == .unauthorized {
                 nkLog(error: "The server refused the credentials, starting the login: \(error.logDescription)")
 
@@ -240,6 +424,8 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
         loginTask = nil
         isActive = false
         isPresentingLoginPage = false
+        loginWebPage = nil
+        pendingClientCertificateImport = nil
     }
 
     private func endLogin(_ error: Error?) {
@@ -308,6 +494,10 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
     /// Show the error the scanner closed with.
     ///
     func codeScannerDidClose() {
+        if presentPendingClientCertificateImport() {
+            return
+        }
+
         guard let codeScannerError else { return }
 
         self.codeScannerError = nil
@@ -342,6 +532,9 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
                 return
             }
 
+            startNewLoginAttempt()
+            addLoginHosts([credentials.host])
+
             switch credentials.kind {
             case .login:
                 complete(host: credentials.host, name: credentials.user, password: credentials.password)
@@ -362,12 +555,152 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
 
             if result.error == .success, let token = result.token {
                 complete(host: credentials.host, name: credentials.user, password: token)
+            } else if requestClientCertificate(for: result.error, host: credentials.host, retry: .exchangeOnetimeToken(credentials)) {
+                isAddingAccount = false
             } else {
                 isAddingAccount = false
                 isActive = false
                 nkLog(error: "One-time login failed: \(result.error.logDescription)")
                 present(error: message(for: result.error))
             }
+        }
+    }
+
+    // MARK: - Client certificate
+
+    ///
+    /// Import a client certificate for the entered server, then log in.
+    ///
+    func presentClientCertificateImport() {
+        guard let serverURL = sanitize(enteredServerAddress, upgradingInsecureHTTP: configuration.upgradesInsecureHTTP) else {
+            present(error: String(localized: "Enter the address of your server first.", bundle: .module, comment: "Error message when the user wants to import a client certificate before entering a server address."))
+            return
+        }
+
+        enteredServerAddress = serverURL.absoluteString
+        startNewLoginAttempt()
+        requestClientCertificate(ClientCertificateImportRequest(host: serverURL, error: nil, retry: .start(serverURL)))
+    }
+
+    ///
+    /// Offer importing a client certificate when the server asks for one, then retry the step.
+    ///
+    /// - Returns: Whether the import is offered.
+    ///
+    private func requestClientCertificate(for error: NKError, host: URL, retry: LoginStep) -> Bool {
+        guard canImportClientCertificate, error.isClientCertificateError else { return false }
+
+        nkLog(info: "The server asks for a client certificate: \(error.logDescription)")
+        requestClientCertificate(ClientCertificateImportRequest(host: host, error: error, retry: retry))
+
+        return true
+    }
+
+    ///
+    /// Show the import sheet once nothing else is presented. The login stays busy meanwhile.
+    ///
+    private func requestClientCertificate(_ request: ClientCertificateImportRequest) {
+        let isPresentingBrowser = isPresentingLoginPage && loginPagePresentation == .browser
+
+        loginTask = nil
+        isActive = true
+
+        guard isPresentingCodeScanner || loginWebPage != nil || isPresentingBrowser else {
+            openClientCertificateImport = request
+            clientCertificateImport = request
+            return
+        }
+
+        pendingClientCertificateImport = request
+        isPresentingCodeScanner = false
+        isPresentingLoginPage = false
+        loginWebPage = nil
+    }
+
+    private func presentPendingClientCertificateImport() -> Bool {
+        guard let request = pendingClientCertificateImport else { return false }
+
+        pendingClientCertificateImport = nil
+        requestClientCertificate(request)
+
+        return true
+    }
+
+    func clientCertificateImported(_ identity: NKClientIdentity) {
+        importedClientIdentity = identity
+        clientCertificateImport = nil
+    }
+
+    ///
+    /// Retry the step once a certificate was imported, otherwise end the login.
+    ///
+    func clientCertificateImportDidClose() {
+        guard let request = openClientCertificateImport else { return }
+
+        openClientCertificateImport = nil
+
+        guard let identity = importedClientIdentity, let clientIdentityStore else {
+            isAddingAccount = false
+
+            if let error = request.error {
+                endLogin(error)
+            } else {
+                cancel()
+            }
+
+            return
+        }
+
+        importedClientIdentity = nil
+        importedClientIdentityFingerprint = identity.fingerprint
+
+        if loginHosts.contains(request.host) == false {
+            loginHosts.append(request.host)
+        }
+
+        do {
+            try clientIdentityStore.setLoginAttempt(identity.fingerprint, hosts: loginHosts)
+        } catch {
+            cancel()
+            present(error: error.localizedDescription)
+            return
+        }
+
+        NextcloudKit.shared.resetUnauthorizedSession()
+
+        switch request.retry {
+        case .start(let serverURL):
+            start(serverURL: serverURL)
+        case .exchangeOnetimeToken(let credentials):
+            exchangeOnetimeToken(credentials)
+        case .complete(let host, let name, let password, let restartsLoginIfUnauthorized):
+            complete(host: host, name: name, password: password, restartsLoginIfUnauthorized: restartsLoginIfUnauthorized)
+        }
+    }
+
+    ///
+    /// Forget the hosts and certificate of the previous login, so its certificate isn't presented to another server the user turns to.
+    /// The store still presents it to the previous hosts.
+    ///
+    private func startNewLoginAttempt() {
+        loginHosts = []
+        importedClientIdentityFingerprint = nil
+    }
+
+    ///
+    /// Remember the hosts, and present the certificate imported during this login to them too.
+    ///
+    private func addLoginHosts(_ urls: [URL]) {
+        let newHosts = urls.filter { loginHosts.contains($0) == false }
+
+        loginHosts += newHosts
+
+        guard newHosts.isEmpty == false, let importedClientIdentityFingerprint, let clientIdentityStore else { return }
+
+        do {
+            try clientIdentityStore.setLoginAttempt(importedClientIdentityFingerprint, hosts: newHosts)
+        } catch {
+            nkLog(error: "Adding hosts to the client certificate login attempt failed: \(error)")
         }
     }
 

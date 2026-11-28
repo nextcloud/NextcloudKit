@@ -6162,6 +6162,9 @@
         }
       }
     },
+    "Enter the address of your server first." : {
+      "comment" : "Error message when the user wants to import a client certificate before entering a server address."
+    },
     "Expires" : {
       "comment" : "Label of the expiry date of a client certificate."
     },
@@ -8787,6 +8790,9 @@
     "Only %@ receives this certificate." : {
       "comment" : "Explanation that a client certificate is presented only to one server. The placeholder is the server's host name."
     },
+    "Open in Safari" : {
+      "comment" : "Menu item which continues the login in the browser. It can only present certificates installed with a configuration profile."
+    },
     "Open Settings" : {
       "comment" : "Button label in the login error alert which opens the system settings of the app.",
       "localizations" : {
@@ -9451,6 +9457,9 @@
         }
       }
     },
+    "Other Ways to Log In" : {
+      "comment" : "Accessibility label of the menu with other ways to log in on the in-app login page."
+    },
     "Participants" : {
       "comment" : "Label above the permission selector in the unified share view.",
       "localizations" : {
@@ -9911,6 +9920,9 @@
           }
         }
       }
+    },
+    "Passkeys and security keys don't work on this page. Safari only has certificates installed with a configuration profile." : {
+      "comment" : "Explanation in the menu of the in-app login page for client certificates."
     },
     "Password" : {
       "comment" : "Placeholder of the password field of a client certificate file."
@@ -14805,6 +14817,9 @@
     },
     "Use" : {
       "comment" : "Button label which confirms an imported client certificate."
+    },
+    "Use a client certificate…" : {
+      "comment" : "Button label in the login view which imports a client certificate for the entered server before logging in."
     }
   },
   "version" : "1.0"

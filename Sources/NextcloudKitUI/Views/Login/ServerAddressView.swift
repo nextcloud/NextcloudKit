@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import AuthenticationServices
+import NextcloudKit
 import SwiftUI
 
 ///
@@ -35,6 +36,15 @@ public struct ServerAddressView: View {
     ///     - addAccount: see ``AddAccountHandler``.
     ///
     public init(backgroundColor: Binding<Color>, brandImage: Image, sharedAccounts: [SharedAccount], userAgent: String? = nil, configuration: LoginFlowConfiguration = LoginFlowConfiguration(), addAccount: @escaping AddAccountHandler) {
+        self.init(backgroundColor: backgroundColor, brandImage: brandImage, sharedAccounts: sharedAccounts, userAgent: userAgent, configuration: configuration) { host, name, password, _ in
+            try await addAccount(host, name, password)
+        }
+    }
+
+    ///
+    /// Create a new server address view whose account handler also gets an ``AddAccountContext``, e.g. with the client certificate to bind to the account.
+    ///
+    public init(backgroundColor: Binding<Color>, brandImage: Image, sharedAccounts: [SharedAccount], userAgent: String? = nil, configuration: LoginFlowConfiguration = LoginFlowConfiguration(), addAccount: @escaping AddAccountContextHandler) {
         self._backgroundColor = backgroundColor
         self.brandImage = brandImage
         let model = LoginFlowModel(userAgent: userAgent, configuration: configuration, addAccount: addAccount)
@@ -77,6 +87,10 @@ public struct ServerAddressView: View {
         configuration.foregroundColor ?? backgroundColor.readable
     }
 
+    private var isPresentingBrowserLoginPage: Bool {
+        model.isPresentingLoginPage && model.loginPagePresentation == .browser
+    }
+
     // MARK: - Implementation
 
     public var body: some View {
@@ -111,11 +125,26 @@ public struct ServerAddressView: View {
             } content: { providerSignUp in
                 ProviderSignUpView(model: providerSignUp)
             }
-            .task(id: model.isPresentingLoginPage) {
+            .fullScreenCover(item: $model.loginWebPage) {
+                model.loginWebPageDidClose()
+            } content: { page in
+                LoginWebPageView(model: model, page: page)
+            }
+            .sheet(item: $model.clientCertificateImport) {
+                model.clientCertificateImportDidClose()
+            } content: { request in
+                if let store = model.clientIdentityStore {
+                    ClientCertificateImportView(store: store, serverURL: request.host, reason: request.error?.localizedGenericMessage) { identity in
+                        model.clientCertificateImported(identity)
+                    }
+                }
+            }
+            .task(id: isPresentingBrowserLoginPage) {
                 // Clearing the flag cancels this task, which closes the browser sheet.
-                guard model.isPresentingLoginPage, let loginAddress = model.loginAddress else { return }
+                guard isPresentingBrowserLoginPage, let loginAddress = model.loginAddress else { return }
 
                 await model.presentLoginPage(loginAddress, using: webAuthenticationSession)
+                model.browserLoginPageDidClose()
             }
             .alert(String(localized: "Login Failed", bundle: .module, comment: "Alert title"), isPresented: $model.isPresentingAlert) {
                 if model.alertOffersSettings {
@@ -255,6 +284,12 @@ public struct ServerAddressView: View {
                 if let providerSignUp = configuration.providerSignUp {
                     actionButton(providerSignUp.title, systemImage: "person.crop.circle.badge.plus", identifier: "signUpWithProvider") {
                         model.presentProviderSignUp(providerSignUp.url)
+                    }
+                }
+
+                if model.canImportClientCertificate {
+                    actionButton(String(localized: "Use a client certificate…", bundle: .module, comment: "Button label in the login view which imports a client certificate for the entered server before logging in."), systemImage: "lock.shield", identifier: "useClientCertificate") {
+                        model.presentClientCertificateImport()
                     }
                 }
             }

@@ -1,0 +1,193 @@
+// SPDX-FileCopyrightText: Nextcloud GmbH
+// SPDX-FileCopyrightText: 2026 Milen Pivchev
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import Foundation
+@testable import NextcloudKit
+@testable import NextcloudKitUI
+import Testing
+
+///
+/// Tests for how ``LoginFlowModel`` offers importing a client certificate and retries the step that needed one.
+///
+@MainActor
+@Suite(.serialized)
+struct LoginFlowModelClientCertificateTests {
+    @MainActor
+    final class Recorder {
+        var contexts: [AddAccountContext] = []
+        var errors: [Error] = []
+    }
+
+    private let loginCode = "nc://login/user:jane&password:secret&server:https://cloud.example.com"
+    private let certificateRequired = NKError(errorCode: NSURLErrorClientCertificateRequired)
+
+    private func makeStore() -> NKClientIdentityStore {
+        NKClientIdentityStore(keychain: NKInMemoryClientIdentityKeychain(), groupIdentifier: "test.\(UUID().uuidString)")
+    }
+
+    private func makeModel(offersImport: Bool = true, store: NKClientIdentityStore?, recorder: Recorder) -> LoginFlowModel {
+        var configuration = LoginFlowConfiguration()
+        configuration.offersClientCertificateImport = offersImport
+
+        return LoginFlowModel(userAgent: nil, configuration: configuration, clientIdentityStore: store) { _, _, _, context in
+            recorder.contexts.append(context)
+
+            if recorder.errors.isEmpty == false {
+                throw recorder.errors.removeFirst()
+            }
+        }
+    }
+
+    private func identity(_ fingerprint: String) -> NKClientIdentity {
+        NKClientIdentity(fingerprint: fingerprint, subject: "Jane Doe", issuer: "Test CA", notValidAfter: nil, hasIntermediates: false, isMissing: false)
+    }
+
+    private func waitUntil(_ condition: @MainActor () -> Bool) async throws {
+        let deadline = ContinuousClock.now + .seconds(10)
+
+        while condition() == false {
+            guard ContinuousClock.now < deadline else {
+                Issue.record("Timed out waiting for the condition.")
+                return
+            }
+
+            try await Task.sleep(for: .milliseconds(20))
+        }
+    }
+
+    @Test func certificateErrorWhileAddingAccountRetriesAfterImport() async throws {
+        let recorder = Recorder()
+        recorder.errors = [certificateRequired]
+        let store = makeStore()
+        let model = makeModel(store: store, recorder: recorder)
+
+        model.handleLoginCode(loginCode)
+
+        try await waitUntil { model.clientCertificateImport != nil }
+
+        #expect(model.clientCertificateImport?.host.absoluteString == "https://cloud.example.com")
+        #expect(model.clientCertificateImport?.error?.kind == .clientCertificateRequired)
+        #expect(model.isActive)
+
+        model.clientCertificateImported(identity("abc"))
+        model.clientCertificateImportDidClose()
+
+        try await waitUntil { recorder.contexts.count == 2 && model.isActive == false }
+
+        #expect(model.isPresentingAlert == false)
+        #expect(try store.loadBindings().loginAttempts.map(\.hosts) == [["cloud.example.com:443"]])
+    }
+
+    @Test func scannerClosesBeforeTheImportShows() async throws {
+        let recorder = Recorder()
+        recorder.errors = [certificateRequired]
+        let model = makeModel(store: makeStore(), recorder: recorder)
+
+        model.presentCodeScanner()
+        model.handleLoginCode(loginCode)
+
+        try await waitUntil { model.isPresentingCodeScanner == false }
+
+        #expect(model.clientCertificateImport == nil)
+
+        model.codeScannerDidClose()
+
+        #expect(model.clientCertificateImport != nil)
+        #expect(model.isPresentingAlert == false)
+    }
+
+    @Test func cancelledImportShowsTheServerError() async throws {
+        let recorder = Recorder()
+        recorder.errors = [certificateRequired]
+        let model = makeModel(store: makeStore(), recorder: recorder)
+
+        model.handleLoginCode(loginCode)
+
+        try await waitUntil { model.clientCertificateImport != nil }
+
+        model.clientCertificateImport = nil
+        model.clientCertificateImportDidClose()
+
+        #expect(model.isPresentingAlert)
+        #expect(model.errorMessage == certificateRequired.localizedGenericMessage)
+        #expect(model.isActive == false)
+        #expect(model.isAddingAccount == false)
+    }
+
+    @Test func withoutImportTheErrorIsShown() async throws {
+        let recorder = Recorder()
+        recorder.errors = [certificateRequired]
+        let model = makeModel(offersImport: false, store: makeStore(), recorder: recorder)
+
+        model.handleLoginCode(loginCode)
+
+        try await waitUntil { model.isPresentingAlert }
+
+        #expect(model.clientCertificateImport == nil)
+        #expect(model.canImportClientCertificate == false)
+    }
+
+    @Test func importOnRequestNeedsAnAddress() {
+        let model = makeModel(store: makeStore(), recorder: Recorder())
+
+        model.presentClientCertificateImport()
+
+        #expect(model.isPresentingAlert)
+        #expect(model.clientCertificateImport == nil)
+
+        model.isPresentingAlert = false
+        model.enteredServerAddress = "cloud.example.com"
+        model.presentClientCertificateImport()
+
+        #expect(model.clientCertificateImport?.host.absoluteString == "https://cloud.example.com/")
+        #expect(model.clientCertificateImport?.error == nil)
+        #expect(model.enteredServerAddress == "https://cloud.example.com/")
+
+        model.clientCertificateImport = nil
+        model.clientCertificateImportDidClose()
+
+        #expect(model.isActive == false)
+        #expect(model.isPresentingAlert == false)
+    }
+
+    @Test func importedCertificateStaysWithItsLogin() async throws {
+        let store = makeStore()
+        let model = makeModel(store: store, recorder: Recorder())
+
+        // Nothing listens on these ports, so each login ends at its server check.
+        model.enteredServerAddress = "http://127.0.0.1:1"
+        model.presentClientCertificateImport()
+        model.clientCertificateImported(identity("abc"))
+        model.clientCertificateImportDidClose()
+
+        try await waitUntil { model.isPresentingAlert }
+
+        model.isPresentingAlert = false
+        model.enteredServerAddress = "http://127.0.0.1:2"
+        model.logIn()
+
+        try await waitUntil { model.isPresentingAlert }
+
+        #expect(try store.loadBindings().loginAttempts.map(\.hosts) == [["127.0.0.1:1"]])
+    }
+
+    @Test func contextHasNoCertificateWithoutOne() async throws {
+        let recorder = Recorder()
+        let model = makeModel(store: makeStore(), recorder: recorder)
+
+        model.handleLoginCode(loginCode)
+
+        try await waitUntil { recorder.contexts.count == 1 && model.isActive == false }
+
+        #expect(recorder.contexts.first?.clientIdentityFingerprint == nil)
+    }
+
+    @Test func loginPageChallengesWithoutStoreUseDefaultHandling() {
+        let space = URLProtectionSpace(host: "cloud.example.com", port: 443, protocol: NSURLProtectionSpaceHTTPS, realm: nil, authenticationMethod: NSURLAuthenticationMethodClientCertificate)
+        let challenge = URLAuthenticationChallenge(protectionSpace: space, proposedCredential: nil, previousFailureCount: 0, failureResponse: nil, error: nil, sender: ChallengeSender())
+
+        #expect(LoginFlowModel.answer(challenge, store: nil, serverTrustEvaluator: nil).0 == .performDefaultHandling)
+        #expect(LoginFlowModel.answer(challenge, store: makeStore(), serverTrustEvaluator: nil).0 == .performDefaultHandling)
+    }
+}
