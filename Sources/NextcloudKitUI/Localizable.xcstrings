@@ -721,6 +721,9 @@
         }
       }
     },
+    "A PKCS #12 file (.p12 or .pfx) with the certificate and its private key, as given to you by your administrator." : {
+      "comment" : "Explanation of the file a client certificate is imported from."
+    },
     "Accounts" : {
       "comment" : "Navigation title for the list of configured Nextcloud accounts.",
       "localizations" : {
@@ -2583,6 +2586,12 @@
           }
         }
       }
+    },
+    "Choose File…" : {
+      "comment" : "Button label which opens the file picker for a client certificate."
+    },
+    "Client Certificate" : {
+      "comment" : "Title of the client certificate screens."
     },
     "Continue" : {
       "comment" : "Button label to leave the onboarding screen.",
@@ -6153,6 +6162,9 @@
         }
       }
     },
+    "Expires" : {
+      "comment" : "Label of the expiry date of a client certificate."
+    },
     "Failed to update share." : {
       "comment" : "Shown when a share modification fails.",
       "localizations" : {
@@ -6731,6 +6743,12 @@
         }
       }
     },
+    "Import" : {
+      "comment" : "Button label which imports a client certificate file."
+    },
+    "Import Certificate…" : {
+      "comment" : "Button label which imports a client certificate."
+    },
     "Internal link" : {
       "comment" : "Title for a link that works only for people who already have access.",
       "localizations" : {
@@ -7202,6 +7220,12 @@
           }
         }
       }
+    },
+    "Issued by" : {
+      "comment" : "Label of the issuer of a client certificate."
+    },
+    "Issued to" : {
+      "comment" : "Label of the subject of a client certificate."
     },
     "Link token" : {
       "comment" : "Placeholder of the editable public-link token field.",
@@ -8760,6 +8784,9 @@
         }
       }
     },
+    "Only %@ receives this certificate." : {
+      "comment" : "Explanation that a client certificate is presented only to one server. The placeholder is the server's host name."
+    },
     "Open Settings" : {
       "comment" : "Button label in the login error alert which opens the system settings of the app.",
       "localizations" : {
@@ -9885,6 +9912,9 @@
         }
       }
     },
+    "Password" : {
+      "comment" : "Placeholder of the password field of a client certificate file."
+    },
     "Refresh link" : {
       "comment" : "Accessibility label for regenerating the public-link token.",
       "localizations" : {
@@ -10004,6 +10034,9 @@
         }
       }
     },
+    "Remove Certificate" : {
+      "comment" : "Button label which removes the client certificate of an account."
+    },
     "Remove password" : {
       "comment" : "Destructive action that removes the password from a share.",
       "localizations" : {
@@ -10122,6 +10155,12 @@
           }
         }
       }
+    },
+    "Remove the certificate? The server may refuse this account without it." : {
+      "comment" : "Confirmation question before removing the client certificate of an account."
+    },
+    "Replace Certificate…" : {
+      "comment" : "Button label which imports a client certificate in place of the current one."
     },
     "Retry" : {
       "comment" : "Button that retries loading the unified share list after an error.",
@@ -13400,6 +13439,9 @@
         }
       }
     },
+    "Some servers require a certificate in addition to the password. Your administrator provides it as a file." : {
+      "comment" : "Explanation of client certificates when an account has none."
+    },
     "The address of your Nextcloud web interface when you open it in your browser." : {
       "comment" : "Label below the server address field in the login view.",
       "localizations" : {
@@ -13613,6 +13655,9 @@
           }
         }
       }
+    },
+    "The certificate of this account is missing on this device, e.g. after restoring a backup. Import it again." : {
+      "comment" : "Explanation for a client certificate that is bound to an account but gone from the keychain."
     },
     "The entered server address is invalid." : {
       "comment" : "This is an error message.",
@@ -14202,6 +14247,9 @@
         }
       }
     },
+    "This certificate has expired. The server will likely refuse it." : {
+      "comment" : "Warning shown for an expired client certificate."
+    },
     "This change will replace the individual permission settings of all recipients in this share." : {
       "comment" : "Explanation shown before propagating top-level permission changes to every recipient.",
       "localizations" : {
@@ -14754,6 +14802,9 @@
           }
         }
       }
+    },
+    "Use" : {
+      "comment" : "Button label which confirms an imported client certificate."
     }
   },
   "version" : "1.0"
