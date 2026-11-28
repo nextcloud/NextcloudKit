@@ -44,7 +44,7 @@ public struct NKError: Error, Equatable, Sendable {
     public let responseData: Data?
 
     /// What went wrong, for choosing the message shown to users; `nil` for ``success``.
-    public let kind: Kind?
+    public private(set) var kind: Kind?
     /// The OCS message the server sent with the error.
     private let serverMessage: String?
     /// The URL path of the request that failed, when known.
@@ -133,6 +133,12 @@ public struct NKError: Error, Equatable, Sendable {
 
         case -1202:
             return "The certificate for this server is invalid"
+
+        case -1205:
+            return "The server rejected the client certificate"
+
+        case -1206:
+            return "The server requires a client certificate"
 
         case 0:
             return ""
@@ -417,6 +423,10 @@ public struct NKError: Error, Equatable, Sendable {
         }
 
         requestPath = dataResponse?.request?.url?.path
+
+        if afResponse.response?.statusCode == 400, let kind = Kind(clientCertificateResponseBody: dataResponse?.data) {
+            self.kind = kind
+        }
     }
 
     public static func == (lhs: NKError, rhs: NKError) -> Bool {

@@ -15,6 +15,10 @@ public extension NKError {
         case timeout
         case serverUnreachable
         case secureConnection
+        /// The server asks for a client certificate, and none was sent.
+        case clientCertificateRequired
+        /// The server refused the client certificate that was sent.
+        case clientCertificateRejected
         case unauthorized
         case forbidden
         case notFound
@@ -112,8 +116,14 @@ extension NKError.Kind {
             self = .serverUnreachable
 
         case NSURLErrorSecureConnectionFailed, NSURLErrorServerCertificateHasBadDate, NSURLErrorServerCertificateUntrusted, NSURLErrorServerCertificateHasUnknownRoot,
-             NSURLErrorServerCertificateNotYetValid, NSURLErrorClientCertificateRejected, NSURLErrorClientCertificateRequired, NSURLErrorAppTransportSecurityRequiresSecureConnection:
+             NSURLErrorServerCertificateNotYetValid, NSURLErrorAppTransportSecurityRequiresSecureConnection:
             self = .secureConnection
+
+        case NSURLErrorClientCertificateRequired:
+            self = .clientCertificateRequired
+
+        case NSURLErrorClientCertificateRejected:
+            self = .clientCertificateRejected
 
         case NSURLErrorUserCancelledAuthentication, NSURLErrorUserAuthenticationRequired:
             self = .unauthorized
@@ -217,7 +227,11 @@ extension NKError.Kind {
     private init(nsError: NSError) {
         switch (nsError.domain, nsError.code) {
         case (NSURLErrorDomain, _):
-            self.init(urlErrorCode: nsError.code)
+            if let kind = Self(clientCertificateErrorCode: nsError.code, url: Self.failingURL(of: nsError)) {
+                self = kind
+            } else {
+                self.init(urlErrorCode: nsError.code)
+            }
 
         case (NSCocoaErrorDomain, NSFileWriteOutOfSpaceError), (NSPOSIXErrorDomain, Int(ENOSPC)):
             self = .localStorageFull
