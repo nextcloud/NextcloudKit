@@ -1821,6 +1821,12 @@
             "value" : "L’accès à l’appareil photo est requis pour scanner les QR codes. Autorisez-le dans les Paramètres."
           }
         },
+        "ga" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tá rochtain ar an gceamara ag teastáil chun cóid QR a scanadh. Ceadaigh é sna Socruithe."
+          }
+        },
         "pt_BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1831,6 +1837,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Для сканирования QR-кодов требуется доступ к камере. Разрешите его в настройках."
+          }
+        },
+        "sk_SK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na skenovanie QR kódov je potrebný prístup ku kamere. Povoľte ho v nastaveniach."
           }
         },
         "zh_TW" : {
@@ -4119,6 +4131,12 @@
             "value" : "Impossibile creare la condivisione; riprova più tardi."
           }
         },
+        "mk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не можеше да се креира споделување, обидете се повторно подоцна"
+          }
+        },
         "pt_BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4224,6 +4242,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossibile caricare le condivisioni"
+          }
+        },
+        "mk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не можеа да се вчитаат споделувањата"
           }
         },
         "pt_BR" : {
@@ -6060,6 +6084,12 @@
             "value" : "Impossibile aggiornare la condivisione."
           }
         },
+        "mk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Неуспешно ажурирање на споделувањето."
+          }
+        },
         "pt_BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6137,6 +6167,12 @@
             "value" : "Flash"
           }
         },
+        "ga" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tóirse"
+          }
+        },
         "pt_BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6147,6 +6183,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Фонарик"
+          }
+        },
+        "sk_SK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baterka"
           }
         },
         "zh_TW" : {
@@ -7685,12 +7727,6 @@
             "value" : "Пријава"
           }
         },
-        "sr-Latn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prijava"
-          }
-        },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7804,6 +7840,18 @@
             "value" : "Connexion par QR code"
           }
         },
+        "ga" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Logáil isteach le cód QR"
+          }
+        },
+        "mk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Најава со QR код"
+          }
+        },
         "pt_BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7814,6 +7862,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Войти по QR-коду"
+          }
+        },
+        "sk_SK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prihlásiť sa pomocou QR kódu"
           }
         },
         "zh_TW" : {
@@ -7851,6 +7905,12 @@
             "value" : "La connexion à ce serveur n'est pas autorisée."
           }
         },
+        "ga" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ní cheadaítear logáil isteach ar an bhfreastalaí seo."
+          }
+        },
         "pt_BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7861,6 +7921,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Вход на этот сервер запрещён."
+          }
+        },
+        "sk_SK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prihlásenie na tento server nie je povolené."
           }
         },
         "zh_TW" : {
@@ -8140,6 +8206,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Níor aimsíodh freastalaí ar an seoladh seo."
+          }
+        },
+        "mk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не е пронајден сервер на оваа адреса."
           }
         },
         "pt_BR" : {
@@ -8533,6 +8605,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Atvērt iestatījumus"
+          }
+        },
+        "mk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отвори параметри"
           }
         },
         "nl" : {
@@ -11041,6 +11119,18 @@
             "value" : "Sélectionner un serveur"
           }
         },
+        "ga" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roghnaigh freastalaí"
+          }
+        },
+        "mk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Избери сервер"
+          }
+        },
         "pt_BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11051,6 +11141,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Выберите сервер"
+          }
+        },
+        "sk_SK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vybrať server"
           }
         },
         "zh_TW" : {
@@ -13025,6 +13121,12 @@
             "value" : "L'indirizzo dell'interfaccia web di Nextcloud quando la apri nel browser."
           }
         },
+        "mk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Адресата на вашиот веб-интерфејс за Nextcloud кога ќе го отворите во вашиот прелистувач."
+          }
+        },
         "pt_BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13102,6 +13204,18 @@
             "value" : "L'appareil photo n'est pas disponible."
           }
         },
+        "ga" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Níl an ceamara ar fáil."
+          }
+        },
+        "mk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Камерата е недостапна"
+          }
+        },
         "pt_BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13112,6 +13226,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Камера недоступна."
+          }
+        },
+        "sk_SK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kamera nie je dostupná."
           }
         },
         "zh_TW" : {
@@ -13177,6 +13297,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "L'indirizzo del server non è valido."
+          }
+        },
+        "mk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Внесената адреса на серверот е неважечка."
           }
         },
         "pt_BR" : {
@@ -13363,6 +13489,12 @@
             "value" : "Le code de connexion n'intègre pas le mot de passe."
           }
         },
+        "ga" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tá an focal faire in easnamh ón gcód logála isteach."
+          }
+        },
         "pt_BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13373,6 +13505,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "В коде входа отсутствует пароль."
+          }
+        },
+        "sk_SK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "V prihlasovacom kóde chýba heslo."
           }
         },
         "zh_TW" : {
@@ -13410,6 +13548,12 @@
             "value" : "Le code de connexion n'intègre pas l'adresse du serveur."
           }
         },
+        "ga" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tá seoladh an fhreastalaí in easnamh ar an gcód logála isteach."
+          }
+        },
         "pt_BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13420,6 +13564,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "В коде входа отсутствует адрес сервера."
+          }
+        },
+        "sk_SK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "V prihlasovacom kóde chýba adresa servera."
           }
         },
         "zh_TW" : {
@@ -13457,6 +13607,12 @@
             "value" : "Le code de connexion n'intègre pas le nom d'utilisateur."
           }
         },
+        "ga" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tá ainm an úsáideora ar iarraidh ón gcód logála isteach."
+          }
+        },
         "pt_BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13467,6 +13623,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "В коде входа отсутствует имя пользователя."
+          }
+        },
+        "sk_SK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "V prihlasovacom kóde chýba používateľské meno."
           }
         },
         "zh_TW" : {
@@ -13504,6 +13666,12 @@
             "value" : "La connexion a expiré. Veuillez réessayer."
           }
         },
+        "ga" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tá an t-am istigh don logáil isteach. Bain triail as arís, le do thoil."
+          }
+        },
         "pt_BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13514,6 +13682,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Время ожидания входа истекло. Повторите попытку."
+          }
+        },
+        "sk_SK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vypršal časový limit na prihlásenie. Skúste to znova."
           }
         },
         "zh_TW" : {
@@ -13658,6 +13832,12 @@
             "value" : "Ce n'est pas un code de connexion valide."
           }
         },
+        "ga" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ní cód logála isteach bailí é seo."
+          }
+        },
         "pt_BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13668,6 +13848,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Это недействительный код входа."
+          }
+        },
+        "sk_SK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toto nie je platný prihlasovací kód."
           }
         },
         "zh_TW" : {
