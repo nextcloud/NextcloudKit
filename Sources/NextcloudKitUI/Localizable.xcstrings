@@ -1845,6 +1845,12 @@
             "value" : "Na skenovanie QR kódov je potrebný prístup ku kamere. Povoľte ho v nastaveniach."
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kare kodları taramak için kameraya erişme izni gereklidir. Ayarlar bölümünden izin verebilirsiniz."
+          }
+        },
         "zh_TW" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6191,6 +6197,12 @@
             "value" : "Baterka"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flaş"
+          }
+        },
         "zh_TW" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7870,6 +7882,12 @@
             "value" : "Prihlásiť sa pomocou QR kódu"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kare kod ile oturum aç"
+          }
+        },
         "zh_TW" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7927,6 +7945,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Prihlásenie na tento server nie je povolené."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu sunucuda oturum açmaya izin verilmiyor."
           }
         },
         "zh_TW" : {
@@ -11149,6 +11173,12 @@
             "value" : "Vybrať server"
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir sunucu seçin"
+          }
+        },
         "zh_TW" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13234,6 +13264,12 @@
             "value" : "Kamera nie je dostupná."
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kamera kullanılamıyor."
+          }
+        },
         "zh_TW" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13513,6 +13549,12 @@
             "value" : "V prihlasovacom kóde chýba heslo."
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oturum açma kodunda parola eksik."
+          }
+        },
         "zh_TW" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13570,6 +13612,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "V prihlasovacom kóde chýba adresa servera."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oturum açma kodunda sunucu adresi eksik."
           }
         },
         "zh_TW" : {
@@ -13631,6 +13679,12 @@
             "value" : "V prihlasovacom kóde chýba používateľské meno."
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oturum açma kodunda kullanıcı adı eksik."
+          }
+        },
         "zh_TW" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13688,6 +13742,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vypršal časový limit na prihlásenie. Skúste to znova."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oturum açma zaman aşımına uğradı. Lütfen yeniden deneyin."
           }
         },
         "zh_TW" : {
@@ -13854,6 +13914,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Toto nie je platný prihlasovací kód."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu geçerli bir oturum açma kodu değil."
           }
         },
         "zh_TW" : {
