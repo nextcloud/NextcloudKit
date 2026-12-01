@@ -279,6 +279,7 @@ public class NKDataFileXML: NSObject {
 
     func convertDataFile(xmlData: Data, nkSession: NKSession, rootFileName: String, showHiddenFiles: Bool, includeHiddenFiles: [String]) async -> [NKFile] {
         var files: [NKFile] = []
+        var filesRootResponses: [NKFile] = []
         let basePath = URLComponents(string: nkSession.urlBase)?.percentEncodedPath ?? ""
         let encodedWebroot = NSString.path(withComponents: ["/", basePath])
         let decodedWebroot = encodedWebroot.removingPercentEncoding ?? encodedWebroot
@@ -294,6 +295,7 @@ public class NKDataFileXML: NSObject {
 
         for element in elements {
             var file = NKFile()
+            var isFilesRoot = false
             if let href = element["d:href"].text {
                 var fileNamePath = href
                 if href.last == "/" {
@@ -333,6 +335,7 @@ public class NKDataFileXML: NSObject {
 
                 // An encoded separator in the parent must not match the DAV Files collection.
                 if parentPath == rootFiles, file.fileName.utf8.elementsEqual(davUserId.utf8) {
+                    isFilesRoot = true
                     file.fileName = rootFileName
                     file.serverUrl = baseUrl + file.path + davUserId
                 } else {
@@ -577,7 +580,11 @@ public class NKDataFileXML: NSObject {
             file.user = nkSession.user
             file.userId = nkSession.userId
 
-            files.append(file)
+            if isFilesRoot {
+                filesRootResponses.append(file)
+            } else {
+                files.append(file)
+            }
         }
 
         // Live photo detect
@@ -597,6 +604,8 @@ public class NKDataFileXML: NSObject {
             }
         }
 
+        // Callers expect the Files root before entries in its listing.
+        files.insert(contentsOf: filesRootResponses, at: 0)
         return files
     }
 

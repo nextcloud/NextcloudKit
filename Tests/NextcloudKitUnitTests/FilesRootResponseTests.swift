@@ -55,6 +55,16 @@ struct FilesRootResponseTests {
             </d:propstat>
           </d:response>
           <d:response>
+            <d:href>\(rootHref)!todo.txt</d:href>
+            <d:propstat>
+              <d:prop>
+                <oc:id>00000046instance</oc:id>
+                <oc:fileid>46</oc:fileid>
+              </d:prop>
+              <d:status>HTTP/1.1 200 OK</d:status>
+            </d:propstat>
+          </d:response>
+          <d:response>
             <d:href>\(rootHref)\(user.hrefComponent)/</d:href>
             <d:propstat>
               <d:prop>
@@ -97,11 +107,13 @@ struct FilesRootResponseTests {
             includeHiddenFiles: []
         )
 
-        #expect(files.count == 4)
+        #expect(files.count == 5)
         let root = try #require(files.first { $0.ocId == "00000042instance" })
         let child = try #require(files.first { $0.ocId == "00000043instance" })
         let expectedUserID = try #require(user.hrefComponent.removingPercentEncoding)
         let rootURL = "\(origin)\(webroot.decodedPath)/remote.php/dav/files/\(expectedUserID)"
+        let firstRootListingEntry = files.first { $0.serverUrl == rootURL }
+        #expect(firstRootListingEntry?.ocId == root.ocId)
         #expect(root.fileName == common.rootFileName)
         #expect(root.serverUrl == rootURL)
         #expect(root.directory)
@@ -110,6 +122,9 @@ struct FilesRootResponseTests {
         #expect(child.serverUrl == rootURL)
         #expect(child.directory)
         #expect(child.fileId == "43")
+        let punctuationChild = try #require(files.first { $0.ocId == "00000046instance" })
+        #expect(punctuationChild.fileName == "!todo.txt")
+        #expect(punctuationChild.serverUrl == rootURL)
         let differentParent = try #require(files.first { $0.ocId == "00000044instance" })
         #expect(differentParent.fileName == expectedUserID)
         let differentUser = try #require(files.first { $0.ocId == "00000045instance" })
