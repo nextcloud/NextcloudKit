@@ -326,7 +326,8 @@ public class NKDataFileXML: NSObject {
                     file.fileName = rootFileName
                     file.serverUrl = baseUrl + rootFiles + nkSession.user
                 } else {
-                    file.serverUrl = baseUrl + file.path.dropLast()
+                    // Strip the slash byte without removing a preceding Unicode character.
+                    file.serverUrl = baseUrl + String(decoding: file.path.utf8.dropLast(), as: UTF8.self)
                 }
             }
 
