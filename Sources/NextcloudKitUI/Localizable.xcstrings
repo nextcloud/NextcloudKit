@@ -1809,6 +1809,12 @@
             "value" : "Zum Scannen von QR-Codes wird Zugriff auf die Kamera benötigt. Der Zugriff kann in den Einstellungen erlaubt werden."
           }
         },
+        "en_GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Camera access is required to scan QR codes. Allow it in Settings."
+          }
+        },
         "et_EE" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1845,10 +1851,22 @@
             "value" : "Na skenovanie QR kódov je potrebný prístup ku kamere. Povoľte ho v nastaveniach."
           }
         },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kameraåtkomst krävs för att skanna QR-koder. Tillåt det i Inställningar."
+          }
+        },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kare kodları taramak için kameraya erişme izni gereklidir. Ayarlar bölümünden izin verebilirsiniz."
+          }
+        },
+        "zh_HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "掃描 QR 碼需要相機存取權限。請在「設定」中允許存取相機。"
           }
         },
         "zh_TW" : {
@@ -6161,6 +6179,12 @@
             "value" : "Taschenlampe"
           }
         },
+        "en_GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flashlight"
+          }
+        },
         "et_EE" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6197,10 +6221,22 @@
             "value" : "Baterka"
           }
         },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ficklampa"
+          }
+        },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Flaş"
+          }
+        },
+        "zh_HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手電筒"
           }
         },
         "zh_TW" : {
@@ -7840,6 +7876,12 @@
             "value" : "Anmelden mit QR-Code"
           }
         },
+        "en_GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Log in with QR code"
+          }
+        },
         "et_EE" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7882,10 +7924,22 @@
             "value" : "Prihlásiť sa pomocou QR kódu"
           }
         },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Logga in med QR-kod"
+          }
+        },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kare kod ile oturum aç"
+          }
+        },
+        "zh_HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用 QR 碼登入"
           }
         },
         "zh_TW" : {
@@ -7909,6 +7963,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die Anmeldung an diesem Server ist nicht erlaubt."
+          }
+        },
+        "en_GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Logging in to this server is not allowed."
           }
         },
         "et_EE" : {
@@ -7947,10 +8007,22 @@
             "value" : "Prihlásenie na tento server nie je povolené."
           }
         },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inloggning på den här servern är inte tillåten."
+          }
+        },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bu sunucuda oturum açmaya izin verilmiyor."
+          }
+        },
+        "zh_HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不允許登入此伺服器。"
           }
         },
         "zh_TW" : {
@@ -11131,6 +11203,12 @@
             "value" : "Einen Server auswählen"
           }
         },
+        "en_GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select a server"
+          }
+        },
         "et_EE" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11173,10 +11251,22 @@
             "value" : "Vybrať server"
           }
         },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Välj en server"
+          }
+        },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bir sunucu seçin"
+          }
+        },
+        "zh_HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選擇伺服器"
           }
         },
         "zh_TW" : {
@@ -13222,6 +13312,12 @@
             "value" : "Der Kamera ist nicht verfügbar."
           }
         },
+        "en_GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The camera is not available."
+          }
+        },
         "et_EE" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13264,10 +13360,22 @@
             "value" : "Kamera nie je dostupná."
           }
         },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kameran är inte tillgänglig."
+          }
+        },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kamera kullanılamıyor."
+          }
+        },
+        "zh_HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "相機無法使用。"
           }
         },
         "zh_TW" : {
@@ -13513,6 +13621,12 @@
             "value" : "Im Anmeldecode fehlt das Passwort."
           }
         },
+        "en_GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The login code is missing the password."
+          }
+        },
         "et_EE" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13549,10 +13663,22 @@
             "value" : "V prihlasovacom kóde chýba heslo."
           }
         },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inloggningskoden saknar lösenord."
+          }
+        },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Oturum açma kodunda parola eksik."
+          }
+        },
+        "zh_HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登入碼缺少密碼。"
           }
         },
         "zh_TW" : {
@@ -13576,6 +13702,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Im Anmeldecode fehlt die Serveradresse."
+          }
+        },
+        "en_GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The login code is missing the server address."
           }
         },
         "et_EE" : {
@@ -13614,10 +13746,22 @@
             "value" : "V prihlasovacom kóde chýba adresa servera."
           }
         },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inloggningskoden saknar serveradress."
+          }
+        },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Oturum açma kodunda sunucu adresi eksik."
+          }
+        },
+        "zh_HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登入碼缺少伺服器地址。"
           }
         },
         "zh_TW" : {
@@ -13641,6 +13785,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Im Anmeldecode fehlt der Benutzername."
+          }
+        },
+        "en_GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The login code is missing the user name."
           }
         },
         "et_EE" : {
@@ -13679,10 +13829,22 @@
             "value" : "V prihlasovacom kóde chýba používateľské meno."
           }
         },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inloggningskoden saknar användarnamn."
+          }
+        },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Oturum açma kodunda kullanıcı adı eksik."
+          }
+        },
+        "zh_HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登入碼缺少用戶名稱。"
           }
         },
         "zh_TW" : {
@@ -13706,6 +13868,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zeitüberschreitung bei der Anmeldung. Bitte erneut versuchen."
+          }
+        },
+        "en_GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The login timed out. Please try again."
           }
         },
         "et_EE" : {
@@ -13744,10 +13912,22 @@
             "value" : "Vypršal časový limit na prihlásenie. Skúste to znova."
           }
         },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inloggningen tog för lång tid. Försök igen."
+          }
+        },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Oturum açma zaman aşımına uğradı. Lütfen yeniden deneyin."
+          }
+        },
+        "zh_HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登入逾時。請再試一次。"
           }
         },
         "zh_TW" : {
@@ -13880,6 +14060,12 @@
             "value" : "Dies ist kein gültiger Anmeldecode."
           }
         },
+        "en_GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This is not a valid login code."
+          }
+        },
         "et_EE" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13916,10 +14102,22 @@
             "value" : "Toto nie je platný prihlasovací kód."
           }
         },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detta är inte en giltig inloggningskod."
+          }
+        },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bu geçerli bir oturum açma kodu değil."
+          }
+        },
+        "zh_HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此登入碼無效。"
           }
         },
         "zh_TW" : {
