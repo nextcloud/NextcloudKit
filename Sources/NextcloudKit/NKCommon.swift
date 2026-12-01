@@ -401,15 +401,16 @@ public struct NKCommon: Sendable {
     }
 
     func getHostName(urlString: String) -> String? {
-        if let url = URL(string: urlString) {
-            guard let hostName = url.host else { return nil }
-            guard let scheme = url.scheme else { return nil }
-            if let port = url.port {
-                return scheme + "://" + hostName + ":" + String(port)
-            }
-            return scheme + "://" + hostName
-        }
-        return nil
+        guard let url = URLComponents(string: urlString),
+              let scheme = url.scheme,
+              let host = url.host,
+              !host.isEmpty else { return nil }
+
+        var origin = URLComponents()
+        origin.scheme = scheme
+        origin.host = host
+        origin.port = url.port
+        return origin.string
     }
 
     func getHostNameComponent(urlString: String) -> String? {
