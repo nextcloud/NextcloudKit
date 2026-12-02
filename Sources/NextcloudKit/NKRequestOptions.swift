@@ -58,6 +58,7 @@ final public class NKRequestOptions: NSObject, @unchecked Sendable {
         self.queue = queue
     }
 
+    // Keep this argument list in sync with the designated initializer.
     convenience init(copying options: NKRequestOptions) {
         self.init(
             endpoint: options.endpoint,
