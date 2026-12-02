@@ -102,6 +102,16 @@ struct FilesRootResponseTests {
               <d:status>HTTP/1.1 200 OK</d:status>
             </d:propstat>
           </d:response>
+          <d:response>
+            <d:href>/a%20%2Fb%25FF\(davPath)\(user.hrefComponent)/</d:href>
+            <d:propstat>
+              <d:prop>
+                <d:resourcetype><d:collection/></d:resourcetype>
+                <oc:id>00000048instance</oc:id>
+              </d:prop>
+              <d:status>HTTP/1.1 200 OK</d:status>
+            </d:propstat>
+          </d:response>
         </d:multistatus>
         """
 
@@ -114,7 +124,7 @@ struct FilesRootResponseTests {
             requestURL: requestURL
         )
 
-        #expect(files.count == 6)
+        #expect(files.count == 7)
         let root = try #require(files.first { $0.ocId == "00000042instance" })
         let child = try #require(files.first { $0.ocId == "00000043instance" })
         let rootURL = origin + webroot.configuredPath + davPath + expectedUserID
@@ -137,6 +147,8 @@ struct FilesRootResponseTests {
         #expect(differentUser.fileName == "other-user")
         let invalidWebroot = try #require(files.first { $0.ocId == "00000047instance" })
         #expect(invalidWebroot.fileName == expectedUserID)
+        let encodedWebrootSlash = try #require(files.first { $0.ocId == "00000048instance" })
+        #expect(encodedWebrootSlash.fileName == expectedUserID)
     }
 
     @Test(
