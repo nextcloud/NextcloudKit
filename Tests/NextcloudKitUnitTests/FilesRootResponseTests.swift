@@ -30,19 +30,7 @@ struct FilesRootResponseTests {
     ) async throws {
         let common = NKCommon()
         let origin = "https://example.invalid"
-        let session = NKSession(
-            nkCommonInstance: common,
-            urlBase: origin + webroot.configuredPath + "/",
-            user: "login@example.invalid",
-            userId: user.id,
-            password: "",
-            account: UUID().uuidString,
-            userAgent: "NextcloudKitTests",
-            groupIdentifier: "",
-            httpMaximumConnectionsPerHost: 1,
-            httpMaximumConnectionsPerHostInDownload: 1,
-            httpMaximumConnectionsPerHostInUpload: 1
-        )
+        let session = makeSession(common: common, urlBase: origin + webroot.configuredPath + "/", userId: user.id)
         let davPath = "/remote.php/dav/files/"
         let expectedUserID = try #require(user.hrefComponent.removingPercentEncoding)
         let requestUser = try #require(expectedUserID.urlEncoded)
@@ -147,5 +135,68 @@ struct FilesRootResponseTests {
         #expect(differentUser.fileName == "other-user")
         let invalidWebroot = try #require(files.first { $0.ocId == "00000047instance" })
         #expect(invalidWebroot.fileName == expectedUserID)
+    }
+
+    @Test(
+        arguments: [
+            ("https://example.invalid", "/nextcloud%2520install", true),
+            (nil as String?, "/nextcloud%2520install", false),
+            ("https://other.invalid", "/nextcloud%2520install", false),
+            ("https://example.invalid", "/nextcloud%20install", false)
+        ]
+    )
+    func recognizesLiteralPercentRootOnlyWithMatchingRequest(
+        request: (origin: String?, webroot: String, expectsRoot: Bool)
+    ) async throws {
+        let common = NKCommon()
+        let userId = "backend-user"
+        let webroot = "/nextcloud%20install"
+        let session = makeSession(common: common, urlBase: "https://example.invalid" + webroot, userId: userId)
+        let davPath = "/remote.php/dav/files/" + userId
+        let requestURL = try request.origin.map { origin in
+            try #require(URL(string: origin + request.webroot + davPath))
+        }
+        let xml = """
+        <d:multistatus xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns">
+          <d:response>
+            <d:href>\(webroot)\(davPath)/</d:href>
+            <d:propstat>
+              <d:prop>
+                <d:resourcetype><d:collection/></d:resourcetype>
+                <oc:id>00000042instance</oc:id>
+              </d:prop>
+              <d:status>HTTP/1.1 200 OK</d:status>
+            </d:propstat>
+          </d:response>
+        </d:multistatus>
+        """
+
+        let files = await NKDataFileXML(nkCommonInstance: common).convertDataFile(
+            xmlData: Data(xml.utf8),
+            nkSession: session,
+            rootFileName: common.rootFileName,
+            showHiddenFiles: true,
+            includeHiddenFiles: [],
+            requestURL: requestURL
+        )
+
+        let file = try #require(files.first)
+        #expect(file.fileName == (request.expectsRoot ? common.rootFileName : userId))
+    }
+
+    private func makeSession(common: NKCommon, urlBase: String, userId: String) -> NKSession {
+        NKSession(
+            nkCommonInstance: common,
+            urlBase: urlBase,
+            user: "login@example.invalid",
+            userId: userId,
+            password: "",
+            account: UUID().uuidString,
+            userAgent: "NextcloudKitTests",
+            groupIdentifier: "",
+            httpMaximumConnectionsPerHost: 1,
+            httpMaximumConnectionsPerHostInDownload: 1,
+            httpMaximumConnectionsPerHostInUpload: 1
+        )
     }
 }

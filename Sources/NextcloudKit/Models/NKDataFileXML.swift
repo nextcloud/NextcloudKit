@@ -281,23 +281,63 @@ public class NKDataFileXML: NSObject {
         return xml["ocs", "data", "apppassword"].text
     }
 
+    static func davFileLocation(
+        for href: String,
+        origin: String,
+        webroot: (encoded: [String], decoded: [String], acceptsRaw: Bool, literalPrefix: String?),
+        filesRoot: (components: [String], userId: String)
+    ) -> (path: String, fileName: String, serverUrl: String, isFilesRoot: Bool) {
+        let fileNamePath = href.last == "/" ? String(href.dropLast()) : href
+        let parentPath = (fileNamePath as NSString).deletingLastPathComponent + "/"
+        let slash = UInt8(ascii: "/")
+        let hasAbsoluteParent = parentPath.utf8.first == slash
+        let parentComponents = parentPath.utf8.split(separator: slash, omittingEmptySubsequences: false)
+            .dropFirst()
+            .map { String(decoding: $0, as: UTF8.self) }
+        let responseWebroot = parentComponents.prefix(webroot.decoded.count)
+        let matchesRawWebroot = hasAbsoluteParent
+            && webroot.acceptsRaw
+            && responseWebroot.elementsEqual(webroot.decoded, by: davPathComponentMatches)
+        let davComponents = parentComponents.dropFirst(webroot.decoded.count)
+
+        let path: String
+        if matchesRawWebroot, let literalPrefix = webroot.literalPrefix {
+            let davPath = davComponents.joined(separator: "/")
+            path = davPath.removingPercentEncoding.map { literalPrefix + $0 } ?? ""
+        } else {
+            path = parentPath.removingPercentEncoding ?? ""
+        }
+        let fileName = (fileNamePath as NSString).lastPathComponent.removingPercentEncoding ?? ""
+
+        // Split before decoding so an encoded slash cannot stand in for a path separator.
+        let isFilesRoot = hasAbsoluteParent
+            && fileName.utf8.elementsEqual(filesRoot.userId.utf8)
+            && (
+                matchesRawWebroot
+                || responseWebroot.elementsEqual(webroot.encoded, by: davPathComponentMatches)
+            )
+            && davComponents.dropLast().elementsEqual(filesRoot.components, by: davPathComponentMatches)
+        // Strip the slash byte without removing a preceding Unicode character.
+        let serverPath = isFilesRoot ? path + filesRoot.userId : String(decoding: path.utf8.dropLast(), as: UTF8.self)
+        return (path, fileName, origin + serverPath, isFilesRoot)
+    }
+
     func convertDataFile(
         xmlData: Data,
         nkSession: NKSession,
         rootFileName: String,
         showHiddenFiles: Bool,
         includeHiddenFiles: [String],
-        requestURL: URL? = nil
+        requestURL: URL?
     ) async -> [NKFile] {
         var files: [NKFile] = []
         var filesRootResponses: [NKFile] = []
-        // Use the same escaping as the request builder so a literal percent sign stays literal.
+        // Use request escaping for literal percent signs. The whole-URL encoder can invalidate an IPv6 host.
         let encodedBasePath = nkSession.urlBase.urlEncoded.flatMap { URLComponents(string: $0)?.percentEncodedPath }
             ?? URLComponents(string: nkSession.urlBase)?.percentEncodedPath
             ?? ""
         let encodedWebrootComponents = encodedBasePath.split(separator: "/").map(String.init)
         let webrootComponents = encodedWebrootComponents.map { $0.removingPercentEncoding ?? $0 }
-        let decodedWebroot = webrootComponents.joined(separator: "/")
         let filesRootComponents = (nkSession.dav + "/files").split(separator: "/").map(String.init)
         let davUserId = nkSession.userId.isEmpty ? nkSession.user : nkSession.userId
         guard let baseUrl = self.nkCommonInstance.getHostName(urlString: nkSession.urlBase) else {
@@ -311,11 +351,17 @@ public class NKDataFileXML: NSObject {
             .map(String.init)
         let requestOrigin = requestURL.flatMap { self.nkCommonInstance.getHostName(urlString: $0.absoluteString) }
         // SabreDAV can copy the raw webroot into href. The request tells us whether its percent signs are literal.
-        let hasLiteralPercent = encodedBasePath.contains("%25")
+        let hasLiteralPercent = webrootComponents.contains { $0.contains("%") }
         let acceptsLiteralWebroot = hasLiteralPercent
             && requestOrigin?.caseInsensitiveCompare(baseUrl) == .orderedSame
             && requestedWebroot?.elementsEqual(encodedWebrootComponents, by: davPathComponentMatches) == true
-        let acceptsRawWebroot = !hasLiteralPercent || acceptsLiteralWebroot
+        let webroot = (
+            encoded: encodedWebrootComponents,
+            decoded: webrootComponents,
+            acceptsRaw: !hasLiteralPercent || acceptsLiteralWebroot,
+            literalPrefix: acceptsLiteralWebroot ? "/" + webrootComponents.joined(separator: "/") + "/" : nil
+        )
+        let filesRoot = (components: filesRootComponents, userId: davUserId)
         let xml = XML.parse(xmlData)
         let elements = xml["d:multistatus", "d:response"]
 
@@ -323,11 +369,6 @@ public class NKDataFileXML: NSObject {
             var file = NKFile()
             var isFilesRoot = false
             if let href = element["d:href"].text {
-                var fileNamePath = href
-                if href.last == "/" {
-                    fileNamePath = String(href.dropLast())
-                }
-
                 // Hidden File/Directory/Sub of directoty
                 if !showHiddenFiles {
                     let componentsPath = (href as NSString).pathComponents
@@ -347,41 +388,16 @@ public class NKDataFileXML: NSObject {
                 // account
                 file.account = nkSession.account
 
-                // path
-                let parentPath = (fileNamePath as NSString).deletingLastPathComponent + "/"
-                let slash = UInt8(ascii: "/")
-                let hasAbsoluteParent = parentPath.utf8.first == slash
-                let parentComponents = parentPath.utf8.split(separator: slash, omittingEmptySubsequences: false)
-                    .dropFirst()
-                    .map { String(decoding: $0, as: UTF8.self) }
-                let responseWebroot = parentComponents.prefix(webrootComponents.count)
-                let matchesRawWebroot = hasAbsoluteParent
-                    && acceptsRawWebroot
-                    && responseWebroot.elementsEqual(webrootComponents, by: davPathComponentMatches)
-                let davComponents = parentComponents.dropFirst(webrootComponents.count)
-                if matchesRawWebroot && hasLiteralPercent {
-                    let davPath = davComponents.joined(separator: "/")
-                    file.path = davPath.removingPercentEncoding.map { "/" + decodedWebroot + "/" + $0 } ?? ""
-                } else {
-                    file.path = parentPath.removingPercentEncoding ?? ""
-                }
-
-                // fileName
-                file.fileName = (fileNamePath as NSString).lastPathComponent
-                file.fileName = file.fileName.removingPercentEncoding ?? ""
-
-                // Split before decoding so an encoded slash cannot stand in for a path separator.
-                if hasAbsoluteParent,
-                   file.fileName.utf8.elementsEqual(davUserId.utf8),
-                   matchesRawWebroot || responseWebroot.elementsEqual(encodedWebrootComponents, by: davPathComponentMatches),
-                   davComponents.dropLast().elementsEqual(filesRootComponents, by: davPathComponentMatches) {
-                    isFilesRoot = true
-                    file.fileName = rootFileName
-                    file.serverUrl = baseUrl + file.path + davUserId
-                } else {
-                    // Strip the slash byte without removing a preceding Unicode character.
-                    file.serverUrl = baseUrl + String(decoding: file.path.utf8.dropLast(), as: UTF8.self)
-                }
+                let location = Self.davFileLocation(
+                    for: href,
+                    origin: baseUrl,
+                    webroot: webroot,
+                    filesRoot: filesRoot
+                )
+                file.path = location.path
+                file.fileName = location.isFilesRoot ? rootFileName : location.fileName
+                file.serverUrl = location.serverUrl
+                isFilesRoot = location.isFilesRoot
             }
 
             let propstat = element["d:propstat"][0]
