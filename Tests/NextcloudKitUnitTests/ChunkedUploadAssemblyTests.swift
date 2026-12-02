@@ -22,6 +22,7 @@ final class ChunkedUploadAssemblyTests: XCTestCase {
         cancelAfterChunk: Bool = false,
         options: NKRequestOptions = .init(),
         ifMatch: String? = nil,
+        destinationFileName: String? = nil,
         assemblyChecksum: @escaping () throws -> String? = { nil },
         assembling: @escaping () -> Void = { }
     ) async throws -> (error: NKError?, file: NKFile?) {
@@ -55,6 +56,7 @@ final class ChunkedUploadAssemblyTests: XCTestCase {
             let result = try await kit.uploadChunkAsync(
                 directory: directory.path,
                 fileName: "source.txt",
+                destinationFileName: destinationFileName,
                 date: nil,
                 creationDate: nil,
                 serverUrl: urlBase + "/remote.php/dav/files/user",
@@ -218,6 +220,104 @@ final class ChunkedUploadAssemblyTests: XCTestCase {
             XCTAssertEqual(request.value(forHTTPHeaderField: "OC-Checksum"), expectedChecksum)
         }
         XCTAssertEqual(methods, ["PROPFIND", "MKCOL", "PUT", "MOVE"])
+    }
+
+    func test_chunkedUploadChecksOnlyTheDestinationETagOnMove() async throws {
+        let cases: [(headerETag: String?, argumentETag: String?, serverETag: String, expectedStatus: Int)] = [
+            ("\"upload-etag\"", nil, "\"upload-etag\"", 201),
+            (nil, "upload-etag", "\"changed-etag\"", 412),
+            ("\"other-etag\"", "\"upload-etag\"", "\"upload-etag\"", 201)
+        ]
+
+        for (headerETag, argumentETag, serverETag, expectedStatus) in cases {
+            let host = "assembly-\(UUID().uuidString.lowercased())-201.test"
+            var headers = ["X-Test-Header": "preserved"]
+            headers["if-match"] = headerETag
+            let options = NKRequestOptions(customHeader: headers, timeout: 31)
+            let (requests, continuation) = AsyncStream<URLRequest>.makeStream()
+            ChunkedUploadURLProtocol.setHandler(forHost: host) { request in
+                continuation.yield(request.request)
+                guard request.request.httpMethod == "MOVE",
+                      let destination = request.request.value(forHTTPHeaderField: "Destination") else {
+                    return false
+                }
+
+                let ifHeader = request.request.value(forHTTPHeaderField: "If")
+                if ifHeader == "<\(destination)> ([\(serverETag)])" {
+                    request.respond(status: 201, headers: ["OC-FileID": "assembled-file-id"])
+                } else {
+                    request.respond(status: 412)
+                }
+                return true
+            }
+            defer {
+                continuation.finish()
+                ChunkedUploadURLProtocol.setHandler(forHost: host, handler: nil)
+            }
+
+            let result = try await uploadThroughMockedAssembly(
+                moveStatus: 201,
+                host: host,
+                options: options,
+                ifMatch: argumentETag,
+                destinationFileName: "report %.txt"
+            )
+            if expectedStatus == 201 {
+                XCTAssertNil(result.error)
+                XCTAssertEqual(result.file?.ocId, "assembled-file-id")
+            } else {
+                XCTAssertEqual(result.error?.errorCode, expectedStatus)
+                XCTAssertEqual(result.error?.kind, .conflict)
+                XCTAssertNil(result.file)
+            }
+            XCTAssertEqual(options.customHeader, headers)
+            XCTAssertEqual(options.timeout, 31)
+
+            continuation.finish()
+            var methods: [String] = []
+            for await request in requests {
+                methods.append(request.httpMethod ?? "")
+                XCTAssertNil(request.value(forHTTPHeaderField: "If-Match"))
+                XCTAssertEqual(request.value(forHTTPHeaderField: "X-Test-Header"), "preserved")
+                if request.httpMethod == "MOVE" {
+                    let destination = try XCTUnwrap(request.value(forHTTPHeaderField: "Destination"))
+                    XCTAssertTrue(destination.hasSuffix("/report%20%25.txt"))
+                    XCTAssertEqual(request.value(forHTTPHeaderField: "If"), "<\(destination)> ([\"upload-etag\"])")
+                } else {
+                    XCTAssertNil(request.value(forHTTPHeaderField: "If"))
+                }
+            }
+            XCTAssertEqual(methods, ["PROPFIND", "MKCOL", "PUT", "MOVE"])
+        }
+    }
+
+    func test_chunkedUploadRejectsUnsupportedETagConditions() async throws {
+        let lockCondition = "</remote.php/dav/files/user/source.txt> (<opaquelocktoken:token>)"
+        for etag in ["*", "W/\"weak\"", "\"closing]bracket\"", "\"one\", \"two\""] {
+            let result = try await uploadThroughMockedAssembly(moveStatus: 201, ifMatch: etag)
+            XCTAssertEqual(result.error, .invalidData)
+        }
+
+        let options = NKRequestOptions(customHeader: ["If": lockCondition])
+        let combinedResult = try await uploadThroughMockedAssembly(
+            moveStatus: 201,
+            options: options,
+            ifMatch: "\"upload-etag\""
+        )
+        XCTAssertEqual(combinedResult.error, .invalidData)
+
+        let host = "assembly-\(UUID().uuidString.lowercased())-201.test"
+        ChunkedUploadURLProtocol.setHandler(forHost: host) { request in
+            if request.request.httpMethod == "MOVE" {
+                XCTAssertEqual(request.request.value(forHTTPHeaderField: "If"), lockCondition)
+            }
+            return false
+        }
+        defer { ChunkedUploadURLProtocol.setHandler(forHost: host, handler: nil) }
+
+        let lockOnlyResult = try await uploadThroughMockedAssembly(moveStatus: 201, host: host, options: options)
+        XCTAssertNil(lockOnlyResult.error)
+        XCTAssertEqual(lockOnlyResult.file?.ocId, "assembled-file-id")
     }
 
     func test_assemblyChecksumErrorStopsBeforeFinalMove() async throws {

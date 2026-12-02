@@ -190,7 +190,8 @@ public extension NextcloudKit {
     ///   - assemblyChecksum: Supplies a whole-file `OC-Checksum` after all chunks are uploaded. Throw to stop before the final `MOVE`.
     ///   - account: Account identifier.
     ///   - options: Request options (headers, timeout, etc.).
-    ///   - ifMatch: Optional ETag precondition applied **only** to the final assembly `MOVE` (not the chunk uploads). When set, the server rejects the assembly with `412 Precondition Failed` if the destination changed since this ETag, enabling optimistic-concurrency conflict detection for chunked uploads.
+    ///   - ifMatch: A single strong ETag to check on the destination of the final assembly `MOVE`.
+    ///     This takes precedence over an `If-Match` header in ``NKRequestOptions/customHeader``. Supply either the ETag or a custom DAV `If` header.
     ///   - overwrite: Whether the final assembly may replace an existing destination. Defaults to true for existing callers.
     ///   - chunkProgressHandler: Reports per-chunk preparation progress as `(totalChunks, currentIndex)`.
     ///   - uploadStart: Called once when upload of chunks begins, with the final list of chunks.
@@ -237,9 +238,33 @@ public extension NextcloudKit {
             + "/"
             + (destinationFileName ?? fileName)
 
-        if options.customHeader == nil { options.customHeader = [:] }
-        options.customHeader?["Destination"] = serverUrlFileName.urlEncoded
-        options.customHeader?["OC-Total-Length"] = String(totalFileSize)
+        guard let destination = serverUrlFileName.urlEncoded else {
+            throw NKError.urlError
+        }
+
+        var stagingHeaders = HTTPHeaders(options.customHeader ?? [:])
+        let expectedETag = ifMatch ?? stagingHeaders["If-Match"]
+        stagingHeaders.remove(name: "If-Match")
+        stagingHeaders.update(name: "Destination", value: destination)
+        stagingHeaders.update(name: "OC-Total-Length", value: String(totalFileSize))
+
+        var destinationCondition: String?
+        if let expectedETag {
+            let tag = expectedETag.trimmingCharacters(in: .whitespaces)
+            let quotedTag = tag.hasPrefix("\"") ? tag : "\"\(tag)\""
+            // SabreDAV ends the ETag condition at the first closing bracket.
+            guard stagingHeaders["If"] == nil,
+                  !tag.isEmpty,
+                  tag != "*",
+                  !tag.hasPrefix("W/"),
+                  quotedTag.range(of: #"^"[^"\]\s\x00-\x1F\x7F]*"\z"#, options: .regularExpression) != nil else {
+                throw NKError.invalidData
+            }
+            destinationCondition = "<\(destination)> ([\(quotedTag)])"
+        }
+
+        let stagingOptions = NKRequestOptions(copying: options)
+        stagingOptions.customHeader = stagingHeaders.dictionary
 
         // Performs a strict disk-space preflight check on the output directory.
         // Throws if available free space cannot be determined or is insufficient.
@@ -277,11 +302,11 @@ public extension NextcloudKit {
         var readErr = await readFileOrFolderAsync(serverUrlFileName: serverUrlChunkFolder,
                                                   depth: "0",
                                                   account: account,
-                                                  options: options).error
+                                                  options: stagingOptions).error
         if readErr.errorCode == 404 {
             readErr = await createFolderAsync(serverUrlFileName: serverUrlChunkFolder,
                                               account: account,
-                                              options: options).error
+                                              options: stagingOptions).error
         }
         guard readErr == .success else {
             throw NKError.errorChunkCreateFolder
@@ -347,7 +372,7 @@ public extension NextcloudKit {
                         serverUrlFileName: serverUrlFileNameChunk,
                         fileNameLocalPath: fileNameLocalPath,
                         account: account,
-                        options: options,
+                        options: stagingOptions,
                         requestHandler: { request in
                             Task {
                                 await actorRequest.set(request)
@@ -406,12 +431,13 @@ public extension NextcloudKit {
         // Assemble the chunks (MOVE .file -> final path)
         let serverUrlFileNameSource = serverUrlChunkFolder + "/.file"
 
+        let assemblyOptions = NKRequestOptions(copying: stagingOptions)
         // Attach creation/modification times if valid (Linux epoch must be > 0)
         if let creationDate, creationDate.timeIntervalSince1970 > 0 {
-            options.customHeader?["X-OC-CTime"] = "\(creationDate.timeIntervalSince1970)"
+            assemblyOptions.customHeader?["X-OC-CTime"] = "\(creationDate.timeIntervalSince1970)"
         }
         if let date, date.timeIntervalSince1970 > 0 {
-            options.customHeader?["X-OC-MTime"] = "\(date.timeIntervalSince1970)"
+            assemblyOptions.customHeader?["X-OC-MTime"] = "\(date.timeIntervalSince1970)"
         }
 
         // Compute assemble timeout based on size
@@ -419,33 +445,24 @@ public extension NextcloudKit {
         let assembleTimePerGB: Double = 3 * 60  // 3 minutes per GB
         let assembleTimeMin: Double = 60        // 1 minute
         let assembleTimeMax: Double = 30 * 60   // 30 minutes
-        options.timeout = max(assembleTimeMin, min(assembleTimePerGB * assembleSizeInGB, assembleTimeMax))
+        assemblyOptions.timeout = max(assembleTimeMin, min(assembleTimePerGB * assembleSizeInGB, assembleTimeMax))
 
-        // Optimistic concurrency: guard the assembly against a concurrent change to
-        // the destination. The precondition must ride ONLY on the MOVE that
-        // materializes the final file — never on the chunk PUTs above, which target
-        // brand-new chunk resources and would spuriously fail with 412.
-        if let ifMatch {
-            options.customHeader?["If-Match"] = ifMatch
+        // An HTTP If-Match on MOVE would check the staging source.
+        if let destinationCondition {
+            assemblyOptions.customHeader?["If"] = destinationCondition
         }
-
-        let previousChecksum = options.customHeader?["OC-Checksum"]
         if let checksum {
-            options.customHeader?["OC-Checksum"] = checksum
+            assemblyOptions.customHeader?["OC-Checksum"] = checksum
         }
         assembling()
 
-        let moveRes = await moveFileOrFolderAsync(serverUrlFileNameSource: serverUrlFileNameSource,
-                                                  serverUrlFileNameDestination: serverUrlFileName,
-                                                  overwrite: overwrite,
-                                                  account: account,
-                                                  options: options)
-
-        options.customHeader?["OC-Checksum"] = previousChecksum
-        // Don't let the precondition leak onto the post-assembly PROPFIND readback:
-        // after a successful MOVE the destination carries a fresh etag, which would
-        // fail an If-Match against the pre-assembly value.
-        options.customHeader?["If-Match"] = nil
+        let moveRes = await moveFileOrFolderAsync(
+            serverUrlFileNameSource: serverUrlFileNameSource,
+            serverUrlFileNameDestination: serverUrlFileName,
+            overwrite: overwrite,
+            account: account,
+            options: assemblyOptions
+        )
 
         guard moveRes.error == .success else {
             throw moveRes.error
