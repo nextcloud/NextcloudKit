@@ -16,6 +16,8 @@ struct FilesRootResponseTests {
         [
             ("", "", ""),
             ("/nextcloud", "/nextcloud", "/nextcloud"),
+            ("/nextcloud", "/nextcloud", "/%6Eextcloud"),
+            ("/café", "/caf%C3%A9", "/caf%c3%a9"),
             ("/\u{0301}name", "/%CC%81name", "/\u{0301}name"),
             ("/nextcloud install", "/nextcloud%20install", "/nextcloud install"),
             ("/nextcloud install", "/nextcloud%20install", "/nextcloud%20install"),
