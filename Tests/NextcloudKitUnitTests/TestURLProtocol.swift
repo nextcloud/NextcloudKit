@@ -12,20 +12,30 @@ final class TestURLProtocol: URLProtocol {
 
     private static let lock = NSLock()
     private static var reply: Reply?
+    private static var hostReplies: [String: Reply] = [:]
     private static var recordedRequests: [URLRequest] = []
 
-    static func setReply(status: Int, data: Data, headers: [String: String] = [:]) {
+    static func setReply(status: Int, data: Data, headers: [String: String] = [:], forHost host: String? = nil) {
         lock.lock()
-        reply = Reply(status: status, data: data, headers: headers)
-        recordedRequests = []
-        lock.unlock()
+        defer { lock.unlock() }
+        let reply = Reply(status: status, data: data, headers: headers)
+        if let host {
+            hostReplies[host] = reply
+        } else {
+            self.reply = reply
+            recordedRequests = []
+        }
     }
 
-    static func reset() {
+    static func reset(forHost host: String? = nil) {
         lock.lock()
-        reply = nil
-        recordedRequests = []
-        lock.unlock()
+        defer { lock.unlock() }
+        if let host {
+            hostReplies.removeValue(forKey: host)
+        } else {
+            reply = nil
+            recordedRequests = []
+        }
     }
 
     static var requests: [URLRequest] {
@@ -39,8 +49,13 @@ final class TestURLProtocol: URLProtocol {
 
     override func startLoading() {
         Self.lock.lock()
-        Self.recordedRequests.append(request)
-        let reply = Self.reply
+        let reply: Reply?
+        if let host = request.url?.host, let hostReply = Self.hostReplies[host] {
+            reply = hostReply
+        } else {
+            Self.recordedRequests.append(request)
+            reply = Self.reply
+        }
         Self.lock.unlock()
 
         guard let reply, let url = request.url,

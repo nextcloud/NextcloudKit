@@ -16,20 +16,23 @@ struct FilesRootResponseTests {
         [
             ("", "", ""),
             ("/nextcloud", "/nextcloud", "/nextcloud"),
-            ("/nextcloud%20install/", "/nextcloud%20install", "/nextcloud install"),
-            ("/nextcloud%20install/", "/nextcloud install", "/nextcloud install"),
-            ("/nextcloud%2520install/", "/nextcloud%20install", "/nextcloud%20install")
+            ("/\u{0301}name", "/%CC%81name", "/\u{0301}name"),
+            ("/nextcloud install", "/nextcloud%20install", "/nextcloud install"),
+            ("/nextcloud install", "/nextcloud%20install", "/nextcloud%20install"),
+            ("/nextcloud%20install", "/nextcloud%2520install", "/nextcloud%20install"),
+            ("/nextcloud%20install", "/nextcloud%2520install", "/nextcloud%2520install"),
+            ("/a /b%FF", "/a%20/b%25FF", "/a%20/b%25FF")
         ]
     )
     func identifiesFilesRoot(
         user: (id: String, hrefComponent: String),
-        webroot: (baseURLPath: String, hrefPrefix: String, decodedPath: String)
+        webroot: (configuredPath: String, requestPrefix: String, hrefPrefix: String)
     ) async throws {
         let common = NKCommon()
         let origin = "https://example.invalid"
         let session = NKSession(
             nkCommonInstance: common,
-            urlBase: origin + webroot.baseURLPath,
+            urlBase: origin + webroot.configuredPath + "/",
             user: "login@example.invalid",
             userId: user.id,
             password: "",
@@ -40,7 +43,11 @@ struct FilesRootResponseTests {
             httpMaximumConnectionsPerHostInDownload: 1,
             httpMaximumConnectionsPerHostInUpload: 1
         )
-        let rootHref = "\(webroot.hrefPrefix)/remote.php/dav/files/\(user.hrefComponent)/"
+        let davPath = "/remote.php/dav/files/"
+        let expectedUserID = try #require(user.hrefComponent.removingPercentEncoding)
+        let requestUser = try #require(expectedUserID.urlEncoded)
+        let requestURL = try #require(URL(string: origin + webroot.requestPrefix + davPath + requestUser))
+        let rootHref = webroot.hrefPrefix + davPath + user.hrefComponent + "/"
         let xml = """
         <d:multistatus xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns">
           <d:response>
@@ -96,6 +103,15 @@ struct FilesRootResponseTests {
               <d:status>HTTP/1.1 200 OK</d:status>
             </d:propstat>
           </d:response>
+          <d:response>
+            <d:href>/a%20/b%FF/remote.php/dav/files/\(user.hrefComponent)/</d:href>
+            <d:propstat>
+              <d:prop>
+                <oc:id>00000047instance</oc:id>
+              </d:prop>
+              <d:status>HTTP/1.1 200 OK</d:status>
+            </d:propstat>
+          </d:response>
         </d:multistatus>
         """
 
@@ -104,14 +120,14 @@ struct FilesRootResponseTests {
             nkSession: session,
             rootFileName: common.rootFileName,
             showHiddenFiles: true,
-            includeHiddenFiles: []
+            includeHiddenFiles: [],
+            requestURL: requestURL
         )
 
-        #expect(files.count == 5)
+        #expect(files.count == 6)
         let root = try #require(files.first { $0.ocId == "00000042instance" })
         let child = try #require(files.first { $0.ocId == "00000043instance" })
-        let expectedUserID = try #require(user.hrefComponent.removingPercentEncoding)
-        let rootURL = "\(origin)\(webroot.decodedPath)/remote.php/dav/files/\(expectedUserID)"
+        let rootURL = origin + webroot.configuredPath + davPath + expectedUserID
         let firstRootListingEntry = files.first { $0.serverUrl == rootURL }
         #expect(firstRootListingEntry?.ocId == root.ocId)
         #expect(root.fileName == common.rootFileName)
@@ -129,5 +145,7 @@ struct FilesRootResponseTests {
         #expect(differentParent.fileName == expectedUserID)
         let differentUser = try #require(files.first { $0.ocId == "00000045instance" })
         #expect(differentUser.fileName == "other-user")
+        let invalidWebroot = try #require(files.first { $0.ocId == "00000047instance" })
+        #expect(invalidWebroot.fileName == expectedUserID)
     }
 }
