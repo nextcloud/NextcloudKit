@@ -191,7 +191,9 @@ public extension NextcloudKit {
     ///   - account: Account identifier.
     ///   - options: Request options (headers, timeout, etc.).
     ///   - ifMatch: A single strong ETag to check on the destination of the final assembly `MOVE`.
-    ///     This takes precedence over an `If-Match` header in ``NKRequestOptions/customHeader``. Supply either the ETag or a custom DAV `If` header.
+    ///     Supply a quoted or unquoted ETag. This takes precedence over an `If-Match` header in ``NKRequestOptions/customHeader``.
+    ///     Wildcards, weak ETags, lists, and ETags containing whitespace or `]` throw ``NKError/invalidData`` before staging.
+    ///     Combining the ETag with a custom DAV `If` header also throws ``NKError/invalidData``.
     ///   - overwrite: Whether the final assembly may replace an existing destination. Defaults to true for existing callers.
     ///   - chunkProgressHandler: Reports per-chunk preparation progress as `(totalChunks, currentIndex)`.
     ///   - uploadStart: Called once when upload of chunks begins, with the final list of chunks.
