@@ -223,13 +223,13 @@ final class ChunkedUploadAssemblyTests: XCTestCase {
     }
 
     func test_chunkedUploadChecksOnlyTheDestinationETagOnMove() async throws {
-        let cases: [(headerETag: String?, argumentETag: String?, serverETag: String, expectedStatus: Int)] = [
-            ("\"upload-etag\"", nil, "\"upload-etag\"", 201),
-            (nil, "upload-etag", "\"changed-etag\"", 412),
-            ("\"other-etag\"", "\"upload-etag\"", "\"upload-etag\"", 201)
+        let cases: [(name: String, headerETag: String?, argumentETag: String?, serverETag: String, expectedStatus: Int)] = [
+            ("Matching header", "\"upload-etag\"", nil, "\"upload-etag\"", 201),
+            ("Stale argument", nil, "upload-etag", "\"changed-etag\"", 412),
+            ("Argument overrides header", "\"other-etag\"", "\"upload-etag\"", "\"upload-etag\"", 201)
         ]
 
-        for (headerETag, argumentETag, serverETag, expectedStatus) in cases {
+        for (name, headerETag, argumentETag, serverETag, expectedStatus) in cases {
             let host = "assembly-\(UUID().uuidString.lowercased())-201.test"
             var headers = ["X-Test-Header": "preserved"]
             headers["if-match"] = headerETag
@@ -263,31 +263,32 @@ final class ChunkedUploadAssemblyTests: XCTestCase {
                 destinationFileName: "report %.txt"
             )
             if expectedStatus == 201 {
-                XCTAssertNil(result.error)
-                XCTAssertEqual(result.file?.ocId, "assembled-file-id")
+                XCTAssertNil(result.error, name)
+                XCTAssertEqual(result.file?.ocId, "assembled-file-id", name)
             } else {
-                XCTAssertEqual(result.error?.errorCode, expectedStatus)
-                XCTAssertEqual(result.error?.kind, .conflict)
-                XCTAssertNil(result.file)
+                XCTAssertEqual(result.error?.errorCode, expectedStatus, name)
+                XCTAssertEqual(result.error?.kind, .conflict, name)
+                XCTAssertNil(result.file, name)
             }
-            XCTAssertEqual(options.customHeader, headers)
-            XCTAssertEqual(options.timeout, 31)
+            XCTAssertEqual(options.customHeader, headers, name)
+            XCTAssertEqual(options.timeout, 31, name)
 
             continuation.finish()
             var methods: [String] = []
             for await request in requests {
                 methods.append(request.httpMethod ?? "")
-                XCTAssertNil(request.value(forHTTPHeaderField: "If-Match"))
-                XCTAssertEqual(request.value(forHTTPHeaderField: "X-Test-Header"), "preserved")
+                let context = "\(name), \(request.httpMethod ?? "unknown method")"
+                XCTAssertNil(request.value(forHTTPHeaderField: "If-Match"), context)
+                XCTAssertEqual(request.value(forHTTPHeaderField: "X-Test-Header"), "preserved", context)
                 if request.httpMethod == "MOVE" {
-                    let destination = try XCTUnwrap(request.value(forHTTPHeaderField: "Destination"))
-                    XCTAssertTrue(destination.hasSuffix("/report%20%25.txt"))
-                    XCTAssertEqual(request.value(forHTTPHeaderField: "If"), "<\(destination)> ([\"upload-etag\"])")
+                    let destination = try XCTUnwrap(request.value(forHTTPHeaderField: "Destination"), context)
+                    XCTAssertTrue(destination.hasSuffix("/report%20%25.txt"), context)
+                    XCTAssertEqual(request.value(forHTTPHeaderField: "If"), "<\(destination)> ([\"upload-etag\"])", context)
                 } else {
-                    XCTAssertNil(request.value(forHTTPHeaderField: "If"))
+                    XCTAssertNil(request.value(forHTTPHeaderField: "If"), context)
                 }
             }
-            XCTAssertEqual(methods, ["PROPFIND", "MKCOL", "PUT", "MOVE"])
+            XCTAssertEqual(methods, ["PROPFIND", "MKCOL", "PUT", "MOVE"], name)
         }
     }
 
