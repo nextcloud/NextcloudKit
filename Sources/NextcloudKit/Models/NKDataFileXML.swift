@@ -279,7 +279,14 @@ public class NKDataFileXML: NSObject {
 
     func convertDataFile(xmlData: Data, nkSession: NKSession, rootFileName: String, showHiddenFiles: Bool, includeHiddenFiles: [String]) async -> [NKFile] {
         var files: [NKFile] = []
-        let rootFiles = "/" + nkSession.dav + "/files/"
+        var filesRootResponses: [NKFile] = []
+        let basePath = URLComponents(string: nkSession.urlBase)?.percentEncodedPath ?? ""
+        let encodedWebroot = NSString.path(withComponents: ["/", basePath])
+        let decodedWebroot = encodedWebroot.removingPercentEncoding ?? encodedWebroot
+        let acceptsDecodedWebroot = decodedWebroot != encodedWebroot
+            && encodedWebroot.range(of: "%2F", options: .caseInsensitive) == nil
+        let rootFiles = NSString.path(withComponents: [encodedWebroot, nkSession.dav, "files"]) + "/"
+        let davUserId = nkSession.userId.isEmpty ? nkSession.user : nkSession.userId
         guard let baseUrl = self.nkCommonInstance.getHostName(urlString: nkSession.urlBase) else {
             return files
         }
@@ -288,6 +295,7 @@ public class NKDataFileXML: NSObject {
 
         for element in elements {
             var file = NKFile()
+            var isFilesRoot = false
             if let href = element["d:href"].text {
                 var fileNamePath = href
                 if href.last == "/" {
@@ -314,17 +322,22 @@ public class NKDataFileXML: NSObject {
                 file.account = nkSession.account
 
                 // path
-                file.path = (fileNamePath as NSString).deletingLastPathComponent + "/"
-                file.path = file.path.removingPercentEncoding ?? ""
+                var parentPath = (fileNamePath as NSString).deletingLastPathComponent + "/"
+                // SabreDAV can copy the decoded webroot verbatim and encode the suffix separately.
+                if acceptsDecodedWebroot, parentPath.hasPrefix(decodedWebroot + "/") {
+                    parentPath = encodedWebroot + parentPath.dropFirst(decodedWebroot.count)
+                }
+                file.path = parentPath.removingPercentEncoding ?? ""
 
                 // fileName
                 file.fileName = (fileNamePath as NSString).lastPathComponent
                 file.fileName = file.fileName.removingPercentEncoding ?? ""
 
-                // ServerUrl
-                if href == rootFiles + nkSession.user + "/" {
+                // An encoded separator in the parent must not match the DAV Files collection.
+                if parentPath == rootFiles, file.fileName.utf8.elementsEqual(davUserId.utf8) {
+                    isFilesRoot = true
                     file.fileName = rootFileName
-                    file.serverUrl = baseUrl + rootFiles + nkSession.user
+                    file.serverUrl = baseUrl + file.path + davUserId
                 } else {
                     file.serverUrl = baseUrl + file.path.dropLast()
                 }
@@ -567,7 +580,11 @@ public class NKDataFileXML: NSObject {
             file.user = nkSession.user
             file.userId = nkSession.userId
 
-            files.append(file)
+            if isFilesRoot {
+                filesRootResponses.append(file)
+            } else {
+                files.append(file)
+            }
         }
 
         // Live photo detect
@@ -587,6 +604,8 @@ public class NKDataFileXML: NSObject {
             }
         }
 
+        // Callers expect the Files root before entries in its listing.
+        files.insert(contentsOf: filesRootResponses, at: 0)
         return files
     }
 
