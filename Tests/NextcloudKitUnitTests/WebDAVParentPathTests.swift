@@ -40,7 +40,8 @@ struct WebDAVParentPathTests {
             nkSession: session,
             rootFileName: common.rootFileName,
             showHiddenFiles: true,
-            includeHiddenFiles: []
+            includeHiddenFiles: [],
+            requestURL: nil
         )
 
         #expect(files.count == 1)

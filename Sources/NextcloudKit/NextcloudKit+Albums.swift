@@ -231,7 +231,14 @@ public extension NextcloudKit {
                     return options.queue.async { completion(.failure(NKError.invalidData)) }
                 }
                 Task {
-                    let files = await NKDataFileXML(nkCommonInstance: self.nkCommonInstance).convertDataFile(xmlData: data, nkSession: nkSession, rootFileName: self.nkCommonInstance.rootFileName, showHiddenFiles: true, includeHiddenFiles: [])
+                    let files = await NKDataFileXML(nkCommonInstance: self.nkCommonInstance).convertDataFile(
+                        xmlData: data,
+                        nkSession: nkSession,
+                        rootFileName: self.nkCommonInstance.rootFileName,
+                        showHiddenFiles: true,
+                        includeHiddenFiles: [],
+                        requestURL: response.response?.url ?? response.request?.url
+                    )
                     options.queue.async { completion(.success(files)) }
                 }
             }

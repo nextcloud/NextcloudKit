@@ -419,7 +419,14 @@ public extension NextcloudKit {
             case .success:
                 if let xmlData = response.data {
                     Task {
-                        let files = await NKDataFileXML(nkCommonInstance: self.nkCommonInstance).convertDataFile(xmlData: xmlData, nkSession: nkSession, rootFileName: self.nkCommonInstance.rootFileName, showHiddenFiles: showHiddenFiles, includeHiddenFiles: includeHiddenFiles)
+                        let files = await NKDataFileXML(nkCommonInstance: self.nkCommonInstance).convertDataFile(
+                            xmlData: xmlData,
+                            nkSession: nkSession,
+                            rootFileName: self.nkCommonInstance.rootFileName,
+                            showHiddenFiles: showHiddenFiles,
+                            includeHiddenFiles: includeHiddenFiles,
+                            requestURL: response.response?.url ?? response.request?.url
+                        )
                         options.queue.async { completion(account, files, response, .success) }
                     }
                 } else {
@@ -782,7 +789,14 @@ public extension NextcloudKit {
             case .success:
                 if let xmlData = response.data {
                     Task {
-                        let files = await NKDataFileXML(nkCommonInstance: self.nkCommonInstance).convertDataFile(xmlData: xmlData, nkSession: nkSession, rootFileName: self.nkCommonInstance.rootFileName, showHiddenFiles: showHiddenFiles, includeHiddenFiles: includeHiddenFiles)
+                        let files = await NKDataFileXML(nkCommonInstance: self.nkCommonInstance).convertDataFile(
+                            xmlData: xmlData,
+                            nkSession: nkSession,
+                            rootFileName: self.nkCommonInstance.rootFileName,
+                            showHiddenFiles: showHiddenFiles,
+                            includeHiddenFiles: includeHiddenFiles,
+                            requestURL: response.response?.url ?? response.request?.url
+                        )
                         options.queue.async { completion(account, files, response, .success) }
                     }
                 } else {
@@ -971,7 +985,14 @@ public extension NextcloudKit {
             case .success:
                 if let xmlData = response.data {
                     Task {
-                        let files = await NKDataFileXML(nkCommonInstance: self.nkCommonInstance).convertDataFile(xmlData: xmlData, nkSession: nkSession, rootFileName: self.nkCommonInstance.rootFileName, showHiddenFiles: showHiddenFiles, includeHiddenFiles: includeHiddenFiles)
+                        let files = await NKDataFileXML(nkCommonInstance: self.nkCommonInstance).convertDataFile(
+                            xmlData: xmlData,
+                            nkSession: nkSession,
+                            rootFileName: self.nkCommonInstance.rootFileName,
+                            showHiddenFiles: showHiddenFiles,
+                            includeHiddenFiles: includeHiddenFiles,
+                            requestURL: response.response?.url ?? response.request?.url
+                        )
                         options.queue.async { completion(account, files, response, .success) }
                     }
                 } else {
