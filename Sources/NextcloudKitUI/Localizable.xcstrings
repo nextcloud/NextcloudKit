@@ -12812,6 +12812,12 @@
             "value" : "Del fil"
           }
         },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bestand delen"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
