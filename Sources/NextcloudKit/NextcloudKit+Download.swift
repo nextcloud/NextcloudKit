@@ -2,9 +2,24 @@
 // SPDX-FileCopyrightText: 2020 Marino Faggiana
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import Darwin
 import Foundation
 import Alamofire
-import SwiftyJSON
+
+private func installDownloadedFile(from source: URL, to destination: URL) throws {
+    try source.withUnsafeFileSystemRepresentation { sourcePath in
+        try destination.withUnsafeFileSystemRepresentation { destinationPath in
+            guard let sourcePath, let destinationPath else {
+                throw CocoaError(.fileWriteInvalidFileName)
+            }
+            // Staging beside the destination allows rename to replace it atomically.
+            guard rename(sourcePath, destinationPath) == 0 else {
+                let errorCode = errno
+                throw NSError(domain: NSPOSIXErrorDomain, code: Int(errorCode))
+            }
+        }
+    }
+}
 
 public extension NextcloudKit {
     /// Downloads a remote file and stores it at a local path for the specified Nextcloud account.
@@ -15,10 +30,10 @@ public extension NextcloudKit {
     /// - fileNameLocalPath: The local filesystem path where the file should be saved.
     /// - account: The Nextcloud account performing the download.
     /// - options: Optional request options (default is empty).
-    /// - requestHandler: Closure to access the Alamofire `DownloadRequest` (for customization, inspection, etc.).
+    /// - requestHandler: Closure to access the Alamofire `DownloadRequest`, which uses a temporary destination.
     /// - taskHandler: Closure to access the underlying `URLSessionTask` (e.g. for progress or cancellation).
     /// - progressHandler: Closure that receives periodic progress updates.
-    /// - completionHandler: Completion closure returning metadata: account, ETag, modification date, content length, headers, AFError, and NKError.
+    /// - completionHandler: Closure returning the account, response, and NKError. On success, the response points to the installed file.
     func download(serverUrlFileName: Any,
                   fileNameLocalPath: String,
                   account: String,
@@ -38,13 +53,11 @@ public extension NextcloudKit {
               let headers = nkCommonInstance.getStandardHeaders(account: account, options: options) else {
             return options.queue.async { completionHandler(account, nil, .urlError) }
         }
-        var destination: Alamofire.DownloadRequest.Destination?
-        let fileNamePathLocalDestinationURL = NSURL.fileURL(withPath: fileNameLocalPath)
-        let destinationFile: DownloadRequest.Destination = { _, _ in
-            return (fileNamePathLocalDestinationURL, [.removePreviousFile, .createIntermediateDirectories])
-        }
         let destinationURL = URL(fileURLWithPath: fileNameLocalPath)
-        destination = destinationFile
+        let stagingURL = destinationURL.deletingLastPathComponent().appendingPathComponent(".nextcloud-download-\(UUID().uuidString)")
+        let destination: DownloadRequest.Destination = { _, _ in
+            (stagingURL, [.createIntermediateDirectories])
+        }
 
         let request = nkSession.sessionData.download(url, method: .get, encoding: URLEncoding.default, headers: headers, interceptor: NKInterceptor(nkCommonInstance: nkCommonInstance), to: destination).validate(statusCode: 200..<300).onURLSessionTaskCreation { task in
             task.taskDescription = options.taskDescription
@@ -52,17 +65,33 @@ public extension NextcloudKit {
         } .downloadProgress { progress in
             options.queue.async { progressHandler(progress) }
         } .response(queue: self.nkCommonInstance.responseQueue) { response in
-            let nkError = self.evaluateDownloadResponse(response)
-
-            // A failed HTTP response can still have been downloaded and moved to the final path.
-            // Remove it so XML/HTML/server-error payloads are not cached as valid media files.
-
-            if nkError != .success {
-                try? FileManager.default.removeItem(at: destinationURL)
+            let result = response.result.flatMap { fileURL -> Result<URL?, AFError> in
+                guard let fileURL else {
+                    return .failure(.responseSerializationFailed(reason: .inputFileNil))
+                }
+                do {
+                    try installDownloadedFile(from: fileURL, to: destinationURL)
+                    return .success(destinationURL)
+                } catch {
+                    return .failure(.downloadedFileMoveFailed(error: error, source: fileURL, destination: destinationURL))
+                }
             }
+            if case .failure = result {
+                try? FileManager.default.removeItem(at: response.fileURL ?? stagingURL)
+            }
+            let completedResponse = AFDownloadResponse(
+                request: response.request,
+                response: response.response,
+                fileURL: try? result.get(),
+                resumeData: response.resumeData,
+                metrics: response.metrics,
+                serializationDuration: response.serializationDuration,
+                result: result
+            )
+            let nkError = self.evaluateDownloadResponse(completedResponse)
 
             options.queue.async {
-                completionHandler(account, response, nkError)
+                completionHandler(account, completedResponse, nkError)
             }
         }
 
@@ -75,10 +104,10 @@ public extension NextcloudKit {
     ///   - fileNameLocalPath: Destination path for the local file.
     ///   - account: The Nextcloud account used for the request.
     ///   - options: Optional request configuration.
-    ///   - requestHandler: Handler for accessing the `DownloadRequest`.
+    ///   - requestHandler: Handler for accessing the `DownloadRequest`, which uses a temporary destination.
     ///   - taskHandler: Handler for monitoring the `URLSessionTask`.
     ///   - progressHandler: Progress tracking callback.
-    /// - Returns: A tuple with account, etag, date, content length, headers, Alamofire error, and internal NKError.
+    /// - Returns: The account, response, and NKError. On success, the response points to the installed file.
     func downloadAsync(serverUrlFileName: Any,
                        fileNameLocalPath: String,
                        account: String,
