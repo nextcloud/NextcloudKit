@@ -6,8 +6,8 @@
 import Foundation
 import SwiftyXMLParser
 
-private func davPathComponentMatches(_ lhs: String, _ rhs: String) -> Bool {
-    lhs.utf8.elementsEqual(rhs.utf8)
+private func decodedDAVPathComponentMatches(_ escaped: String, _ decoded: String) -> Bool {
+    escaped.removingPercentEncoding?.utf8.elementsEqual(decoded.utf8) == true
 }
 
 public class NKDataFileXML: NSObject {
@@ -284,7 +284,7 @@ public class NKDataFileXML: NSObject {
     static func davFileLocation(
         for href: String,
         origin: String,
-        webroot: (encoded: [String], decoded: [String], acceptsRaw: Bool, literalPrefix: String?),
+        webroot: (decoded: [String], acceptsRaw: Bool, literalPrefix: String?),
         filesRoot: (components: [String], userId: String)
     ) -> (path: String, fileName: String, serverUrl: String, isFilesRoot: Bool) {
         let fileNamePath = href.last == "/" ? String(href.dropLast()) : href
@@ -297,7 +297,7 @@ public class NKDataFileXML: NSObject {
         let responseWebroot = parentComponents.prefix(webroot.decoded.count)
         let matchesRawWebroot = hasAbsoluteParent
             && webroot.acceptsRaw
-            && responseWebroot.elementsEqual(webroot.decoded, by: davPathComponentMatches)
+            && responseWebroot.elementsEqual(webroot.decoded) { $0.utf8.elementsEqual($1.utf8) }
         let davComponents = parentComponents.dropFirst(webroot.decoded.count)
 
         let path: String
@@ -314,9 +314,9 @@ public class NKDataFileXML: NSObject {
             && fileName.utf8.elementsEqual(filesRoot.userId.utf8)
             && (
                 matchesRawWebroot
-                || responseWebroot.elementsEqual(webroot.encoded, by: davPathComponentMatches)
+                || responseWebroot.elementsEqual(webroot.decoded, by: decodedDAVPathComponentMatches)
             )
-            && davComponents.dropLast().elementsEqual(filesRoot.components, by: davPathComponentMatches)
+            && davComponents.dropLast().elementsEqual(filesRoot.components, by: decodedDAVPathComponentMatches)
         // Strip the slash byte without removing a preceding Unicode character.
         let serverPath = isFilesRoot ? path + filesRoot.userId : String(decoding: path.utf8.dropLast(), as: UTF8.self)
         return (path, fileName, origin + serverPath, isFilesRoot)
@@ -336,8 +336,7 @@ public class NKDataFileXML: NSObject {
         let encodedBasePath = nkSession.urlBase.urlEncoded.flatMap { URLComponents(string: $0)?.percentEncodedPath }
             ?? URLComponents(string: nkSession.urlBase)?.percentEncodedPath
             ?? ""
-        let encodedWebrootComponents = encodedBasePath.split(separator: "/").map(String.init)
-        let webrootComponents = encodedWebrootComponents.map { $0.removingPercentEncoding ?? $0 }
+        let webrootComponents = encodedBasePath.split(separator: "/").map { $0.removingPercentEncoding ?? String($0) }
         let filesRootComponents = (nkSession.dav + "/files").split(separator: "/").map(String.init)
         let davUserId = nkSession.userId.isEmpty ? nkSession.user : nkSession.userId
         guard let baseUrl = self.nkCommonInstance.getHostName(urlString: nkSession.urlBase) else {
@@ -354,9 +353,8 @@ public class NKDataFileXML: NSObject {
         let hasLiteralPercent = webrootComponents.contains { $0.contains("%") }
         let acceptsLiteralWebroot = hasLiteralPercent
             && requestOrigin?.caseInsensitiveCompare(baseUrl) == .orderedSame
-            && requestedWebroot?.elementsEqual(encodedWebrootComponents, by: davPathComponentMatches) == true
+            && requestedWebroot?.elementsEqual(webrootComponents, by: decodedDAVPathComponentMatches) == true
         let webroot = (
-            encoded: encodedWebrootComponents,
             decoded: webrootComponents,
             acceptsRaw: !hasLiteralPercent || acceptsLiteralWebroot,
             literalPrefix: acceptsLiteralWebroot ? "/" + webrootComponents.joined(separator: "/") + "/" : nil

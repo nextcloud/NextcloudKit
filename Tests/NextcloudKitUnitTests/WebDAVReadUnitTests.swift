@@ -14,7 +14,9 @@ struct WebDAVReadUnitTests {
             ("/nextcloud install", "/nextcloud%20install", "/nextcloud%20install"),
             ("/nextcloud%20install", "/nextcloud%2520install", "/nextcloud%20install"),
             ("/nextcloud%20install", "/nextcloud%2520install", "/nextcloud%2520install"),
-            ("/\u{0301}name", "/%CC%81name", "/\u{0301}name")
+            ("/café", "/caf%C3%A9", "/caf%c3%a9"),
+            ("/\u{0301}name", "/%CC%81name", "/\u{0301}name"),
+            ("/nextcloud", "/nextcloud", "/%6Eextcloud")
         ],
         [true, false]
     )
