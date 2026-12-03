@@ -57,4 +57,26 @@ final public class NKRequestOptions: NSObject, @unchecked Sendable {
         self.paginateCount = paginateCount
         self.queue = queue
     }
+
+    // Keep this argument list in sync with the designated initializer.
+    convenience init(copying options: NKRequestOptions) {
+        self.init(
+            endpoint: options.endpoint,
+            version: options.version,
+            customHeader: options.customHeader,
+            customUserAgent: options.customUserAgent,
+            contentType: options.contentType,
+            e2eToken: options.e2eToken,
+            timeout: options.timeout,
+            taskDescription: options.taskDescription,
+            createProperties: options.createProperties,
+            removeProperties: options.removeProperties,
+            checkInterceptor: options.checkInterceptor,
+            paginate: options.paginate,
+            paginateToken: options.paginateToken,
+            paginateOffset: options.paginateOffset,
+            paginateCount: options.paginateCount,
+            queue: options.queue
+        )
+    }
 }
