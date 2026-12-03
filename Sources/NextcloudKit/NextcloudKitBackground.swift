@@ -4,6 +4,17 @@
 
 import Foundation
 
+private func backgroundTransferLocation(for url: URL?) -> (fileName: String, serverUrl: String)? {
+    guard let url,
+          var parent = URLComponents(url: url.deletingLastPathComponent(), resolvingAgainstBaseURL: true) else { return nil }
+    parent.query = nil
+    parent.fragment = nil
+
+    guard let serverUrl = parent.string?.removingPercentEncoding else { return nil }
+    let parentWithoutTrailingSlash = serverUrl.hasSuffix("/") ? String(serverUrl.dropLast()) : serverUrl
+    return (url.lastPathComponent, parentWithoutTrailingSlash)
+}
+
 public final class NKBackground: NSObject, URLSessionTaskDelegate, URLSessionDelegate, URLSessionDownloadDelegate {
     let nkCommonInstance: NKCommon
 
@@ -256,9 +267,7 @@ public final class NKBackground: NSObject, URLSessionTaskDelegate, URLSessionDel
 
     public func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData bytesWritten: Int64, totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64) {
         guard totalBytesExpectedToWrite != NSURLSessionTransferSizeUnknown else { return }
-        guard let url = downloadTask.currentRequest?.url?.absoluteString.removingPercentEncoding else { return }
-        let fileName = (url as NSString).lastPathComponent
-        let serverUrl = url.replacingOccurrences(of: "/" + fileName, with: "")
+        guard let (fileName, serverUrl) = backgroundTransferLocation(for: downloadTask.currentRequest?.url) else { return }
         let progress = Float(totalBytesWritten) / Float(totalBytesExpectedToWrite)
 
         self.nkCommonInstance.delegate?.downloadProgress(progress, totalBytes: totalBytesWritten, totalBytesExpected: totalBytesExpectedToWrite, fileName: fileName, serverUrl: serverUrl, session: session, task: downloadTask)
@@ -270,21 +279,14 @@ public final class NKBackground: NSObject, URLSessionTaskDelegate, URLSessionDel
 
     public func urlSession(_ session: URLSession, task: URLSessionTask, didSendBodyData bytesSent: Int64, totalBytesSent: Int64, totalBytesExpectedToSend: Int64) {
         guard totalBytesExpectedToSend != NSURLSessionTransferSizeUnknown else { return }
-        guard let url = task.currentRequest?.url?.absoluteString.removingPercentEncoding else { return }
-        let fileName = (url as NSString).lastPathComponent
-        let serverUrl = url.replacingOccurrences(of: "/" + fileName, with: "")
+        guard let (fileName, serverUrl) = backgroundTransferLocation(for: task.currentRequest?.url) else { return }
         let progress = Float(totalBytesSent) / Float(totalBytesExpectedToSend)
 
         self.nkCommonInstance.delegate?.uploadProgress(progress, totalBytes: totalBytesSent, totalBytesExpected: totalBytesExpectedToSend, fileName: fileName, serverUrl: serverUrl, session: session, task: task)
     }
 
     public func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
-        var fileName: String = "", serverUrl: String = ""
-        let url = task.currentRequest?.url?.absoluteString.removingPercentEncoding
-        if let url {
-            fileName = (url as NSString).lastPathComponent
-            serverUrl = url.replacingOccurrences(of: "/" + fileName, with: "")
-        }
+        let (fileName, serverUrl) = backgroundTransferLocation(for: task.currentRequest?.url) ?? ("", "")
         var nkError: NKError = .success
 
         if let response = (task.response as? HTTPURLResponse) {
