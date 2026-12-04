@@ -10,6 +10,7 @@ import SwiftUI
 /// Shows the details of a file and downloads it for preview.
 ///
 /// API shown here: `downloadAsync` downloads a file to a local path and reports progress.
+/// On servers with unified sharing, it also opens the sharing screen of NextcloudKitUI (``ShareView``).
 ///
 struct FileView: View {
     let account: DemoAccount
@@ -37,6 +38,16 @@ struct FileView: View {
                 } else {
                     Button("Download and Preview", systemImage: "arrow.down.circle") {
                         Task { await download() }
+                    }
+                }
+            }
+
+            if account.isUnifiedSharingEnabled {
+                Section {
+                    NavigationLink {
+                        ShareView(account: account, file: file)
+                    } label: {
+                        Label("Sharing", systemImage: "person.2")
                     }
                 }
             }

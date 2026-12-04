@@ -23,6 +23,8 @@ Key traits of this package:
 
 ### Onboarding
 
+The Nextcloud apps show ``OnboardingView`` on the first launch, before ``ServerAddressView``. Each ``OnboardingFeature`` is one row with an icon, a title and an optional description.
+
 - ``OnboardingView``
 - ``OnboardingFeature``
 
@@ -33,6 +35,14 @@ Apps with branding, managed configuration or their own certificate handling pass
 - ``ServerAddressView``
 - ``AddAccountHandler``
 - ``LoginFlowConfiguration``
+
+### Unified Sharing
+
+On servers whose capabilities report `unifiedSharingEnabled`, ``UnifiedShareListView`` lists the shares of a file and opens ``UnifiedShareEditView`` to create or edit them. Set ``CreateUnifiedShareTrigger/isPresenting`` to open the editor for a new share from a button of your own.
+
+- ``UnifiedShareListView``
+- ``UnifiedShareEditView``
+- ``CreateUnifiedShareTrigger``
 
 ### Account Menu
 

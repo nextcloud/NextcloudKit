@@ -92,7 +92,7 @@ With depth `"1"` the result holds the folder itself followed by its content.
 
 ### Handle errors
 
-APIs don't throw. Each returns an ``NKError``: compare it with ``NKError/success`` and read ``NKError/errorCode`` and ``NKError/errorDescription`` otherwise.
+Most APIs don't throw. Each returns an ``NKError``: compare it with ``NKError/success`` and read ``NKError/errorCode`` and ``NKError/errorDescription`` otherwise. A few newer `async` APIs, such as `uploadChunkAsync`, throw instead.
 
 Most APIs come in two forms: an `async` one ending in `Async`, and one with a completion handler. ``NKRequestOptions`` tunes a single request, for example its timeout or the queue that receives the completion.
 

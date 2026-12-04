@@ -13,6 +13,12 @@ on:
       - main
       - develop
 
+# A new push to a pull request cancels its build still waiting or running, so the shared
+# macOS runners only build the latest commit. Builds of main and develop always finish.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
   DESTINATION_IOS: platform=iOS Simulator,name=iPhone 17,OS=27.0
   SCHEME: NextcloudKit-Package
