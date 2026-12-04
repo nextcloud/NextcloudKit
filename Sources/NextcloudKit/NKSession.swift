@@ -25,35 +25,42 @@ public struct NKSession: Sendable {
     public let sessionUploadBackground: URLSession
     public let sessionUploadBackgroundWWan: URLSession
 
-    public lazy var sessionDownloadBackgroundExt: URLSession = {
-        let config = URLSessionConfiguration.background(withIdentifier: NKCommon().identifierSessionDownloadBackgroundExt)
-        config.sharedContainerIdentifier = groupIdentifier
-        config.sessionSendsLaunchEvents = true
-        config.isDiscretionary = false
-        config.allowsCellularAccess = true
-        config.requestCachePolicy = .useProtocolCachePolicy
-        config.httpMaximumConnectionsPerHost = httpMaximumConnectionsPerHostInDownload
-        config.httpCookieStorage = HTTPCookieStorage.sharedCookieStorage(forGroupContainerIdentifier: sharedCookieStorage)
-        #if os(iOS) || targetEnvironment(macCatalyst)
-        config.multipathServiceType = .handover
-        #endif
-        return URLSession(configuration: config, delegate: backgroundSessionDelegate, delegateQueue: .main)
-    }()
+    /// Background download session for app extensions.
+    ///
+    /// Its identifier is the same for every account, so one session is shared by the whole process
+    /// (see `BackgroundURLSessionCache`). The first account that uses it sets its configuration.
+    public var sessionDownloadBackgroundExt: URLSession {
+        let identifier = NKCommon().identifierSessionDownloadBackgroundExt
+        return BackgroundURLSessionCache.shared.session(identifier: identifier) {
+            makeExtensionBackgroundSession(identifier: identifier, httpMaximumConnectionsPerHost: httpMaximumConnectionsPerHostInDownload)
+        }
+    }
 
-    public lazy var sessionUploadBackgroundExt: URLSession = {
-        let config = URLSessionConfiguration.background(withIdentifier: NKCommon().identifierSessionUploadBackgroundExt)
+    /// Background upload session for app extensions.
+    ///
+    /// Its identifier is the same for every account, so one session is shared by the whole process
+    /// (see `BackgroundURLSessionCache`). The first account that uses it sets its configuration.
+    public var sessionUploadBackgroundExt: URLSession {
+        let identifier = NKCommon().identifierSessionUploadBackgroundExt
+        return BackgroundURLSessionCache.shared.session(identifier: identifier) {
+            makeExtensionBackgroundSession(identifier: identifier, httpMaximumConnectionsPerHost: httpMaximumConnectionsPerHostInUpload)
+        }
+    }
+
+    private func makeExtensionBackgroundSession(identifier: String, httpMaximumConnectionsPerHost: Int) -> URLSession {
+        let config = URLSessionConfiguration.background(withIdentifier: identifier)
         config.sharedContainerIdentifier = groupIdentifier
         config.sessionSendsLaunchEvents = true
         config.isDiscretionary = false
         config.allowsCellularAccess = true
         config.requestCachePolicy = .useProtocolCachePolicy
-        config.httpMaximumConnectionsPerHost = httpMaximumConnectionsPerHostInUpload
+        config.httpMaximumConnectionsPerHost = httpMaximumConnectionsPerHost
         config.httpCookieStorage = HTTPCookieStorage.sharedCookieStorage(forGroupContainerIdentifier: sharedCookieStorage)
         #if os(iOS) || targetEnvironment(macCatalyst)
         config.multipathServiceType = .handover
         #endif
         return URLSession(configuration: config, delegate: backgroundSessionDelegate, delegateQueue: .main)
-    }()
+    }
 
     init(nkCommonInstance: NKCommon,
          urlBase: String,
