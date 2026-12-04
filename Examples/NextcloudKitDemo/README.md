@@ -10,7 +10,7 @@ A small SwiftUI app that shows how to use NextcloudKit and NextcloudKitUI. It is
 
 | Screen | File | What it shows |
 |--------|------|---------------|
-| Login | [`RootView.swift`](NextcloudKitDemo/RootView.swift) | `ServerAddressView` from NextcloudKitUI runs the complete Login Flow v2, QR code login included. |
+| Onboarding and login | [`RootView.swift`](NextcloudKitDemo/RootView.swift) | `OnboardingView` from NextcloudKitUI introduces the app; then `ServerAddressView` runs the complete Login Flow v2, QR code login included. |
 | Account setup | [`DemoSession.swift`](NextcloudKitDemo/DemoSession.swift) | `appendSession`, `getUserProfileAsync` and `updateSession` turn the login result into a session, and `getCapabilitiesAsync` tells which features the server has. `deleteAppPasswordAsync` revokes it on log out. |
 | Files | [`FolderView.swift`](NextcloudKitDemo/FolderView.swift) | `readFileOrFolderAsync`, `createFolderAsync`, `uploadAsync` and `deleteFileOrFolderAsync`. |
 | File | [`FileView.swift`](NextcloudKitDemo/FileView.swift) | `downloadAsync` with progress, then a Quick Look preview. |

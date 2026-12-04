@@ -84,7 +84,7 @@ struct LoginView: View {
 }
 ```
 
-`LoginFlowConfiguration` lets you preset or restrict server addresses, add a sign-up link and handle server errors.
+`LoginFlowConfiguration` lets you change the texts and colors, preset the server address or restrict it to a list, add sign-up and hosting links, show a cancel button, and recover from server errors, for example by asking the user to trust a certificate. Accounts that other Nextcloud apps on the device share through an app group (`NKShareAccounts`) can be passed as `sharedAccounts` for a one-tap login.
 
 You can also build your own login screen on top of `getLoginFlowV2Async` and `getLoginFlowV2PollAsync`.
 
@@ -206,17 +206,18 @@ NextcloudKit covers the server side of [end-to-end encryption](https://github.co
 | File types | Type class and icon of a file, from its MIME type, extension and type identifier | [`TypeIdentifiers/NKFilePropertyResolver.swift`](Sources/NextcloudKit/TypeIdentifiers/NKFilePropertyResolver.swift), [`TypeIdentifiers/NKTypeIdentifiers.swift`](Sources/NextcloudKit/TypeIdentifiers/NKTypeIdentifiers.swift) |
 | Sessions and requests | Several accounts at once, per-request options (headers, timeout, queue, pagination), cancellable searches with `NKOperationHandle` | [`NKSession.swift`](Sources/NextcloudKit/NKSession.swift), [`NKRequestOptions.swift`](Sources/NextcloudKit/NKRequestOptions.swift), [`NKOperationHandle.swift`](Sources/NextcloudKit/NKOperationHandle.swift) |
 | Events | Certificate challenges, network reachability and transfer progress through `NextcloudKitDelegate` | [`NKCommon.swift`](Sources/NextcloudKit/NKCommon.swift) |
+| Shared accounts | `NKShareAccounts` stores and reads the accounts that Nextcloud apps on the device share through an app group, for one-tap login in other apps | [`Models/NKShareAccounts.swift`](Sources/NextcloudKit/Models/NKShareAccounts.swift) |
 | Custom requests | `generalWithEndpoint` calls any OCS or WebDAV endpoint that has no dedicated API, with the session's credentials | [`NextcloudKit+API.swift`](Sources/NextcloudKit/NextcloudKit+API.swift) |
 
 ### NextcloudKitUI screens
 
 | Screen | Types | What it does |
 |--------|-------|--------------|
-| Login | `ServerAddressView`, `LoginFlowConfiguration` | Complete Login Flow v2: server check, login page, QR code login, accounts shared by other apps of the same group, provider sign-up |
+| Login | `ServerAddressView`, `LoginFlowConfiguration`, `SharedAccount` | Complete Login Flow v2: address check and cleanup, login page, polling for the app password, QR code login, one-tap login with accounts of other Nextcloud apps. Configurable texts, colors, preset or enforced servers, sign-up and hosting links, cancel button and server error recovery |
 | Unified sharing | `UnifiedShareListView`, `UnifiedShareEditView`, `CreateUnifiedShareTrigger` | Lists a file's shares and their recipients; creates and edits shares for invited people or anyone with the link, with permission presets or custom permissions and the share options the server defines (passwords, dates, choices, text) |
-| Onboarding | `OnboardingView`, `OnboardingFeature` | Welcome screen that presents the app's features |
-| Account menu | `AccountButtonView`, `Account` | Switch between accounts, add one, open settings |
-| Building blocks | `FormDetailView`, `WebView` | A form row with a detail value, and a web view with a custom user agent |
+| Onboarding | `OnboardingView`, `OnboardingFeature` | First-run screen with the app icon, a title, a list of features and a Continue button; adapts to Dynamic Type and Reduce Motion |
+| Account menu | `AccountButtonView`, `Account` | Toolbar button with a popover to switch between accounts, add one and open the settings |
+| Building blocks | `FormDetailView`, `WebView`, `Image.appIcon` | A label and value row for forms; a `WKWebView` with a custom user agent, no stored website data and Safari inspection; the app's own icon |
 
 Sources: [`Sources/NextcloudKitUI`](Sources/NextcloudKitUI).
 

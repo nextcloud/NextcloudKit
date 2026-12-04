@@ -23,6 +23,8 @@ Key traits of this package:
 
 ### Onboarding
 
+The Nextcloud apps show ``OnboardingView`` on the first launch, before ``ServerAddressView``. Each ``OnboardingFeature`` is one row with an icon, a title and an optional description.
+
 - ``OnboardingView``
 - ``OnboardingFeature``
 
