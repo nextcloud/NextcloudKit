@@ -71,3 +71,26 @@ jobs:
         -retry-tests-on-failure \
         | xcpretty
     
+
+  build-demo:
+    name: Build demo app
+    runs-on: xcode-27
+    if: github.event.pull_request.draft == false
+    steps:
+    - name: Set env var
+      run: echo "DEVELOPER_DIR=$(xcode-select --print-path)" >> $GITHUB_ENV
+    - uses: actions/checkout@v7
+
+    - name: Setup Xcode
+      uses: maxim-lobanov/setup-xcode@60606e260d2fc5762a71e64e74b2174e8ea3c8bd # v1.6.0
+      with:
+        xcode-version: '27.0'
+
+    - name: Build NextcloudKitDemo
+      run: |
+        set -o pipefail && xcodebuild build \
+        -project Examples/NextcloudKitDemo/NextcloudKitDemo.xcodeproj \
+        -scheme NextcloudKitDemo \
+        -destination "$DESTINATION_IOS" \
+        CODE_SIGNING_ALLOWED=NO \
+        | xcpretty

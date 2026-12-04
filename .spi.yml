@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: Nextcloud GmbH
+# SPDX-FileCopyrightText: 2026 Marino Faggiana
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Tells the Swift Package Index (https://swiftpackageindex.com) how to process this package.
+# NextcloudKitUI is built for iOS only, so the documentation is generated on iOS.
+
+version: 1
+builder:
+  configs:
+    - platform: ios
+      documentation_targets: [NextcloudKit, NextcloudKitUI]
