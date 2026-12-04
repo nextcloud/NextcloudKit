@@ -1,8 +1,10 @@
-# ``SwiftNextcloudUI``
+# ``NextcloudKitUI``
 
-A package to provide common user interface elements of apps by Nextcloud written in SwiftUI.
+Common user interface elements of the Nextcloud apps, written in SwiftUI and shipped as a library of NextcloudKit.
 
 ## Overview
+
+The demo app in `Examples/NextcloudKitDemo` shows ``ServerAddressView`` handling the whole login and the app turning its result into a NextcloudKit session.
 
 Key traits of this package:
 
