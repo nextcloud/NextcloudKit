@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Nextcloud GmbH
-// SPDX-FileCopyrightText: 2026 Nextcloud contributors
+// SPDX-FileCopyrightText: 2026 Claudio Cambra
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import Foundation
@@ -79,30 +79,6 @@ struct FileResponseTests {
     }
 
     @Test
-    func preservesLegacyDAVFileMetadata() async throws {
-        let files = await parse("""
-        <d:multistatus xmlns:d="DAV:">
-          <d:response>
-            <d:href>/remote.php/dav/files/user/document.txt</d:href>
-            <d:propstat>
-              <d:prop>
-                <d:checksums>SHA1:abc123</d:checksums>
-                <d:data-fingerprint>restore-1</d:data-fingerprint>
-                <d:downloadURL>https://example.invalid/download</d:downloadURL>
-              </d:prop>
-              <d:status>HTTP/1.1 200 OK</d:status>
-            </d:propstat>
-          </d:response>
-        </d:multistatus>
-        """)
-
-        let file = try #require(files.first)
-        #expect(file.checksums == "SHA1:abc123")
-        #expect(file.dataFingerprint == "restore-1")
-        #expect(file.downloadURL == "https://example.invalid/download")
-    }
-
-    @Test
     func resolvesAlternateDefaultAndLocallyRedeclaredNamespaces() async throws {
         let files = await parse("""
         <dav:multistatus xmlns:dav="DAV:" xmlns:oc="urn:unrelated" xmlns:nc="http://nextcloud.org/ns">
@@ -116,6 +92,13 @@ struct FileResponseTests {
                 <nc:metadata-photos-exif xmlns:exif="urn:exif">
                   <exif:Date>2026:11:16</exif:Date>
                 </nc:metadata-photos-exif>
+                <nc:system-tags>
+                  <tag:system-tag xmlns:tag="http://nextcloud.org/ns"
+                                  xmlns:file="http://owncloud.org/ns"
+                                  file:id="7"
+                                  tag:color="336699"
+                                  oc:id="unrelated">Receipts</tag:system-tag>
+                </nc:system-tags>
               </prop>
               <status>HTTP/1.1 200 OK</status>
             </propstat>
@@ -129,6 +112,7 @@ struct FileResponseTests {
         #expect(file.ocId == "00000042instance")
         #expect(file.fileId == "42")
         #expect(file.exifPhotos == [["exif:Date": "2026:11:16"]])
+        #expect(file.tags == [NKTag(id: "7", name: "Receipts", color: "#336699")])
     }
 
     @Test(arguments: ["", "<oc:id/>", "<unrelated:id>wrong-id</unrelated:id>"])
@@ -175,9 +159,54 @@ struct FileResponseTests {
         #expect(file.ocId.isEmpty)
     }
 
-    private func parse(_ xml: String) async -> [NKFile] {
+    @Test
+    func readsTrashPropertiesFromSuccessfulGroupsWithAlternateNamespaces() async throws {
+        let xml = """
+        <multistatus xmlns="DAV:" xmlns:file="http://owncloud.org/ns" xmlns:trash="http://nextcloud.org/ns">
+          <response>
+            <href>/remote.php/dav/trashbin/user/trash/</href>
+            <propstat>
+              <prop><resourcetype><collection/></resourcetype></prop>
+              <status>HTTP/1.1 200 OK</status>
+            </propstat>
+          </response>
+          <response>
+            <href>/remote.php/dav/trashbin/user/trash/document.txt.d1700000000</href>
+            <propstat>
+              <prop><file:id>unavailable-id</file:id></prop>
+              <status>HTTP/1.1 404 Not Found</status>
+            </propstat>
+            <propstat>
+              <prop><file:id>00000042instance</file:id></prop>
+              <status>HTTP/1.1 200 OK</status>
+            </propstat>
+            <propstat>
+              <prop>
+                <file:fileid>42</file:fileid>
+                <trash:trashbin-filename>document.txt</trash:trashbin-filename>
+              </prop>
+              <status>HTTP/1.1 200 OK</status>
+            </propstat>
+          </response>
+        </multistatus>
+        """
         let common = NKCommon()
-        let session = NKSession(
+        let files = await NKDataFileXML(nkCommonInstance: common).convertDataTrash(
+            xmlData: Data(xml.utf8),
+            nkSession: makeSession(common: common),
+            showHiddenFiles: true
+        )
+
+        #expect(files.count == 1)
+        let file = try #require(files.first)
+        #expect(file.ocId == "00000042instance")
+        #expect(file.fileId == "42")
+        #expect(file.trashbinFileName == "document.txt")
+        #expect(file.filePath == "https://example.invalid/remote.php/dav/trashbin/user/trash/")
+    }
+
+    private func makeSession(common: NKCommon) -> NKSession {
+        NKSession(
             nkCommonInstance: common,
             urlBase: "https://example.invalid",
             user: "user",
@@ -190,9 +219,13 @@ struct FileResponseTests {
             httpMaximumConnectionsPerHostInDownload: 1,
             httpMaximumConnectionsPerHostInUpload: 1
         )
+    }
+
+    private func parse(_ xml: String) async -> [NKFile] {
+        let common = NKCommon()
         return await NKDataFileXML(nkCommonInstance: common).convertDataFile(
             xmlData: Data(xml.utf8),
-            nkSession: session,
+            nkSession: makeSession(common: common),
             rootFileName: common.rootFileName,
             showHiddenFiles: true,
             includeHiddenFiles: [],

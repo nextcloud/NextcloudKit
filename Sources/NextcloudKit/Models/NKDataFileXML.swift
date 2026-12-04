@@ -362,7 +362,7 @@ public class NKDataFileXML: NSObject {
         let filesRoot = (components: filesRootComponents, userId: davUserId)
         let xml = XML.parse(xmlData)
         guard let document = xml.element else { return files }
-        normalizeFileResponseNamespaces(in: document)
+        normalizeDAVResponseNamespaces(in: document)
         let elements = xml["d:multistatus", "d:response"]
 
         for element in elements {
@@ -400,7 +400,7 @@ public class NKDataFileXML: NSObject {
                 isFilesRoot = location.isFilesRoot
             }
 
-            let properties = successfulFileProperties(in: element)
+            let properties = successfulDAVProperties(in: element)
 
             if let getlastmodified = properties["d:getlastmodified"].text,
                let date = getlastmodified.parsedDate(using: "EEE, dd MMM y HH:mm:ss zzz") {
@@ -423,11 +423,11 @@ public class NKDataFileXML: NSObject {
                 file.contentType = getcontenttype
             }
 
-            if let dataFingerprint = properties["oc:data-fingerprint"].text ?? properties["d:data-fingerprint"].text {
+            if let dataFingerprint = properties["oc:data-fingerprint"].text {
                 file.dataFingerprint = dataFingerprint
             }
 
-            if let downloadURL = properties["oc:downloadURL"].text ?? properties["d:downloadURL"].text {
+            if let downloadURL = properties["oc:downloadURL"].text {
                 file.downloadURL = downloadURL
             }
 
@@ -450,7 +450,7 @@ public class NKDataFileXML: NSObject {
             let checksums = properties["oc:checksums", "oc:checksum"]
                 .compactMap { $0.text?.trimmingCharacters(in: .whitespacesAndNewlines) }
                 .filter { !$0.isEmpty }
-            file.checksums = checksums.isEmpty ? properties["d:checksums"].text ?? "" : checksums.joined(separator: " ")
+            file.checksums = checksums.joined(separator: " ")
 
             let resourcetypeElement = properties["d:resourcetype"]
             if resourcetypeElement["d:collection"].error == nil {
@@ -667,7 +667,7 @@ public class NKDataFileXML: NSObject {
         return files
     }
 
-    private static let fileResponseNamespacePrefixes = [
+    private static let davNamespacePrefixes = [
         "DAV:": "d",
         "http://owncloud.org/ns": "oc",
         "http://nextcloud.org/ns": "nc",
@@ -676,8 +676,8 @@ public class NKDataFileXML: NSObject {
     ]
 
     // SwiftyXMLParser exposes qualified names and xmlns declarations. Resolve scoped declarations
-    // to the prefixes used by the file property accessors.
-    private func normalizeFileResponseNamespaces(
+    // to the prefixes used by the DAV property accessors.
+    private func normalizeDAVResponseNamespaces(
         in element: XML.Element,
         inheritedNamespaces: [String: String] = [:]
     ) {
@@ -690,24 +690,47 @@ public class NKDataFileXML: NSObject {
             }
         }
 
-        let nameParts = element.name.split(separator: ":", maxSplits: 1)
-        let prefix = nameParts.count == 2 ? String(nameParts[0]) : ""
-        if let namespace = namespaces[prefix], !namespace.isEmpty, let localName = nameParts.last {
-            if let canonicalPrefix = Self.fileResponseNamespacePrefixes[namespace] {
-                element.name = "\(canonicalPrefix):\(localName)"
-            } else {
-                element.name = "{\(namespace)}\(localName)"
+        element.name = Self.normalizedDAVName(
+            element.name,
+            namespaces: namespaces,
+            defaultNamespace: namespaces[""]
+        )
+
+        if element.name == "nc:system-tag" {
+            element.attributes = element.attributes.reduce(into: [:]) { attributes, attribute in
+                let name = Self.normalizedDAVName(
+                    attribute.key,
+                    namespaces: namespaces,
+                    defaultNamespace: nil
+                )
+                attributes[name] = attribute.value
             }
         }
 
         // EXIF metadata exposes its child names verbatim.
         guard element.name != "nc:metadata-photos-exif" else { return }
         for child in element.childElements {
-            normalizeFileResponseNamespaces(in: child, inheritedNamespaces: namespaces)
+            normalizeDAVResponseNamespaces(in: child, inheritedNamespaces: namespaces)
         }
     }
 
-    private func successfulFileProperties(in response: XML.Accessor) -> XML.Accessor {
+    private static func normalizedDAVName(
+        _ name: String,
+        namespaces: [String: String],
+        defaultNamespace: String?
+    ) -> String {
+        let nameParts = name.split(separator: ":", maxSplits: 1)
+        let namespace = nameParts.count == 2 ? namespaces[String(nameParts[0])] : defaultNamespace
+        guard let namespace, !namespace.isEmpty, let localName = nameParts.last else {
+            return name
+        }
+        if let canonicalPrefix = davNamespacePrefixes[namespace] {
+            return "\(canonicalPrefix):\(localName)"
+        }
+        return "{\(namespace)}\(localName)"
+    }
+
+    private func successfulDAVProperties(in response: XML.Accessor) -> XML.Accessor {
         let elements = response["d:propstat"].flatMap { propstat -> [XML.Element] in
             guard let status = propstat["d:status"].text?.split(whereSeparator: \.isWhitespace).dropFirst().first,
                   let code = Int(status),
@@ -723,18 +746,16 @@ public class NKDataFileXML: NSObject {
 
     func convertDataTrash(xmlData: Data, nkSession: NKSession, showHiddenFiles: Bool) async -> [NKTrash] {
         var files: [NKTrash] = []
-        var first: Bool = true
         guard let baseUrl = self.nkCommonInstance.getHostName(urlString: nkSession.urlBase) else {
             return files
         }
         let xml = XML.parse(xmlData)
+        guard let document = xml.element else { return files }
+        normalizeDAVResponseNamespaces(in: document)
         let elements = xml["d:multistatus", "d:response"]
 
-        for element in elements {
-            if first {
-                first = false
-                continue
-            }
+        // The depth-1 listing begins with the requested resource itself.
+        for element in elements.dropFirst() {
             var file = NKTrash()
             if let href = element["d:href"].text {
                 var fileNamePath = href
@@ -753,49 +774,49 @@ public class NKDataFileXML: NSObject {
                 file.fileName = file.fileName.removingPercentEncoding ?? ""
             }
 
-            let propstat = element["d:propstat"][0]
+            let properties = successfulDAVProperties(in: element)
 
-            if let getlastmodified = propstat["d:prop", "d:getlastmodified"].text,
+            if let getlastmodified = properties["d:getlastmodified"].text,
                let date = getlastmodified.parsedDate(using: "EEE, dd MMM y HH:mm:ss zzz") {
                 file.date = date
             }
 
-            if let getcontenttype = propstat["d:prop", "d:getcontenttype"].text {
+            if let getcontenttype = properties["d:getcontenttype"].text {
                 file.contentType = getcontenttype
             }
 
-            let resourcetypeElement = propstat["d:prop", "d:resourcetype"]
+            let resourcetypeElement = properties["d:resourcetype"]
             if resourcetypeElement["d:collection"].error == nil {
                 file.directory = true
                 file.contentType = "httpd/unix-directory"
             }
 
-            if let ocId = propstat["d:prop", "oc:id"].text {
+            if let ocId = properties["oc:id"].text {
                 file.ocId = ocId
             }
 
-            if let fileId = propstat["d:prop", "oc:fileid"].text {
+            if let fileId = properties["oc:fileid"].text {
                 file.fileId = fileId
             }
 
-            if let haspreview = propstat["d:prop", "nc:has-preview"].text {
+            if let haspreview = properties["nc:has-preview"].text {
                 file.hasPreview = (haspreview as NSString).boolValue
             }
 
-            if let size = propstat["d:prop", "oc:size"].text {
+            if let size = properties["oc:size"].text {
                 file.size = Int64(size) ?? 0
             }
 
-            if let trashbinFileName = propstat["d:prop", "nc:trashbin-filename"].text {
+            if let trashbinFileName = properties["nc:trashbin-filename"].text {
                 file.trashbinFileName = trashbinFileName
             }
 
-            if let trashbinOriginalLocation = propstat["d:prop", "nc:trashbin-original-location"].text {
+            if let trashbinOriginalLocation = properties["nc:trashbin-original-location"].text {
                 file.trashbinOriginalLocation = trashbinOriginalLocation
             }
 
-            if let trashbinDeletionTime = propstat["d:prop", "nc:trashbin-deletion-time"].text, let trashbinDeletionTimeDouble = Double(trashbinDeletionTime) {
-                file.trashbinDeletionTime = Date(timeIntervalSince1970: trashbinDeletionTimeDouble)
+            if let trashbinDeletionTime = properties["nc:trashbin-deletion-time"].double {
+                file.trashbinDeletionTime = Date(timeIntervalSince1970: trashbinDeletionTime)
             }
 
             let results = await self.nkCommonInstance.typeIdentifiers.getInternalType(fileName: file.trashbinFileName, mimeType: file.contentType, directory: file.directory, account: nkSession.account)
