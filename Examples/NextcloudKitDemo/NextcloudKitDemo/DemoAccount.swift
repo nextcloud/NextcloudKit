@@ -27,6 +27,9 @@ struct DemoAccount: Equatable, Sendable {
     /// The name to show in the user interface.
     let displayName: String
 
+    /// Whether the server supports unified sharing, which the sharing screen of NextcloudKitUI needs.
+    let isUnifiedSharingEnabled: Bool
+
     ///
     /// The WebDAV address of the user's files, for example
     /// `https://cloud.example.com/remote.php/dav/files/alice`.

@@ -34,6 +34,14 @@ Apps with branding, managed configuration or their own certificate handling pass
 - ``AddAccountHandler``
 - ``LoginFlowConfiguration``
 
+### Unified Sharing
+
+On servers whose capabilities report `unifiedSharingEnabled`, ``UnifiedShareListView`` lists the shares of a file and opens ``UnifiedShareEditView`` to create or edit them. Set ``CreateUnifiedShareTrigger/isPresenting`` to open the editor for a new share from a button of your own.
+
+- ``UnifiedShareListView``
+- ``UnifiedShareEditView``
+- ``CreateUnifiedShareTrigger``
+
 ### Account Menu
 
 - ``AccountButtonView``

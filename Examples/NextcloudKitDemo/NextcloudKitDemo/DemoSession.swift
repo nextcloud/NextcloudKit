@@ -56,11 +56,15 @@ final class DemoSession {
         // 3. Store the real user id, which WebDAV addresses need.
         NextcloudKit.shared.updateSession(account: account, userId: profile.userId)
 
+        // 4. Read what the server supports, to show only the features it has.
+        let capabilities = await NextcloudKit.shared.getCapabilitiesAsync(account: account).capabilities
+
         current = DemoAccount(account: account,
                               urlBase: urlBase,
                               user: name,
                               userId: profile.userId,
-                              displayName: profile.displayName.isEmpty ? name : profile.displayName)
+                              displayName: profile.displayName.isEmpty ? name : profile.displayName,
+                              isUnifiedSharingEnabled: capabilities?.unifiedSharingEnabled ?? false)
     }
 
     ///

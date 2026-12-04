@@ -26,11 +26,11 @@ The package has two libraries:
 | Library | What it gives you |
 |---------|-------------------|
 | **NextcloudKit** | The server APIs. Runs on iOS 17, macOS 11, tvOS 14, watchOS 7 and visionOS 1 or later. |
-| **NextcloudKitUI** | Ready-made SwiftUI screens shared by the Nextcloud apps: the complete login (Login Flow v2 with QR code login), onboarding, the account menu and sharing. Built for iOS 17 or later. |
+| **NextcloudKitUI** | Ready-made SwiftUI screens shared by the Nextcloud apps: the complete login (Login Flow v2 with QR code login), the sharing screens of unified sharing, onboarding and the account menu. Built for iOS 17 or later. |
 
 ## Try the demo app
 
-[`Examples/NextcloudKitDemo`](Examples/NextcloudKitDemo) is a small SwiftUI app that logs in with NextcloudKitUI and then browses, uploads, downloads and deletes files. Open `NextcloudKitDemo.xcodeproj`, run it on a simulator and log in to any Nextcloud server. Every screen points to the APIs it uses.
+[`Examples/NextcloudKitDemo`](Examples/NextcloudKitDemo) is a small SwiftUI app that logs in with NextcloudKitUI and then browses, uploads, downloads, deletes and shares files. Open `NextcloudKitDemo.xcodeproj`, run it on a simulator and log in to any Nextcloud server. Every screen points to the APIs it uses.
 
 ## Installation
 
@@ -129,6 +129,37 @@ if result.error == .success {
 
 Most APIs don't throw: each one returns an `NKError` that is `.success` when the request worked. A few newer `async` APIs, such as `uploadChunkAsync`, throw instead. Most APIs come in two forms: an `async` one ending in `Async`, and one with a completion handler.
 
+### 4. Share a file (optional)
+
+On servers with unified sharing, `UnifiedShareListView` shows the shares of a file and lets the user create and edit them: invite people or create links, pick permissions and fill in the options the server asks for, such as a password or an expiration date.
+
+```swift
+import NextcloudKit
+import NextcloudKitUI
+import SwiftUI
+
+struct SharingView: View {
+    let account: String
+    let file: NKFile
+    @State private var isUnifiedSharingEnabled = false
+
+    var body: some View {
+        Group {
+            if isUnifiedSharingEnabled {
+                // `sourceId` is the id of the file to share.
+                UnifiedShareListView(account: account, sourceId: file.fileId, isDirectory: file.directory)
+            }
+        }
+        .task {
+            let result = await NextcloudKit.shared.getCapabilitiesAsync(account: account)
+            isUnifiedSharingEnabled = result.capabilities?.unifiedSharingEnabled ?? false
+        }
+    }
+}
+```
+
+To open the editor for a new share from your own button, pass a `CreateUnifiedShareTrigger` and set its `isPresenting` to `true`.
+
 ## What's inside
 
 ### Server APIs
@@ -176,6 +207,18 @@ NextcloudKit covers the server side of [end-to-end encryption](https://github.co
 | Sessions and requests | Several accounts at once, per-request options (headers, timeout, queue, pagination), cancellable searches with `NKOperationHandle` | [`NKSession.swift`](Sources/NextcloudKit/NKSession.swift), [`NKRequestOptions.swift`](Sources/NextcloudKit/NKRequestOptions.swift), [`NKOperationHandle.swift`](Sources/NextcloudKit/NKOperationHandle.swift) |
 | Events | Certificate challenges, network reachability and transfer progress through `NextcloudKitDelegate` | [`NKCommon.swift`](Sources/NextcloudKit/NKCommon.swift) |
 | Custom requests | `generalWithEndpoint` calls any OCS or WebDAV endpoint that has no dedicated API, with the session's credentials | [`NextcloudKit+API.swift`](Sources/NextcloudKit/NextcloudKit+API.swift) |
+
+### NextcloudKitUI screens
+
+| Screen | Types | What it does |
+|--------|-------|--------------|
+| Login | `ServerAddressView`, `LoginFlowConfiguration` | Complete Login Flow v2: server check, login page, QR code login, accounts shared by other apps of the same group, provider sign-up |
+| Unified sharing | `UnifiedShareListView`, `UnifiedShareEditView`, `CreateUnifiedShareTrigger` | Lists a file's shares and their recipients; creates and edits shares for invited people or anyone with the link, with permission presets or custom permissions and the share options the server defines (passwords, dates, choices, text) |
+| Onboarding | `OnboardingView`, `OnboardingFeature` | Welcome screen that presents the app's features |
+| Account menu | `AccountButtonView`, `Account` | Switch between accounts, add one, open settings |
+| Building blocks | `FormDetailView`, `WebView` | A form row with a detail value, and a web view with a custom user agent |
+
+Sources: [`Sources/NextcloudKitUI`](Sources/NextcloudKitUI).
 
 The full reference is at **[nextcloud.github.io/NextcloudKit](https://nextcloud.github.io/NextcloudKit/documentation/nextcloudkit/)**.
 
