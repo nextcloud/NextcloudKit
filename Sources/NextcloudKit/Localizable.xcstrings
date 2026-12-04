@@ -58,6 +58,12 @@
             "value" : "\"%@\" è un nome proibito."
           }
         },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\"%@\" is een verboden naam."
+          }
+        },
         "pt_BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -163,6 +169,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "\".%@\" è una estensione proibita."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\".%@\" is een verboden bestandsextensie."
           }
         },
         "pt_BR" : {
@@ -4776,6 +4788,12 @@
             "value" : "Non hai il permesso di farlo."
           }
         },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je hebt geen toestemming om dit te doen."
+          }
+        },
         "pt_BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4893,6 +4911,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sei offline. Controlla la tua connessione a Internet."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je bent offline. Controleer je internetverbinding."
           }
         },
         "pt_BR" : {

@@ -64,6 +64,12 @@
             "value" : "%lld групи"
           }
         },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld groepen"
+          }
+        },
         "pt_BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -175,6 +181,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld линкови"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld links"
           }
         },
         "pt_BR" : {
@@ -296,6 +308,12 @@
             "value" : "%lld особа"
           }
         },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld personen"
+          }
+        },
         "pt_BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -407,6 +425,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 група"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 groep"
           }
         },
         "pt_BR" : {
@@ -522,6 +546,12 @@
             "value" : "1 линк"
           }
         },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 link"
+          }
+        },
         "pt_BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -633,6 +663,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 особа"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 persoon"
           }
         },
         "pt_BR" : {
@@ -760,6 +796,12 @@
             "value" : "Бүртгэлүүд"
           }
         },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accounts"
+          }
+        },
         "pt_BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -871,6 +913,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сметки од други апликации"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accounts van andere apps"
           }
         },
         "pt_BR" : {
@@ -1742,6 +1790,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Примени за сите"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Op alles toepassen"
           }
         },
         "pt_BR" : {
@@ -4387,6 +4441,12 @@
             "value" : "Прилагоден линк"
           }
         },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aangepaste link"
+          }
+        },
         "pt_BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5464,6 +5524,12 @@
             "value" : "Острани примач"
           }
         },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ontvanger verwijderen"
+          }
+        },
         "pt_BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6201,6 +6267,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tóirse"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zaklamp"
           }
         },
         "pt_BR" : {
@@ -7025,6 +7097,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Поканети луѓе"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uitgenodigde personen"
           }
         },
         "pt_BR" : {
@@ -7906,6 +7984,12 @@
             "value" : "Најава со QR код"
           }
         },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inloggen met QR-code"
+          }
+        },
         "pt_BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8096,6 +8180,12 @@
             "value" : "Неуспешна најава"
           }
         },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inloggen mislukt"
+          }
+        },
         "pt_BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8207,6 +8297,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Нема примачи"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geen ontvangers"
           }
         },
         "pt_BR" : {
@@ -8411,6 +8507,12 @@
             "value" : "Non ancora condiviso"
           }
         },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nog niet gedeeld"
+          }
+        },
         "pt_BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8540,6 +8642,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ок"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
           }
         },
         "pt_BR" : {
@@ -9780,6 +9888,12 @@
             "value" : "Освежи линк"
           }
         },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link vernieuwen"
+          }
+        },
         "pt_BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9891,6 +10005,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Избриши лозинка"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wachtwoord verwijderen"
           }
         },
         "pt_BR" : {
@@ -11138,6 +11258,12 @@
             "value" : "Скенирај QR код"
           }
         },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "QR-code scannen"
+          }
+        },
         "pt_BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11231,6 +11357,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Избери сервер"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server selecteren"
           }
         },
         "pt_BR" : {
@@ -11907,6 +12039,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Адреса на сервер"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serveradres"
           }
         },
         "pt_BR" : {
@@ -12621,6 +12759,12 @@
             "value" : "Сподели \"%@\""
           }
         },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\"%@\" delen"
+          }
+        },
         "pt_BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13138,6 +13282,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Прикажи примачи"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ontvangers weergeven"
           }
         },
         "pt_BR" : {
