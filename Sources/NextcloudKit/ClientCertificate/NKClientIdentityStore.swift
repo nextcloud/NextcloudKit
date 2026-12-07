@@ -363,13 +363,13 @@ public final class NKClientIdentityStore: @unchecked Sendable {
         let host = NKClientCertificateHost(host: space.host, port: space.port)
 
         switch resolution(for: host, distinguishedNames: space.distinguishedNames ?? [], account: account) {
-        case .identity(let identity, let intermediates, _):
-            NKClientCertificateChallengeLog.shared.recordChallenge(host: host, presentedIdentity: true)
+        case .identity(let identity, let intermediates, let fingerprint):
+            NKClientCertificateChallengeLog.shared.recordChallenge(host: host, presentedFingerprint: fingerprint)
 
             return (.useCredential, URLCredential(identity: identity, certificates: intermediates.isEmpty ? nil : intermediates, persistence: .forSession))
 
         case .none:
-            NKClientCertificateChallengeLog.shared.recordChallenge(host: host, presentedIdentity: false)
+            NKClientCertificateChallengeLog.shared.recordChallenge(host: host, presentedFingerprint: nil)
 
             return (.performDefaultHandling, nil)
 

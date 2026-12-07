@@ -11,19 +11,34 @@ final class NKClientCertificateChallengeLog: @unchecked Sendable {
     static let shared = NKClientCertificateChallengeLog()
 
     struct State: Equatable {
-        /// Whether an identity was presented at the host's last client certificate challenge.
-        var presentedIdentity: Bool
+        /// The fingerprint of the identity presented at the host's last client certificate challenge, nil if none was.
+        var presentedFingerprint: String?
 
         /// Whether the host answered without an identity, so it doesn't require one.
         var succeededWithoutIdentity = false
+
+        /// Whether the host answered after the presented identity was sent, so it accepts that identity.
+        var acceptedPresentedIdentity = false
+
+        /// Whether an identity was presented at the host's last client certificate challenge.
+        var presentedIdentity: Bool {
+            presentedFingerprint != nil
+        }
     }
 
     private let lock = NSLock()
     private var states: [NKClientCertificateHost: State] = [:]
 
-    func recordChallenge(host: NKClientCertificateHost, presentedIdentity: Bool) {
+    func recordChallenge(host: NKClientCertificateHost, presentedFingerprint: String?) {
         lock.perform {
-            states[host, default: State(presentedIdentity: presentedIdentity)].presentedIdentity = presentedIdentity
+            var state = states[host] ?? State(presentedFingerprint: presentedFingerprint)
+
+            if state.presentedFingerprint != presentedFingerprint {
+                state.presentedFingerprint = presentedFingerprint
+                state.acceptedPresentedIdentity = false
+            }
+
+            states[host] = state
         }
     }
 
@@ -34,7 +49,11 @@ final class NKClientCertificateChallengeLog: @unchecked Sendable {
         guard [400, 403, 495, 496].contains(statusCode) == false, let url, let host = NKClientCertificateHost(url: url) else { return }
 
         lock.perform {
-            if states[host]?.presentedIdentity == false {
+            guard let state = states[host] else { return }
+
+            if state.presentedIdentity {
+                states[host]?.acceptedPresentedIdentity = true
+            } else {
                 states[host]?.succeededWithoutIdentity = true
             }
         }

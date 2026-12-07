@@ -29,9 +29,18 @@ extension NKError.Kind {
             self = state?.presentedIdentity == true ? .forbidden : .clientCertificateRequired
 
         case NSURLErrorSecureConnectionFailed, NSURLErrorNetworkConnectionLost:
-            guard let state, state.presentedIdentity == false, state.succeededWithoutIdentity == false else { return nil }
+            guard let state else { return nil }
 
-            self = .clientCertificateRequired
+            if state.presentedIdentity {
+                // Apache with TLS 1.3 drops the connection when it refuses a certificate; a host that once accepted it just lost the connection.
+                guard state.acceptedPresentedIdentity == false else { return nil }
+
+                self = .clientCertificateRejected
+            } else {
+                guard state.succeededWithoutIdentity == false else { return nil }
+
+                self = .clientCertificateRequired
+            }
 
         default:
             return nil

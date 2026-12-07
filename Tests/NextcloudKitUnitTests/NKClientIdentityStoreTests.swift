@@ -300,7 +300,7 @@ struct NKClientIdentityStoreTests {
         #expect(answer.disposition == .useCredential)
         #expect(answer.credential?.identity != nil)
         #expect(answer.credential?.certificates.count == 1)
-        #expect(NKClientCertificateChallengeLog.shared.state(for: URL(string: "https://\(host)"))?.presentedIdentity == true)
+        #expect(NKClientCertificateChallengeLog.shared.state(for: URL(string: "https://\(host)"))?.presentedFingerprint == jane.fingerprint)
 
         let other = store.resolve(TestAuthenticationChallengeSender.challenge(host: "other-\(host)"), account: "a")
 
