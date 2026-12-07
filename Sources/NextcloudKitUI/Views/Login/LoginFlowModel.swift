@@ -740,6 +740,9 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
                 return
             }
 
+            startNewLoginAttempt()
+            addLoginHosts([credentials.host])
+
             // Providers may hand over a session token, which servers refuse, so the user logs in to the new account instead.
             complete(host: credentials.host, name: credentials.user, password: credentials.password, restartsLoginIfUnauthorized: true)
         } catch {
