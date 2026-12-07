@@ -66,6 +66,14 @@ public struct ClientCertificateSettingsView: View {
                         Text("Remove Certificate", bundle: .module, comment: "Button label which removes the client certificate of an account.")
                     }
                     .accessibilityIdentifier("removeClientCertificate")
+                    // Anchored to the button, so the dialog grows from it.
+                    .confirmationDialog(String(localized: "Remove the certificate? The server may refuse this account without it.", bundle: .module, comment: "Confirmation question before removing the client certificate of an account."), isPresented: $isConfirmingRemoval, titleVisibility: .visible) {
+                        Button(role: .destructive) {
+                            remove()
+                        } label: {
+                            Text("Remove Certificate", bundle: .module, comment: "Button label which removes the client certificate of an account.")
+                        }
+                    }
                 }
             } else {
                 Section {
@@ -81,13 +89,6 @@ public struct ClientCertificateSettingsView: View {
             ClientCertificateImportView(store: store, serverURL: serverURL) { imported in
                 isPresentingImport = false
                 bind(imported)
-            }
-        }
-        .confirmationDialog(String(localized: "Remove the certificate? The server may refuse this account without it.", bundle: .module, comment: "Confirmation question before removing the client certificate of an account."), isPresented: $isConfirmingRemoval, titleVisibility: .visible) {
-            Button(role: .destructive) {
-                remove()
-            } label: {
-                Text("Remove Certificate", bundle: .module, comment: "Button label which removes the client certificate of an account.")
             }
         }
         .alert(String(localized: "Client Certificate", bundle: .module, comment: "Title of the client certificate screens."), isPresented: Binding { errorMessage != nil } set: { if $0 == false { errorMessage = nil } }) {
