@@ -29,4 +29,36 @@ extension NextcloudKit {
             }
         }
     }
+
+    /// Checks the OCS status of a response whose data is not needed.
+    func decodeOCSStatus(response: AFDataResponse<Data>?) -> NKError {
+        guard let response else {
+            return .urlError
+        }
+
+        switch response.result {
+        case .failure(let error):
+            return NKError(error: error, afResponse: response, responseData: response.data)
+        case .success(let data):
+            do {
+                let meta = try JSONDecoder().decode(OCSMetaEnvelope.self, from: data).ocs.meta
+
+                guard 200..<300 ~= meta.statuscode else {
+                    return NKError(statusCode: meta.statuscode, fallbackDescription: meta.message ?? "", responseData: data)
+                }
+
+                return .success
+            } catch {
+                return NKError(error: error, responseData: data)
+            }
+        }
+    }
+
+    private struct OCSMetaEnvelope: Decodable {
+        struct Inner: Decodable {
+            let meta: NKOCSMeta
+        }
+
+        let ocs: Inner
+    }
 }

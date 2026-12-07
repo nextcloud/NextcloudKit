@@ -44,6 +44,76 @@ public extension NextcloudKit {
         return (account, result.value, response, result.error)
     }
 
+    // MARK: - Members
+
+    /// `GET /circles/{id}/members` — members of a team.
+    func getTeamMembers(teamId: String,
+                        account: String,
+                        options: NKRequestOptions = NKRequestOptions(),
+                        taskHandler: @Sendable @escaping (_ task: URLSessionTask) -> Void = { _ in }
+    ) async -> (account: String, members: [NKTeamMember]?, responseData: AFDataResponse<Data>?, error: NKError) {
+        guard let encodedId = teamId.urlEncoded else {
+            return (account, nil, nil, .urlError)
+        }
+
+        let response = await teamsRequest(endpoint: "ocs/v2.php/apps/circles/circles/\(encodedId)/members",
+                                          method: .get,
+                                          account: account,
+                                          options: options,
+                                          taskHandler: taskHandler)
+
+        let result = decodeOCS([NKTeamMember].self, response: response)
+
+        return (account, result.value, response, result.error)
+    }
+
+    /// `POST /circles/{id}/members/multi` — adds users, groups, email addresses or teams.
+    func addTeamMembers(teamId: String,
+                        members: [NKTeamNewMember],
+                        account: String,
+                        options: NKRequestOptions = NKRequestOptions(),
+                        taskHandler: @Sendable @escaping (_ task: URLSessionTask) -> Void = { _ in }
+    ) async -> (account: String, responseData: AFDataResponse<Data>?, error: NKError) {
+        guard let encodedId = teamId.urlEncoded else {
+            return (account, nil, .urlError)
+        }
+
+        let body: [String: Any] = ["members": members.map { ["id": $0.id, "type": $0.type.rawValue] }]
+
+        let response = await teamsRequest(endpoint: "ocs/v2.php/apps/circles/circles/\(encodedId)/members/multi",
+                                          method: .post,
+                                          body: body,
+                                          account: account,
+                                          options: options,
+                                          taskHandler: taskHandler)
+
+        return (account, response, decodeOCSStatus(response: response))
+    }
+
+    // MARK: - Invitations
+
+    /// `PUT /circles/{id}/join` to accept, `PUT /circles/{id}/leave` to decline.
+    func respondToTeamInvitation(teamId: String,
+                                 accept: Bool,
+                                 account: String,
+                                 options: NKRequestOptions = NKRequestOptions(),
+                                 taskHandler: @Sendable @escaping (_ task: URLSessionTask) -> Void = { _ in }
+    ) async -> (account: String, responseData: AFDataResponse<Data>?, error: NKError) {
+        guard let encodedId = teamId.urlEncoded else {
+            return (account, nil, .urlError)
+        }
+
+        let action = accept ? "join" : "leave"
+
+        let response = await teamsRequest(endpoint: "ocs/v2.php/apps/circles/circles/\(encodedId)/\(action)",
+                                          method: .put,
+                                          account: account,
+                                          options: options,
+                                          taskHandler: taskHandler)
+
+        return (account, response, decodeOCSStatus(response: response))
+    }
+
     // MARK: - Helpers
 
     /// Sends a Teams request; `nil` when the account, URL or body is invalid.
