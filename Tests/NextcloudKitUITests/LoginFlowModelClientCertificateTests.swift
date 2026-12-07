@@ -68,7 +68,7 @@ struct LoginFlowModelClientCertificateTests {
         try await waitUntil { model.clientCertificateImport != nil }
 
         #expect(model.clientCertificateImport?.host.absoluteString == "https://cloud.example.com")
-        #expect(model.clientCertificateImport?.error?.kind == .clientCertificateRequired)
+        #expect(model.clientCertificateImport?.error.kind == .clientCertificateRequired)
         #expect(model.isActive)
 
         model.clientCertificateImported(identity("abc"))
@@ -140,13 +140,15 @@ struct LoginFlowModelClientCertificateTests {
 
         #expect(forbidden.kind == .forbidden)
         #expect(model.alertClientCertificateImport?.host.absoluteString == "https://cloud.example.com")
+        #expect(model.errorMessage == ClientCertificateImportRequest.refusedAccessMessage)
         #expect(model.clientCertificateImport == nil)
 
         model.isPresentingAlert = false
         model.presentOfferedClientCertificateImport()
 
         #expect(model.alertClientCertificateImport == nil)
-        #expect(model.clientCertificateImport?.error == nil)
+        #expect(model.clientCertificateImport?.error.kind == .forbidden)
+        #expect(model.clientCertificateImport?.reason == ClientCertificateImportRequest.refusedAccessMessage)
 
         model.clientCertificateImported(identity("abc"))
         model.clientCertificateImportDidClose()
@@ -212,7 +214,7 @@ struct LoginFlowModelClientCertificateTests {
         try await waitUntil { model.isPresentingAlert }
 
         model.isPresentingAlert = false
-        model.alertClientCertificateImport = ClientCertificateImportRequest(host: firstServer, error: nil, retry: .start(firstServer))
+        model.alertClientCertificateImport = ClientCertificateImportRequest(host: firstServer, error: forbidden, retry: .start(firstServer))
         model.presentOfferedClientCertificateImport()
         model.clientCertificateImported(identity("abc"))
         model.clientCertificateImportDidClose()

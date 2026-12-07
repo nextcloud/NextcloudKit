@@ -134,7 +134,7 @@ public struct ServerAddressView: View {
                 model.clientCertificateImportDidClose()
             } content: { request in
                 if let store = model.clientIdentityStore {
-                    ClientCertificateImportView(store: store, serverURL: request.host, reason: request.error?.localizedGenericMessage) { identity in
+                    ClientCertificateImportView(store: store, serverURL: request.host, reason: request.reason) { identity in
                         model.clientCertificateImported(identity)
                     }
                 }

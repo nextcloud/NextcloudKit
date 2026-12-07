@@ -102,8 +102,6 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
     private var loginHosts: [URL] = []
 
     /// What follows once the login page in the app has closed.
-    private var opensLoginPageInBrowser = false
-    private var opensCodeScannerAfterLoginPage = false
 
     /// State toggle for presenting the QR code scanner, which stays open while a scanned code logs in.
     var isPresentingCodeScanner = false
@@ -306,37 +304,9 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
     }
 
     ///
-    /// Continue in the browser, which can present a client certificate installed with a configuration profile.
-    ///
-    func openLoginPageInBrowser() {
-        opensLoginPageInBrowser = true
-        loginWebPage = nil
-    }
-
-    ///
-    /// Stop this login and scan a QR code of an app password instead.
-    ///
-    func switchLoginPageToCodeScanner() {
-        opensCodeScannerAfterLoginPage = true
-        cancel()
-    }
-
-    ///
-    /// Continue once the login page in the app has closed: in the browser, with the scanner, with an import, or by ending the login the user closed.
+    /// Continue once the login page in the app has closed: with an import, or by ending the login the user closed.
     ///
     func loginWebPageDidClose() {
-        if opensLoginPageInBrowser {
-            opensLoginPageInBrowser = false
-            loginPagePresentation = .browser
-            return
-        }
-
-        if opensCodeScannerAfterLoginPage {
-            opensCodeScannerAfterLoginPage = false
-            presentCodeScanner()
-            return
-        }
-
         if presentPendingClientCertificateImport() {
             return
         }
@@ -392,15 +362,13 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
         // The certificate presented to the account's server, which the host binds to the account.
         let context = AddAccountContext(clientIdentityFingerprint: clientIdentityStore?.identity(for: host)?.fingerprint)
 
+        let retry = LoginStep.complete(host: host, name: name, password: password, restartsLoginIfUnauthorized: restartsLoginIfUnauthorized)
+
         // Not a child of the login or presentation task, which end when the login page closes.
         Task {
             do {
                 try await addAccount(host, name, password, context)
                 isPresentingCodeScanner = false
-            } catch let error as NKError where canImportClientCertificate && error.isClientCertificateError {
-                isAddingAccount = false
-                requestClientCertificate(ClientCertificateImportRequest(host: host, error: error, retry: .complete(host: host, name: name, password: password, restartsLoginIfUnauthorized: restartsLoginIfUnauthorized)))
-                return
             } catch let error as NKError where restartsLoginIfUnauthorized && error.kind == .unauthorized {
                 nkLog(error: "The server refused the credentials, starting the login: \(error.logDescription)")
 
@@ -410,9 +378,12 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
                 logIn()
                 return
             } catch {
-                nkLog(error: "Adding the account failed: \(error)")
+                if let error = error as? NKError, requestClientCertificate(for: error, host: host, retry: retry) {
+                    isAddingAccount = false
+                    return
+                }
 
-                let retry = LoginStep.complete(host: host, name: name, password: password, restartsLoginIfUnauthorized: restartsLoginIfUnauthorized)
+                nkLog(error: "Adding the account failed: \(error)")
 
                 if let error = error as? NKError {
                     present(error: message(for: error, whileAddingAccount: true), clientCertificateImport: clientCertificateOffer(for: error, host: host, retry: retry))
@@ -458,7 +429,7 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
     private func clientCertificateOffer(for error: NKError, host: URL?, retry: LoginStep?) -> ClientCertificateImportRequest? {
         guard canImportClientCertificate, error.kind == .forbidden, let host, let retry else { return nil }
 
-        return ClientCertificateImportRequest(host: host, error: nil, retry: retry)
+        return ClientCertificateImportRequest(host: host, error: error, retry: retry)
     }
 
     ///
@@ -483,13 +454,7 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
             return
         }
 
-        if clientCertificateImport != nil {
-            let hint = String(localized: "If this server needs a client certificate, use it to log in.", bundle: .module, comment: "Hint in the login error alert when the server refused access, which may mean it wants a client certificate.")
-
-            errorMessage = [error, hint].compactMap { $0 }.joined(separator: "\n\n")
-        } else {
-            errorMessage = error
-        }
+        errorMessage = clientCertificateImport != nil ? ClientCertificateImportRequest.refusedAccessMessage : error
 
         alertOffersSettings = offersSettings
         alertClientCertificateImport = clientCertificateImport
@@ -668,8 +633,9 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
         guard let identity = importedClientIdentity, let clientIdentityStore else {
             isAddingAccount = false
 
-            if let error = request.error {
-                endLogin(error)
+            // Cancelling an import offered for a 403 ends quietly; the user already saw that error.
+            if request.error.isClientCertificateError {
+                endLogin(request.error)
             } else {
                 cancel()
             }

@@ -6743,9 +6743,6 @@
         }
       }
     },
-    "If this server needs a client certificate, use it to log in." : {
-      "comment" : "Hint in the login error alert when the server refused access, which may mean it wants a client certificate."
-    },
     "Import" : {
       "comment" : "Button label which imports a client certificate file."
     },
@@ -8790,9 +8787,6 @@
     "Only %@ receives this certificate. It stays on this device and doesn't move to a new one." : {
       "comment" : "Explanation that a client certificate is presented only to one server and isn't transferred to a new device. The placeholder is the server's host name."
     },
-    "Open in Safari" : {
-      "comment" : "Menu item which continues the login in the browser. It can only present certificates installed with a configuration profile."
-    },
     "Open Settings" : {
       "comment" : "Button label in the login error alert which opens the system settings of the app.",
       "localizations" : {
@@ -9457,9 +9451,6 @@
         }
       }
     },
-    "Other Ways to Log In" : {
-      "comment" : "Accessibility label of the menu with other ways to log in on the in-app login page."
-    },
     "Participants" : {
       "comment" : "Label above the permission selector in the unified share view.",
       "localizations" : {
@@ -9920,9 +9911,6 @@
           }
         }
       }
-    },
-    "Passkeys and security keys don't work on this page. Safari only has certificates installed with a configuration profile." : {
-      "comment" : "Explanation in the menu of the in-app login page for client certificates."
     },
     "Refresh link" : {
       "comment" : "Accessibility label for regenerating the public-link token.",
@@ -14258,6 +14246,9 @@
     },
     "The server may refuse this account without it. To use it again, you need the certificate file and its password." : {
       "comment" : "Message of the confirmation before removing the client certificate of an account."
+    },
+    "The server refused access. It may need a client certificate." : {
+      "comment" : "Login error message when the server refused access, which may mean it wants a client certificate."
     },
     "This account's certificate isn't on this device, for example after moving to a new one." : {
       "comment" : "Explanation for a client certificate that is bound to an account but gone from the keychain."
