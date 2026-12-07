@@ -35,7 +35,7 @@ struct ClientCertificateSummary: View {
 
         if identity.isExpired {
             Label {
-                Text("This certificate has expired. The server will likely refuse it.", bundle: .module, comment: "Warning shown for an expired client certificate.")
+                Text("This certificate has expired. Ask your administrator for a new one.", bundle: .module, comment: "Warning shown for an expired client certificate.")
             } icon: {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .foregroundStyle(.orange)

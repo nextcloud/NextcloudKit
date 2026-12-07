@@ -27,6 +27,7 @@ public struct ClientCertificateImportView: View {
     @State private var isImporting = false
     @State private var errorMessage: String?
     @State private var identity: NKClientIdentity?
+    @FocusState private var isPasswordFocused: Bool
 
     ///
     /// - Parameters:
@@ -55,7 +56,7 @@ public struct ClientCertificateImportView: View {
                     Section {
                         ClientCertificateSummary(identity: identity)
                     } footer: {
-                        scopeExplanation
+                        ClientCertificateScopeNote(serverURL: serverURL)
                     }
                 } else {
                     fileSection
@@ -103,9 +104,14 @@ public struct ClientCertificateImportView: View {
             .accessibilityIdentifier("chooseClientCertificateFile")
         } footer: {
             VStack(alignment: .leading, spacing: 8) {
-                Text("A PKCS #12 file (.p12 or .pfx) with the certificate and its private key, as given to you by your administrator.", bundle: .module, comment: "Explanation of the file a client certificate is imported from.")
+                if let errorMessage {
+                    Text(verbatim: errorMessage)
+                        .foregroundStyle(.red)
+                }
 
-                scopeExplanation
+                Text("The .p12 or .pfx file from your administrator. You'll also need the file's password.", bundle: .module, comment: "Explanation of the file a client certificate is imported from.")
+
+                ClientCertificateScopeNote(serverURL: serverURL)
             }
         }
     }
@@ -113,27 +119,15 @@ public struct ClientCertificateImportView: View {
     private var passwordSection: some View {
         Section {
             SecureField(text: $password) {
-                Text("Password", bundle: .module, comment: "Placeholder of the password field of a client certificate file.")
+                Text("Certificate Password", bundle: .module, comment: "Placeholder of the password field of a client certificate file.")
             }
-            .textContentType(.password)
+            .focused($isPasswordFocused)
             .autocorrectionDisabled()
             .textInputAutocapitalization(.never)
             .privacySensitive()
             .submitLabel(.done)
             .onSubmit(importFile)
             .accessibilityIdentifier("clientCertificatePassword")
-        } footer: {
-            if let errorMessage {
-                Text(verbatim: errorMessage)
-                    .foregroundStyle(.red)
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var scopeExplanation: some View {
-        if let host = serverURL?.host {
-            Text("Only \(host) receives this certificate.", bundle: .module, comment: "Explanation that a client certificate is presented only to one server. The placeholder is the server's host name.")
         }
     }
 
@@ -176,6 +170,7 @@ public struct ClientCertificateImportView: View {
             do {
                 fileData = try Data(contentsOf: url)
                 fileName = url.lastPathComponent
+                isPasswordFocused = true
             } catch {
                 nkLog(error: "Reading the client certificate file failed: \(error)")
                 fileData = nil
@@ -194,13 +189,13 @@ public struct ClientCertificateImportView: View {
         errorMessage = nil
 
         let store = store
-        let password = password
+        let enteredPassword = password
 
         Task {
             // Decrypting the file and writing to the keychain take a moment.
             let result = await Task.detached { () -> Result<NKClientIdentity, Error> in
                 do {
-                    return .success(try store.importPKCS12(fileData, password: password))
+                    return .success(try store.importPKCS12(fileData, password: enteredPassword))
                 } catch {
                     return .failure(error)
                 }
@@ -214,6 +209,11 @@ public struct ClientCertificateImportView: View {
             case .failure(let error):
                 nkLog(error: "Importing the client certificate failed: \(error)")
                 errorMessage = error.localizedDescription
+
+                if let error = error as? NKClientIdentityError, [.wrongPasswordOrUnsupportedFormat, .passwordRequired].contains(error) {
+                    password = ""
+                    isPasswordFocused = true
+                }
             }
         }
     }
