@@ -21,6 +21,7 @@ struct LoginFlowModelClientCertificateTests {
 
     private let loginCode = "nc://login/user:jane&password:secret&server:https://cloud.example.com"
     private let certificateRequired = NKError(errorCode: NSURLErrorClientCertificateRequired)
+    private let forbidden = NKError(statusCode: 403, fallbackDescription: "Forbidden")
 
     private func makeStore() -> NKClientIdentityStore {
         NKClientIdentityStore(keychain: NKInMemoryClientIdentityKeychain(), groupIdentifier: "test.\(UUID().uuidString)")
@@ -128,36 +129,91 @@ struct LoginFlowModelClientCertificateTests {
         #expect(model.canImportClientCertificate == false)
     }
 
-    @Test func importOnRequestNeedsAnAddress() {
-        let model = makeModel(store: makeStore(), recorder: Recorder())
+    @Test func refusedAccessOffersImportAndRetries() async throws {
+        let recorder = Recorder()
+        recorder.errors = [forbidden]
+        let model = makeModel(store: makeStore(), recorder: recorder)
 
-        model.presentClientCertificateImport()
+        model.handleLoginCode(loginCode)
 
-        #expect(model.isPresentingAlert)
+        try await waitUntil { model.isPresentingAlert }
+
+        #expect(forbidden.kind == .forbidden)
+        #expect(model.alertClientCertificateImport?.host.absoluteString == "https://cloud.example.com")
         #expect(model.clientCertificateImport == nil)
 
         model.isPresentingAlert = false
-        model.enteredServerAddress = "cloud.example.com"
-        model.presentClientCertificateImport()
+        model.presentOfferedClientCertificateImport()
 
-        #expect(model.clientCertificateImport?.host.absoluteString == "https://cloud.example.com/")
+        #expect(model.alertClientCertificateImport == nil)
         #expect(model.clientCertificateImport?.error == nil)
-        #expect(model.enteredServerAddress == "https://cloud.example.com/")
 
+        model.clientCertificateImported(identity("abc"))
+        model.clientCertificateImportDidClose()
+
+        try await waitUntil { recorder.contexts.count == 2 && model.isActive == false }
+
+        #expect(model.isPresentingAlert == false)
+    }
+
+    @Test func cancelledOfferedImportEndsQuietly() async throws {
+        let recorder = Recorder()
+        recorder.errors = [forbidden]
+        let model = makeModel(store: makeStore(), recorder: recorder)
+
+        model.handleLoginCode(loginCode)
+
+        try await waitUntil { model.isPresentingAlert }
+
+        model.isPresentingAlert = false
+        model.presentOfferedClientCertificateImport()
         model.clientCertificateImport = nil
         model.clientCertificateImportDidClose()
 
-        #expect(model.isActive == false)
         #expect(model.isPresentingAlert == false)
+        #expect(model.isActive == false)
+        #expect(model.isAddingAccount == false)
+        #expect(recorder.contexts.count == 1)
+    }
+
+    @Test func otherRefusalsOfferNoImport() async throws {
+        let recorder = Recorder()
+        recorder.errors = [NKError(statusCode: 500, fallbackDescription: "Internal Server Error")]
+        let model = makeModel(store: makeStore(), recorder: recorder)
+
+        model.handleLoginCode(loginCode)
+
+        try await waitUntil { model.isPresentingAlert }
+
+        #expect(model.alertClientCertificateImport == nil)
+    }
+
+    @Test func refusedAccessWithoutImportOffersNothing() async throws {
+        let recorder = Recorder()
+        recorder.errors = [forbidden]
+        let model = makeModel(offersImport: false, store: makeStore(), recorder: recorder)
+
+        model.handleLoginCode(loginCode)
+
+        try await waitUntil { model.isPresentingAlert }
+
+        #expect(model.alertClientCertificateImport == nil)
     }
 
     @Test func importedCertificateStaysWithItsLogin() async throws {
         let store = makeStore()
         let model = makeModel(store: store, recorder: Recorder())
+        let firstServer = try #require(URL(string: "http://127.0.0.1:1"))
 
         // Nothing listens on these ports, so each login ends at its server check.
-        model.enteredServerAddress = "http://127.0.0.1:1"
-        model.presentClientCertificateImport()
+        model.enteredServerAddress = firstServer.absoluteString
+        model.logIn()
+
+        try await waitUntil { model.isPresentingAlert }
+
+        model.isPresentingAlert = false
+        model.alertClientCertificateImport = ClientCertificateImportRequest(host: firstServer, error: nil, retry: .start(firstServer))
+        model.presentOfferedClientCertificateImport()
         model.clientCertificateImported(identity("abc"))
         model.clientCertificateImportDidClose()
 

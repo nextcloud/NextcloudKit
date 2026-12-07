@@ -157,6 +157,14 @@ public struct ServerAddressView: View {
                     }
                 }
 
+                if model.alertClientCertificateImport != nil {
+                    Button {
+                        model.presentOfferedClientCertificateImport()
+                    } label: {
+                        Text("Use Client Certificate…", bundle: .module, comment: "Button label in the login error alert which imports a client certificate and tries again.")
+                    }
+                }
+
                 Button(role: .cancel) {} label: {
                     Text("OK", bundle: .module, comment: "Button label for error alert dismissal.")
                 }
@@ -284,12 +292,6 @@ public struct ServerAddressView: View {
                 if let providerSignUp = configuration.providerSignUp {
                     actionButton(providerSignUp.title, systemImage: "person.crop.circle.badge.plus", identifier: "signUpWithProvider") {
                         model.presentProviderSignUp(providerSignUp.url)
-                    }
-                }
-
-                if model.canImportClientCertificate {
-                    actionButton(String(localized: "Use a client certificate…", bundle: .module, comment: "Button label in the login view which imports a client certificate for the entered server before logging in."), systemImage: "lock.shield", identifier: "useClientCertificate") {
-                        model.presentClientCertificateImport()
                     }
                 }
             }

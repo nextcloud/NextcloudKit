@@ -58,6 +58,9 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
     /// Whether the error alert offers to open the system settings.
     var alertOffersSettings = false
 
+    /// The certificate import the error alert offers after the server refused access.
+    var alertClientCertificateImport: ClientCertificateImportRequest?
+
     /// Whether an activity currently requires disabling the user interface.
     var isActive = false
 
@@ -106,7 +109,7 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
     var isPresentingCodeScanner = false
 
     /// An error of the QR code scanner, shown by the login view once the scanner has closed.
-    private var codeScannerError: (message: String?, offersSettings: Bool)?
+    private var codeScannerError: (message: String?, offersSettings: Bool, clientCertificateImport: ClientCertificateImportRequest?)?
 
     /// The login address acquired from the server through the login flow API.
     var loginAddress: URL?
@@ -176,7 +179,7 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
                     return
                 }
 
-                endLogin(error)
+                endLogin(error, host: serverURL, retry: .start(serverURL))
             }
         }
     }
@@ -196,7 +199,7 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
         case .cancel:
             cancel()
         case .presentError:
-            endLogin(error)
+            endLogin(error, host: serverURL, retry: .start(serverURL))
         }
     }
 
@@ -231,7 +234,7 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
                     return
                 }
 
-                endLogin(result.error)
+                endLogin(result.error, host: serverURL, retry: .start(serverURL))
                 return
             }
 
@@ -408,7 +411,14 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
                 return
             } catch {
                 nkLog(error: "Adding the account failed: \(error)")
-                present(error: (error as? NKError).map { message(for: $0, whileAddingAccount: true) } ?? error.localizedDescription)
+
+                let retry = LoginStep.complete(host: host, name: name, password: password, restartsLoginIfUnauthorized: restartsLoginIfUnauthorized)
+
+                if let error = error as? NKError {
+                    present(error: message(for: error, whileAddingAccount: true), clientCertificateImport: clientCertificateOffer(for: error, host: host, retry: retry))
+                } else {
+                    present(error: error.localizedDescription)
+                }
             }
 
             isAddingAccount = false
@@ -428,15 +438,27 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
         pendingClientCertificateImport = nil
     }
 
-    private func endLogin(_ error: Error?) {
+    ///
+    /// - Parameter retry: The step to retry with a client certificate, offered when the server refused access.
+    ///
+    private func endLogin(_ error: Error?, host: URL? = nil, retry: LoginStep? = nil) {
         cancel()
 
         if let error {
             let nkError = error as? NKError ?? NKError(error: error)
 
             nkLog(error: "Login failed: \(nkError.logDescription)")
-            present(error: message(for: nkError))
+            present(error: message(for: nkError), clientCertificateImport: clientCertificateOffer(for: nkError, host: host, retry: retry))
         }
+    }
+
+    ///
+    /// A proxy in front of the server may refuse access with a plain 403 when the client certificate is missing.
+    ///
+    private func clientCertificateOffer(for error: NKError, host: URL?, retry: LoginStep?) -> ClientCertificateImportRequest? {
+        guard canImportClientCertificate, error.kind == .forbidden, let host, let retry else { return nil }
+
+        return ClientCertificateImportRequest(host: host, error: nil, retry: retry)
     }
 
     ///
@@ -453,16 +475,24 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
         return error.localizedGenericMessage
     }
 
-    private func present(error: String?, offersSettings: Bool = false) {
+    private func present(error: String?, offersSettings: Bool = false, clientCertificateImport: ClientCertificateImportRequest? = nil) {
         // The scanner closes first; the user opens it again to scan another code.
         if isPresentingCodeScanner {
-            codeScannerError = (error, offersSettings)
+            codeScannerError = (error, offersSettings, clientCertificateImport)
             isPresentingCodeScanner = false
             return
         }
 
-        errorMessage = error
+        if clientCertificateImport != nil {
+            let hint = String(localized: "If this server needs a client certificate, use it to log in.", bundle: .module, comment: "Hint in the login error alert when the server refused access, which may mean it wants a client certificate.")
+
+            errorMessage = [error, hint].compactMap { $0 }.joined(separator: "\n\n")
+        } else {
+            errorMessage = error
+        }
+
         alertOffersSettings = offersSettings
+        alertClientCertificateImport = clientCertificateImport
         isPresentingAlert = true
     }
 
@@ -501,7 +531,7 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
         guard let codeScannerError else { return }
 
         self.codeScannerError = nil
-        present(error: codeScannerError.message, offersSettings: codeScannerError.offersSettings)
+        present(error: codeScannerError.message, offersSettings: codeScannerError.offersSettings, clientCertificateImport: codeScannerError.clientCertificateImport)
     }
 
     func handleQRCodeScan(_ result: Result<ScanResult, ScanError>) {
@@ -561,7 +591,7 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
                 isAddingAccount = false
                 isActive = false
                 nkLog(error: "One-time login failed: \(result.error.logDescription)")
-                present(error: message(for: result.error))
+                present(error: message(for: result.error), clientCertificateImport: clientCertificateOffer(for: result.error, host: credentials.host, retry: .exchangeOnetimeToken(credentials)))
             }
         }
     }
@@ -569,17 +599,13 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
     // MARK: - Client certificate
 
     ///
-    /// Import a client certificate for the entered server, then log in.
+    /// Import the certificate the error alert offered, then retry the refused step.
     ///
-    func presentClientCertificateImport() {
-        guard let serverURL = sanitize(enteredServerAddress, upgradingInsecureHTTP: configuration.upgradesInsecureHTTP) else {
-            present(error: String(localized: "Enter the address of your server first.", bundle: .module, comment: "Error message when the user wants to import a client certificate before entering a server address."))
-            return
-        }
+    func presentOfferedClientCertificateImport() {
+        guard let request = alertClientCertificateImport else { return }
 
-        enteredServerAddress = serverURL.absoluteString
-        startNewLoginAttempt()
-        requestClientCertificate(ClientCertificateImportRequest(host: serverURL, error: nil, retry: .start(serverURL)))
+        alertClientCertificateImport = nil
+        requestClientCertificate(request)
     }
 
     ///

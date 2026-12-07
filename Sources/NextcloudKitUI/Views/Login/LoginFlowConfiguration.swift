@@ -119,7 +119,7 @@ public struct LoginFlowConfiguration: Sendable {
     public var onServerError: ServerErrorHandler?
 
     ///
-    /// Offers importing a client certificate, on request and when the server asks for one.
+    /// Offers importing a client certificate when the server asks for one, or refuses access in a way that may mean it.
     /// Needs a client identity store set up in `NextcloudKit.shared`.
     ///
     public var offersClientCertificateImport = false

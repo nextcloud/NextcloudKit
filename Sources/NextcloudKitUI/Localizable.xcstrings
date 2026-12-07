@@ -6162,9 +6162,6 @@
         }
       }
     },
-    "Enter the address of your server first." : {
-      "comment" : "Error message when the user wants to import a client certificate before entering a server address."
-    },
     "Expires" : {
       "comment" : "Label of the expiry date of a client certificate."
     },
@@ -6745,6 +6742,9 @@
           }
         }
       }
+    },
+    "If this server needs a client certificate, use it to log in." : {
+      "comment" : "Hint in the login error alert when the server refused access, which may mean it wants a client certificate."
     },
     "Import" : {
       "comment" : "Button label which imports a client certificate file."
@@ -14818,8 +14818,8 @@
     "Use" : {
       "comment" : "Button label which confirms an imported client certificate."
     },
-    "Use a client certificate…" : {
-      "comment" : "Button label in the login view which imports a client certificate for the entered server before logging in."
+    "Use Client Certificate…" : {
+      "comment" : "Button label in the login error alert which imports a client certificate and tries again."
     }
   },
   "version" : "1.0"
