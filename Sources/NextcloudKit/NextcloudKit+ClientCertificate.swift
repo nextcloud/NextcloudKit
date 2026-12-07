@@ -30,6 +30,16 @@ public extension NextcloudKit {
 
 public extension NextcloudKit {
     ///
+    /// Binds an imported identity to the account and starts new connections, so the server sees the certificate right away.
+    ///
+    func bindClientIdentity(_ fingerprint: String, account: String, serverURL: URL, store: NKClientIdentityStore) throws(NKClientIdentityError) {
+        try store.bind(fingerprint, account: account, serverURL: serverURL)
+
+        resetSessions(account: account)
+        resetUnauthorizedSession()
+    }
+
+    ///
     /// Sets up NextcloudKit like ``setup(groupIdentifier:delegate:memoryCapacity:diskCapacity:removeAllCachedResponses:)``
     /// and lets the store answer the client certificate challenges of all sessions. Other challenges still go to the delegate.
     ///

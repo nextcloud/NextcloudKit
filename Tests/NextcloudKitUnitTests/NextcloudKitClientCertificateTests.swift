@@ -66,6 +66,20 @@ struct NextcloudKitClientCertificateTests {
         #expect(nextcloudKit.unauthorizedSession !== unauthorized)
     }
 
+    @Test func bindingAnIdentityResetsSessions() throws {
+        let (store, _) = ClientCertificateFixtures.makeStore()
+        let identity = try store.importPKCS12(ClientCertificateFixtures.root, password: ClientCertificateFixtures.password)
+        let nextcloudKit = makeNextcloudKit()
+        let before = try #require(nextcloudKit.nkCommonInstance.nksessions.session(forAccount: account))
+        let unauthorized = nextcloudKit.unauthorizedSession
+
+        try nextcloudKit.bindClientIdentity(identity.fingerprint, account: account, serverURL: serverURL, store: store)
+
+        #expect(store.identity(forAccount: account)?.fingerprint == identity.fingerprint)
+        #expect(nextcloudKit.nkCommonInstance.nksessions.session(forAccount: account)?.sessionData !== before.sessionData)
+        #expect(nextcloudKit.unauthorizedSession !== unauthorized)
+    }
+
     @Test func laterSetupKeepsTheStore() {
         let (store, _) = ClientCertificateFixtures.makeStore()
         let nextcloudKit = makeNextcloudKit(store: store)
