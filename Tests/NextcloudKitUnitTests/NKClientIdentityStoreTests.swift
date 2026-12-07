@@ -165,6 +165,19 @@ struct NKClientIdentityStoreTests {
         #expect(presented(store, host: "cloud.example.com", account: "b") == john.fingerprint)
     }
 
+    @Test func bindingEndsOtherLoginAttemptsOnTheHost() throws {
+        let (store, keychain) = ClientCertificateFixtures.makeStore()
+        let jane = try importJane(into: store)
+        let john = try importJohn(into: store)
+
+        try store.setLoginAttempt(john.fingerprint, hosts: [cloud])
+        try store.setLoginAttempt(jane.fingerprint, hosts: [cloud])
+        try store.bind(jane.fingerprint, account: "a", serverURL: cloud)
+
+        #expect(presented(store, host: "cloud.example.com") == jane.fingerprint)
+        #expect(keychain.identityCount == 1)
+    }
+
     @Test func certificateAuthoritiesBreakTies() throws {
         let (store, _) = ClientCertificateFixtures.makeStore()
         let jane = try importJane(into: store)
