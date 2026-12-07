@@ -14,6 +14,7 @@ public struct ClientCertificateSettingsView: View {
     let store: NKClientIdentityStore
     let account: String
     let serverURL: URL
+    let onRemove: (() -> Void)?
 
     @State private var identity: NKClientIdentity?
     @State private var isPresentingImport = false
@@ -25,11 +26,13 @@ public struct ClientCertificateSettingsView: View {
     ///   - store: Where the account's certificate is stored.
     ///   - account: The account whose certificate is shown.
     ///   - serverURL: The account's server, whose host and port receive the certificate.
+    ///   - onRemove: Runs after the user removed the certificate.
     ///
-    public init(store: NKClientIdentityStore, account: String, serverURL: URL) {
+    public init(store: NKClientIdentityStore, account: String, serverURL: URL, onRemove: (() -> Void)? = nil) {
         self.store = store
         self.account = account
         self.serverURL = serverURL
+        self.onRemove = onRemove
     }
 
     public var body: some View {
@@ -127,6 +130,10 @@ public struct ClientCertificateSettingsView: View {
         }
 
         didChange()
+
+        if errorMessage == nil {
+            onRemove?()
+        }
     }
 
     private func didChange() {
