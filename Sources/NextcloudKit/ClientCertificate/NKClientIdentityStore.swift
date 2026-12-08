@@ -15,11 +15,8 @@ import Security
 /// Every change bumps ``generation`` in the app group and posts a Darwin notification, so all processes start new connections.
 ///
 public final class NKClientIdentityStore: @unchecked Sendable {
-    static let labelPrefix = "com.nextcloud.mtls.identity."
-    static let chainService = "com.nextcloud.mtls.chain"
-    static let bindingsService = "com.nextcloud.mtls.bindings"
+    static let defaultNamespace = "com.nextcloud.mtls"
     static let bindingsAccount = "bindings"
-    static let generationKey = "com.nextcloud.mtls.generation"
 
     /// Login attempts, and imports never bound, are removed after this.
     static let loginAttemptLifetime: TimeInterval = 24 * 60 * 60
@@ -38,6 +35,10 @@ public final class NKClientIdentityStore: @unchecked Sendable {
 
     let keychain: NKClientIdentityKeychain
     let changeNotificationName: String
+    let labelPrefix: String
+    let chainService: String
+    let bindingsService: String
+    private let generationKey: String
     private let defaults: UserDefaults
     private let now: @Sendable () -> Date
     private let lock = NSRecursiveLock()
@@ -47,17 +48,29 @@ public final class NKClientIdentityStore: @unchecked Sendable {
     /// - Parameters:
     ///   - accessGroup: The keychain access group the app shares with its extensions. When `nil`, the first group of the entitlements.
     ///   - groupIdentifier: The app group in which ``generation`` is shared with the extensions.
+    ///   - namespace: Prefixes the store's keychain items and generation, so tests can use a store that never touches the app's own.
     ///
-    public convenience init(accessGroup: String?, groupIdentifier: String? = nil) {
-        self.init(keychain: NKSystemClientIdentityKeychain(accessGroup: accessGroup), groupIdentifier: groupIdentifier)
+    public convenience init(accessGroup: String?, groupIdentifier: String? = nil, namespace: String = "com.nextcloud.mtls") {
+        self.init(keychain: NKSystemClientIdentityKeychain(accessGroup: accessGroup), groupIdentifier: groupIdentifier, namespace: namespace)
     }
 
-    init(keychain: NKClientIdentityKeychain, groupIdentifier: String?, now: @escaping @Sendable () -> Date = { Date() }) {
+    init(keychain: NKClientIdentityKeychain, groupIdentifier: String?, namespace: String = defaultNamespace, now: @escaping @Sendable () -> Date = { Date() }) {
         self.keychain = keychain
         self.defaults = groupIdentifier.flatMap { UserDefaults(suiteName: $0) } ?? .standard
-        self.changeNotificationName = "com.nextcloud.mtls.changed." + (groupIdentifier ?? "default")
+        self.changeNotificationName = namespace + ".changed." + (groupIdentifier ?? "default")
+        self.labelPrefix = namespace + ".identity."
+        self.chainService = namespace + ".chain"
+        self.bindingsService = namespace + ".bindings"
+        self.generationKey = namespace + ".generation"
         self.now = now
     }
+
+    #if DEBUG
+    /// A store whose identities and bindings live in memory, for tests of code that uses a store.
+    public static func inMemory(groupIdentifier: String? = nil) -> NKClientIdentityStore {
+        NKClientIdentityStore(keychain: NKInMemoryClientIdentityKeychain(), groupIdentifier: groupIdentifier, namespace: defaultNamespace + ".inmemory")
+    }
+    #endif
 
     // MARK: - Generation
 
@@ -65,11 +78,11 @@ public final class NKClientIdentityStore: @unchecked Sendable {
     /// Changes whenever identities or bindings change, in any process of the app group.
     ///
     public var generation: Int {
-        defaults.integer(forKey: Self.generationKey)
+        defaults.integer(forKey: generationKey)
     }
 
     private func didChange() {
-        defaults.set(generation &+ 1, forKey: Self.generationKey)
+        defaults.set(generation &+ 1, forKey: generationKey)
         CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), CFNotificationName(changeNotificationName as CFString), nil, nil, true)
     }
 
@@ -84,13 +97,13 @@ public final class NKClientIdentityStore: @unchecked Sendable {
     public func importPKCS12(_ data: Data, password: String) throws(NKClientIdentityError) -> NKClientIdentity {
         let imported = try Self.parsePKCS12(data, password: password)
         let fingerprint = NKClientIdentity.fingerprint(of: imported.certificate)
-        let label = Self.label(for: fingerprint)
+        let label = self.label(for: fingerprint)
 
         lock.lock()
         defer { lock.unlock() }
 
         try keychain.addIdentity(imported.identity, label: label)
-        try keychain.setData(Self.encode(imported.intermediates), service: Self.chainService, account: fingerprint)
+        try keychain.setData(Self.encode(imported.intermediates), service: chainService, account: fingerprint)
 
         guard try keychain.identity(label: label) != nil else { throw .noIdentity }
 
@@ -295,12 +308,12 @@ public final class NKClientIdentityStore: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
 
-        for label in try keychain.identityLabels(prefix: Self.labelPrefix) {
+        for label in try keychain.identityLabels(prefix: labelPrefix) {
             try keychain.deleteIdentity(label: label)
         }
 
-        try keychain.deleteData(service: Self.chainService, account: nil)
-        try keychain.deleteData(service: Self.bindingsService, account: nil)
+        try keychain.deleteData(service: chainService, account: nil)
+        try keychain.deleteData(service: bindingsService, account: nil)
         allowedHosts.removeAll()
         didChange()
     }
@@ -445,7 +458,7 @@ public final class NKClientIdentityStore: @unchecked Sendable {
 
     // MARK: - Storage
 
-    static func label(for fingerprint: String) -> String {
+    func label(for fingerprint: String) -> String {
         labelPrefix + fingerprint
     }
 
@@ -458,20 +471,20 @@ public final class NKClientIdentityStore: @unchecked Sendable {
     }
 
     private func loadCredential(fingerprint: String) throws(NKClientIdentityError) -> (identity: SecIdentity, certificate: SecCertificate, intermediates: [SecCertificate])? {
-        guard let identity = try keychain.identity(label: Self.label(for: fingerprint)) else { return nil }
+        guard let identity = try keychain.identity(label: label(for: fingerprint)) else { return nil }
 
         var certificate: SecCertificate?
         SecIdentityCopyCertificate(identity, &certificate)
 
         guard let certificate else { return nil }
 
-        let chain = try keychain.data(service: Self.chainService, account: fingerprint) ?? Data()
+        let chain = try keychain.data(service: chainService, account: fingerprint) ?? Data()
 
         return (identity, certificate, Self.decode(chain))
     }
 
     func loadBindings() throws(NKClientIdentityError) -> NKClientIdentityBindings {
-        guard let data = try keychain.data(service: Self.bindingsService, account: Self.bindingsAccount) else { return NKClientIdentityBindings() }
+        guard let data = try keychain.data(service: bindingsService, account: Self.bindingsAccount) else { return NKClientIdentityBindings() }
 
         // An unreadable item must not look empty, or garbage collection would delete every identity.
         guard let bindings = try? JSONDecoder().decode(NKClientIdentityBindings.self, from: data) else { throw .keychain(errSecDecode) }
@@ -482,7 +495,7 @@ public final class NKClientIdentityStore: @unchecked Sendable {
     private func saveBindings(_ bindings: NKClientIdentityBindings) throws(NKClientIdentityError) {
         guard let data = try? JSONEncoder().encode(bindings) else { throw .keychain(errSecParam) }
 
-        try keychain.setData(data, service: Self.bindingsService, account: Self.bindingsAccount)
+        try keychain.setData(data, service: bindingsService, account: Self.bindingsAccount)
     }
 
     ///
@@ -495,8 +508,8 @@ public final class NKClientIdentityStore: @unchecked Sendable {
 
         let referenced = bindings.referencedFingerprints
 
-        for label in try keychain.identityLabels(prefix: Self.labelPrefix) {
-            let fingerprint = String(label.dropFirst(Self.labelPrefix.count))
+        for label in try keychain.identityLabels(prefix: labelPrefix) {
+            let fingerprint = String(label.dropFirst(labelPrefix.count))
 
             if referenced.contains(fingerprint) == false {
                 try deleteIdentity(fingerprint: fingerprint)
@@ -505,8 +518,8 @@ public final class NKClientIdentityStore: @unchecked Sendable {
     }
 
     private func deleteIdentity(fingerprint: String) throws(NKClientIdentityError) {
-        try keychain.deleteIdentity(label: Self.label(for: fingerprint))
-        try keychain.deleteData(service: Self.chainService, account: fingerprint)
+        try keychain.deleteIdentity(label: label(for: fingerprint))
+        try keychain.deleteData(service: chainService, account: fingerprint)
     }
 }
 

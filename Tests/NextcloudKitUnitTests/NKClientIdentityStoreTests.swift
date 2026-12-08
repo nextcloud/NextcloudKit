@@ -246,7 +246,7 @@ struct NKClientIdentityStoreTests {
         let jane = try importJane(into: store)
 
         try store.bind(jane.fingerprint, account: "a", serverURL: cloud)
-        try store.keychain.deleteIdentity(label: NKClientIdentityStore.label(for: jane.fingerprint))
+        try store.keychain.deleteIdentity(label: store.label(for: jane.fingerprint))
 
         #expect(store.identity(forAccount: "a")?.isMissing == true)
         #expect(presented(store, host: "cloud.example.com", account: "a") == nil)
@@ -277,7 +277,7 @@ struct NKClientIdentityStoreTests {
         let (store, keychain) = ClientCertificateFixtures.makeStore()
         let jane = try importJane(into: store)
 
-        try keychain.setData(Data("garbage".utf8), service: NKClientIdentityStore.bindingsService, account: NKClientIdentityStore.bindingsAccount)
+        try keychain.setData(Data("garbage".utf8), service: store.bindingsService, account: NKClientIdentityStore.bindingsAccount)
 
         #expect(throws: NKClientIdentityError.self) {
             try store.bind(jane.fingerprint, account: "a", serverURL: cloud)
