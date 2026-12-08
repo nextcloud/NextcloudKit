@@ -394,6 +394,33 @@ public final class NKClientIdentityStore: @unchecked Sendable {
         }
     }
 
+    ///
+    /// Answers a challenge of a web view or session: client certificates through ``resolve(_:account:)``,
+    /// server certificates the system doesn't trust through `serverTrustEvaluator`, and anything else with default handling.
+    ///
+    public func answer(_ challenge: URLAuthenticationChallenge,
+                       account: String?,
+                       serverTrustEvaluator: (@Sendable (SecTrust, String) -> Bool)? = nil) -> (disposition: URLSession.AuthChallengeDisposition, credential: URLCredential?) {
+        let space = challenge.protectionSpace
+
+        switch space.authenticationMethod {
+        case NSURLAuthenticationMethodClientCertificate:
+            return resolve(challenge, account: account)
+
+        case NSURLAuthenticationMethodServerTrust:
+            guard let serverTrustEvaluator, let trust = space.serverTrust, SecTrustEvaluateWithError(trust, nil) == false else {
+                return (.performDefaultHandling, nil)
+            }
+
+            guard serverTrustEvaluator(trust, space.host) else { return (.cancelAuthenticationChallenge, nil) }
+
+            return (.useCredential, URLCredential(trust: trust))
+
+        default:
+            return (.performDefaultHandling, nil)
+        }
+    }
+
     func resolution(for host: NKClientCertificateHost, distinguishedNames: [Data], account: String?) -> Resolution {
         lock.lock()
         defer { lock.unlock() }
