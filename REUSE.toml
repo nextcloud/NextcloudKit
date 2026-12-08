@@ -30,7 +30,7 @@ SPDX-FileCopyrightText = "2026 Nextcloud GmbH and Nextcloud contributors"
 SPDX-License-Identifier = "GPL-3.0-or-later"
 
 [[annotations]]
-path = ["Sources/NextcloudKit/Documentation.docc/**", "Examples/NextcloudKitDemo/NextcloudKitDemo.xcodeproj/**", "Tests/NextcloudKitUnitTests/Resources/ClientCertificate*.p12", "Tests/NextcloudKitUITests/Resources/ClientCertificate*.p12"]
+path = ["Sources/NextcloudKit/Documentation.docc/**", "Examples/NextcloudKitDemo/NextcloudKitDemo.xcodeproj/**", "Tests/NextcloudKitUnitTests/Resources/ClientCertificate*.p12", "Tests/NextcloudKitUnitTests/Resources/MTLS*.p12", "Tests/NextcloudKitUITests/Resources/ClientCertificate*.p12"]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 Nextcloud GmbH and Nextcloud contributors"
 SPDX-License-Identifier = "GPL-3.0-or-later"
