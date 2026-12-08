@@ -59,8 +59,11 @@ public struct NKSession: Sendable {
         #if os(iOS) || targetEnvironment(macCatalyst)
         config.multipathServiceType = .handover
         #endif
-        return URLSession(configuration: config, delegate: backgroundSessionDelegate, delegateQueue: .main)
+        return URLSession(configuration: config, delegate: extensionSessionDelegate, delegateQueue: .main)
     }
+
+    /// The delegate of the extension sessions, which every account shares.
+    private let extensionSessionDelegate: URLSessionDelegate
 
     init(nkCommonInstance: NKCommon,
          urlBase: String,
@@ -85,6 +88,7 @@ public struct NKSession: Sendable {
         self.httpMaximumConnectionsPerHostInDownload = httpMaximumConnectionsPerHostInDownload
         self.httpMaximumConnectionsPerHostInUpload = httpMaximumConnectionsPerHostInUpload
         self.backgroundSessionDelegate = NKBackground(nkCommonInstance: nkCommonInstance)
+        self.extensionSessionDelegate = NKBackground(nkCommonInstance: nkCommonInstance)
 
         // Strange but works ?!?!
         sharedCookieStorage = user + "@" + urlBase
