@@ -114,4 +114,10 @@ struct NKErrorClientCertificateTests {
 
         #expect(urlError(NSURLErrorSecureConnectionFailed).kind == .secureConnection)
     }
+
+    @Test func failingURLIsTheURLThatFailed() {
+        #expect(urlError(NSURLErrorClientCertificateRequired).failingURL == url)
+        #expect(badRequest(body: "No required SSL certificate was sent").failingURL == url)
+        #expect(NKError(errorCode: NSURLErrorClientCertificateRequired).failingURL == nil)
+    }
 }
