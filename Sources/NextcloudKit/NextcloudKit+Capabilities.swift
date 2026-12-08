@@ -259,10 +259,39 @@ public extension NextcloudKit {
                         struct RichDocuments: Codable {
                             let mimetypes: [String]?
                             let directediting: Bool?
+                            let config: Config?
 
                             enum CodingKeys: String, CodingKey {
                                 case mimetypes
                                 case directediting = "direct_editing"
+                                case config
+                            }
+
+                            init(from decoder: Decoder) throws {
+                                let container = try decoder.container(keyedBy: CodingKeys.self)
+
+                                mimetypes = try container.decodeIfPresent([String].self, forKey: .mimetypes)
+                                directediting = try container.decodeIfPresent(Bool.self, forKey: .directediting)
+
+                                // An unexpected config must not fail the whole capabilities.
+                                config = try? container.decodeIfPresent(Config.self, forKey: .config)
+                            }
+
+                            struct Config: Codable {
+                                let wopiurl: String?
+                                let publicwopiurl: String?
+
+                                enum CodingKeys: String, CodingKey {
+                                    case wopiurl = "wopi_url"
+                                    case publicwopiurl = "public_wopi_url"
+                                }
+
+                                init(from decoder: Decoder) throws {
+                                    let container = try decoder.container(keyedBy: CodingKeys.self)
+
+                                    wopiurl = try? container.decodeIfPresent(String.self, forKey: .wopiurl)
+                                    publicwopiurl = try? container.decodeIfPresent(String.self, forKey: .publicwopiurl)
+                                }
                             }
                         }
 
@@ -419,6 +448,7 @@ public extension NextcloudKit {
             capabilities.richDocumentsEnabled = json.richdocuments?.directediting ?? false
             capabilities.richDocumentsMimetypes.removeAll()
             capabilities.richDocumentsMimetypes = json.richdocuments?.mimetypes ?? []
+            capabilities.richDocumentsServers = [json.richdocuments?.config?.publicwopiurl, json.richdocuments?.config?.wopiurl].compactMap { $0.flatMap(URL.init(string:)) }
 
             capabilities.assistantEnabled = json.assistant?.enabled ?? false
 
@@ -522,6 +552,8 @@ final public class NKCapabilities: Sendable {
         public var e2EEApiVersion: String                           = ""
         public var richDocumentsEnabled: Bool                       = false
         public var richDocumentsMimetypes: [String]                 = []
+        /// The Collabora Online servers that load the documents of the richdocuments app, from its public and internal WOPI URLs.
+        public var richDocumentsServers: [URL]                      = []
         public var activity: [String]                               = []
         public var notification: [String]                           = []
         public var filesUndelete: Bool                              = false
