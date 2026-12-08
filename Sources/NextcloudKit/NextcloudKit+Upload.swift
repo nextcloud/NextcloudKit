@@ -540,8 +540,10 @@ public extension NextcloudKit {
         guard let ocId = nkCommonInstance.findHeader("oc-fileid", allHeaderFields: headers) else {
             return nil
         }
-        let etag = nkCommonInstance.normalizedETag(nkCommonInstance.findHeader("oc-etag", allHeaderFields: headers)
-            ?? nkCommonInstance.findHeader("etag", allHeaderFields: headers)) ?? ""
+        var etag = nkCommonInstance.normalizedETag(nkCommonInstance.findHeader("oc-etag", allHeaderFields: headers)) ?? ""
+        if etag.isEmpty {
+            etag = nkCommonInstance.normalizedETag(nkCommonInstance.findHeader("etag", allHeaderFields: headers)) ?? ""
+        }
         var date = fallbackDate ?? Date()
         if let dateString = nkCommonInstance.findHeader("date", allHeaderFields: headers),
            let headerDate = dateString.parsedDate(using: "EEE, dd MMM y HH:mm:ss zzz") {
