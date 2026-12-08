@@ -44,6 +44,19 @@ struct LoginFlowModelClientCertificateTests {
         NKClientIdentity(fingerprint: fingerprint, subject: "Jane Doe", issuer: "Test CA", notValidAfter: nil, hasIntermediates: false, isMissing: false)
     }
 
+    /// "John Roe" from `ClientCertificateRoot.p12`, imported into the store.
+    private func importJohn(into store: NKClientIdentityStore) throws -> NKClientIdentity {
+        let url = try #require(Bundle.module.url(forResource: "ClientCertificateRoot", withExtension: "p12"))
+
+        return try store.importPKCS12(Data(contentsOf: url), password: "secret")
+    }
+
+    private func clientCertificateChallenge(host: String) -> URLAuthenticationChallenge {
+        let space = URLProtectionSpace(host: host, port: 443, protocol: NSURLProtectionSpaceHTTPS, realm: nil, authenticationMethod: NSURLAuthenticationMethodClientCertificate)
+
+        return URLAuthenticationChallenge(protectionSpace: space, proposedCredential: nil, previousFailureCount: 0, failureResponse: nil, error: nil, sender: ChallengeSender())
+    }
+
     private func waitUntil(_ condition: @MainActor () -> Bool) async throws {
         let deadline = ContinuousClock.now + .seconds(10)
 
@@ -241,9 +254,44 @@ struct LoginFlowModelClientCertificateTests {
         #expect(recorder.contexts.first?.clientIdentityFingerprint == nil)
     }
 
+    @Test func contextCarriesTheImportedCertificate() async throws {
+        let recorder = Recorder()
+        recorder.errors = [certificateRequired]
+        let store = makeStore()
+        let model = makeModel(store: store, recorder: recorder)
+
+        model.handleLoginCode(loginCode)
+
+        try await waitUntil { model.clientCertificateImport != nil }
+
+        let identity = try importJohn(into: store)
+
+        model.clientCertificateImported(identity)
+        model.clientCertificateImportDidClose()
+
+        try await waitUntil { recorder.contexts.count == 2 && model.isActive == false }
+
+        #expect(recorder.contexts.first?.clientIdentityFingerprint == nil)
+        #expect(recorder.contexts.last?.clientIdentityFingerprint == identity.fingerprint)
+    }
+
+    @Test func loginPageChallengesAreAnsweredOnlyForLoginHosts() throws {
+        let store = makeStore()
+        let identity = try importJohn(into: store)
+
+        try store.setLoginAttempt(identity.fingerprint, hosts: [#require(URL(string: "https://cloud.example.com"))])
+
+        let login = LoginFlowModel.answer(clientCertificateChallenge(host: "cloud.example.com"), store: store, serverTrustEvaluator: nil)
+        let other = LoginFlowModel.answer(clientCertificateChallenge(host: "other.example.com"), store: store, serverTrustEvaluator: nil)
+
+        #expect(login.0 == .useCredential)
+        #expect(login.1?.identity != nil)
+        #expect(other.0 == .performDefaultHandling)
+        #expect(other.1 == nil)
+    }
+
     @Test func loginPageChallengesWithoutStoreUseDefaultHandling() {
-        let space = URLProtectionSpace(host: "cloud.example.com", port: 443, protocol: NSURLProtectionSpaceHTTPS, realm: nil, authenticationMethod: NSURLAuthenticationMethodClientCertificate)
-        let challenge = URLAuthenticationChallenge(protectionSpace: space, proposedCredential: nil, previousFailureCount: 0, failureResponse: nil, error: nil, sender: ChallengeSender())
+        let challenge = clientCertificateChallenge(host: "cloud.example.com")
 
         #expect(LoginFlowModel.answer(challenge, store: nil, serverTrustEvaluator: nil).0 == .performDefaultHandling)
         #expect(LoginFlowModel.answer(challenge, store: makeStore(), serverTrustEvaluator: nil).0 == .performDefaultHandling)
