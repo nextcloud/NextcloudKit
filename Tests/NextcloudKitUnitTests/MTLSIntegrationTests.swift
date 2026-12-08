@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Milen Pivchev
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#if os(iOS) || os(visionOS)
+
 import Foundation
 import Testing
 @testable import NextcloudKit
@@ -135,3 +137,5 @@ struct MTLSIntegrationTests {
         return SecTrustEvaluateWithError(trust, nil)
     }
 }
+
+#endif

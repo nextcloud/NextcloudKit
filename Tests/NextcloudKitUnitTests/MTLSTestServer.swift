@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Milen Pivchev
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#if os(iOS) || os(visionOS)
+
 import Foundation
 import Network
 import Security
@@ -191,3 +193,5 @@ final class MTLSTestServer: @unchecked Sendable {
         return Data((head + body).utf8)
     }
 }
+
+#endif
