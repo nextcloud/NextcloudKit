@@ -277,26 +277,11 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
     nonisolated static func answer(_ challenge: URLAuthenticationChallenge,
                                    store: NKClientIdentityStore?,
                                    serverTrustEvaluator: (@Sendable (SecTrust, String) -> Bool)?) -> (URLSession.AuthChallengeDisposition, URLCredential?) {
-        let space = challenge.protectionSpace
+        guard let store else { return (.performDefaultHandling, nil) }
 
-        switch space.authenticationMethod {
-        case NSURLAuthenticationMethodClientCertificate:
-            guard let store else { return (.performDefaultHandling, nil) }
+        let answer = store.answer(challenge, account: nil, serverTrustEvaluator: serverTrustEvaluator)
 
-            let resolution = store.resolve(challenge, account: nil)
-
-            return (resolution.disposition, resolution.credential)
-
-        case NSURLAuthenticationMethodServerTrust:
-            guard let trust = space.serverTrust, let serverTrustEvaluator, SecTrustEvaluateWithError(trust, nil) == false, serverTrustEvaluator(trust, space.host) else {
-                return (.performDefaultHandling, nil)
-            }
-
-            return (.useCredential, URLCredential(trust: trust))
-
-        default:
-            return (.performDefaultHandling, nil)
-        }
+        return (answer.disposition, answer.credential)
     }
 
     private func loginWebPageDidReachCallback(_ callbackURL: URL) {
