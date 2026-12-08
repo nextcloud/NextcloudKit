@@ -39,10 +39,11 @@ public final class NKClientIdentityStore: @unchecked Sendable {
     let chainService: String
     let bindingsService: String
     private let generationKey: String
-    private let defaults: UserDefaults
+    private let defaults: UserDefaults?
     private let now: @Sendable () -> Date
     private let lock = NSRecursiveLock()
     private var allowedHosts: [String: Set<NKClientCertificateHost>] = [:]
+    private var inMemoryGeneration = 0
 
     ///
     /// - Parameters:
@@ -55,10 +56,19 @@ public final class NKClientIdentityStore: @unchecked Sendable {
         self.init(keychain: NKSystemClientIdentityKeychain(accessGroup: accessGroup), groupIdentifier: groupIdentifier, namespace: namespace)
     }
 
-    init(keychain: NKClientIdentityKeychain, groupIdentifier: String?, namespace: String = defaultNamespace, now: @escaping @Sendable () -> Date = { Date() }) {
+    convenience init(keychain: NKClientIdentityKeychain, groupIdentifier: String?, namespace: String = defaultNamespace, now: @escaping @Sendable () -> Date = { Date() }) {
+        self.init(keychain: keychain,
+                  defaults: groupIdentifier.flatMap { UserDefaults(suiteName: $0) } ?? .standard,
+                  changeNotificationName: namespace + ".changed." + (groupIdentifier ?? "default"),
+                  namespace: namespace,
+                  now: now)
+    }
+
+    /// - Parameter defaults: Where ``generation`` is kept; in memory when `nil`.
+    private init(keychain: NKClientIdentityKeychain, defaults: UserDefaults?, changeNotificationName: String, namespace: String, now: @escaping @Sendable () -> Date) {
         self.keychain = keychain
-        self.defaults = groupIdentifier.flatMap { UserDefaults(suiteName: $0) } ?? .standard
-        self.changeNotificationName = namespace + ".changed." + (groupIdentifier ?? "default")
+        self.defaults = defaults
+        self.changeNotificationName = changeNotificationName
         self.labelPrefix = namespace + ".identity."
         self.chainService = namespace + ".chain"
         self.bindingsService = namespace + ".bindings"
@@ -67,9 +77,19 @@ public final class NKClientIdentityStore: @unchecked Sendable {
     }
 
     #if DEBUG
-    /// A store whose identities and bindings live in memory, for tests of code that uses a store. Without a group, its generation is kept in a suite of its own.
+    /// A store whose identities and bindings live in memory, for tests of code that uses a store. Without a group, so does its generation.
     public static func inMemory(groupIdentifier: String? = nil) -> NKClientIdentityStore {
-        NKClientIdentityStore(keychain: NKInMemoryClientIdentityKeychain(), groupIdentifier: groupIdentifier ?? "\(defaultNamespace).inmemory.\(UUID().uuidString)", namespace: defaultNamespace + ".inmemory")
+        let namespace = defaultNamespace + ".inmemory"
+
+        guard let groupIdentifier else {
+            return NKClientIdentityStore(keychain: NKInMemoryClientIdentityKeychain(),
+                                         defaults: nil,
+                                         changeNotificationName: namespace + ".changed." + UUID().uuidString,
+                                         namespace: namespace,
+                                         now: { Date() })
+        }
+
+        return NKClientIdentityStore(keychain: NKInMemoryClientIdentityKeychain(), groupIdentifier: groupIdentifier, namespace: namespace)
     }
     #endif
 
@@ -79,11 +99,25 @@ public final class NKClientIdentityStore: @unchecked Sendable {
     /// Changes whenever identities or bindings change, in any process of the app group.
     ///
     public var generation: Int {
-        defaults.integer(forKey: generationKey)
+        if let defaults {
+            return defaults.integer(forKey: generationKey)
+        }
+
+        lock.lock()
+        defer { lock.unlock() }
+
+        return inMemoryGeneration
     }
 
     private func didChange() {
-        defaults.set(generation &+ 1, forKey: generationKey)
+        if let defaults {
+            defaults.set(generation &+ 1, forKey: generationKey)
+        } else {
+            lock.lock()
+            inMemoryGeneration &+= 1
+            lock.unlock()
+        }
+
         CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), CFNotificationName(changeNotificationName as CFString), nil, nil, true)
     }
 
