@@ -49,6 +49,7 @@ public final class NKClientIdentityStore: @unchecked Sendable {
     ///   - accessGroup: The keychain access group the app shares with its extensions. When `nil`, the first group of the entitlements.
     ///   - groupIdentifier: The app group in which ``generation`` is shared with the extensions.
     ///   - namespace: Prefixes the store's keychain items and generation, so tests can use a store that never touches the app's own.
+    ///     It must not start with another store's namespace followed by `.identity.`, or that store's ``removeAll()`` and cleanup delete its identities.
     ///
     public convenience init(accessGroup: String?, groupIdentifier: String? = nil, namespace: String = "com.nextcloud.mtls") {
         self.init(keychain: NKSystemClientIdentityKeychain(accessGroup: accessGroup), groupIdentifier: groupIdentifier, namespace: namespace)
@@ -66,9 +67,9 @@ public final class NKClientIdentityStore: @unchecked Sendable {
     }
 
     #if DEBUG
-    /// A store whose identities and bindings live in memory, for tests of code that uses a store.
+    /// A store whose identities and bindings live in memory, for tests of code that uses a store. Without a group, its generation is kept in a suite of its own.
     public static func inMemory(groupIdentifier: String? = nil) -> NKClientIdentityStore {
-        NKClientIdentityStore(keychain: NKInMemoryClientIdentityKeychain(), groupIdentifier: groupIdentifier, namespace: defaultNamespace + ".inmemory")
+        NKClientIdentityStore(keychain: NKInMemoryClientIdentityKeychain(), groupIdentifier: groupIdentifier ?? "\(defaultNamespace).inmemory.\(UUID().uuidString)", namespace: defaultNamespace + ".inmemory")
     }
     #endif
 

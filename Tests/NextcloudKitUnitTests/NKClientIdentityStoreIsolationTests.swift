@@ -27,6 +27,19 @@ struct NKClientIdentityStoreIsolationTests {
         #expect(store.identity(forAccount: "a") == nil)
     }
 
+    @Test func inMemoryStoresKeepTheirGenerationOutOfStandardDefaults() throws {
+        let key = "com.nextcloud.mtls.inmemory.generation"
+        let standardGeneration = UserDefaults.standard.integer(forKey: key)
+        let first = NKClientIdentityStore.inMemory()
+        let second = NKClientIdentityStore.inMemory()
+
+        try first.importPKCS12(ClientCertificateFixtures.intermediate, password: ClientCertificateFixtures.password)
+
+        #expect(first.generation == 1)
+        #expect(second.generation == 0)
+        #expect(UserDefaults.standard.integer(forKey: key) == standardGeneration)
+    }
+
     @Test func namespacesKeepStoresInOneKeychainApart() throws {
         let keychain = NKInMemoryClientIdentityKeychain()
         let group = "test.\(UUID().uuidString)"
