@@ -48,7 +48,12 @@ public struct ClientCertificateImportView: View {
             Form {
                 if let reason {
                     Section {
-                        Label(reason, systemImage: "lock.shield")
+                        Label {
+                            Text(reason)
+                        } icon: {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .foregroundStyle(.orange)
+                        }
                     }
                 }
 
