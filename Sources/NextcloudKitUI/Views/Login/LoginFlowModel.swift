@@ -104,8 +104,6 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
     /// The host a certificate was just imported for; another certificate error there ends the login instead of asking again.
     private var hostRetriedWithImport: URL?
 
-    /// What follows once the login page in the app has closed.
-
     /// State toggle for presenting the QR code scanner, which stays open while a scanned code logs in.
     var isPresentingCodeScanner = false
 
@@ -265,23 +263,14 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
 
         // Safari's user agent, since identity providers may refuse web views.
         return WebLoginModel(url: url, callbackScheme: configuration.loginURLScheme, userAgent: nil, sendsAPIHeader: false) { challenge in
-            Self.answer(challenge, store: store, serverTrustEvaluator: serverTrustEvaluator)
+            guard let store else { return (.performDefaultHandling, nil) }
+
+            let answer = store.answer(challenge, account: nil, serverTrustEvaluator: serverTrustEvaluator)
+
+            return (answer.disposition, answer.credential)
         } onCallback: { [weak self] callbackURL in
             self?.loginWebPageDidReachCallback(callbackURL)
         }
-    }
-
-    ///
-    /// Answers a challenge of the login page: client certificates by their host, untrusted server certificates by the host app.
-    ///
-    nonisolated static func answer(_ challenge: URLAuthenticationChallenge,
-                                   store: NKClientIdentityStore?,
-                                   serverTrustEvaluator: (@Sendable (SecTrust, String) -> Bool)?) -> (URLSession.AuthChallengeDisposition, URLCredential?) {
-        guard let store else { return (.performDefaultHandling, nil) }
-
-        let answer = store.answer(challenge, account: nil, serverTrustEvaluator: serverTrustEvaluator)
-
-        return (answer.disposition, answer.credential)
     }
 
     private func loginWebPageDidReachCallback(_ callbackURL: URL) {

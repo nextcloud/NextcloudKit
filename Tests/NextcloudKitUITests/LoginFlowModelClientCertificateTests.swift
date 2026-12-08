@@ -334,19 +334,18 @@ struct LoginFlowModelClientCertificateTests {
 
         try store.setLoginAttempt(identity.fingerprint, hosts: [#require(URL(string: "https://cloud.example.com"))])
 
-        let login = LoginFlowModel.answer(clientCertificateChallenge(host: "cloud.example.com"), store: store, serverTrustEvaluator: nil)
-        let other = LoginFlowModel.answer(clientCertificateChallenge(host: "other.example.com"), store: store, serverTrustEvaluator: nil)
+        let login = store.answer(clientCertificateChallenge(host: "cloud.example.com"), account: nil)
+        let other = store.answer(clientCertificateChallenge(host: "other.example.com"), account: nil)
 
-        #expect(login.0 == .useCredential)
-        #expect(login.1?.identity != nil)
-        #expect(other.0 == .performDefaultHandling)
-        #expect(other.1 == nil)
+        #expect(login.disposition == .useCredential)
+        #expect(login.credential?.identity != nil)
+        #expect(other.disposition == .performDefaultHandling)
+        #expect(other.credential == nil)
     }
 
-    @Test func loginPageChallengesWithoutStoreUseDefaultHandling() {
+    @Test func loginPageChallengesWithoutLoginAttemptUseDefaultHandling() {
         let challenge = clientCertificateChallenge(host: "cloud.example.com")
 
-        #expect(LoginFlowModel.answer(challenge, store: nil, serverTrustEvaluator: nil).0 == .performDefaultHandling)
-        #expect(LoginFlowModel.answer(challenge, store: makeStore(), serverTrustEvaluator: nil).0 == .performDefaultHandling)
+        #expect(makeStore().answer(challenge, account: nil).disposition == .performDefaultHandling)
     }
 }
