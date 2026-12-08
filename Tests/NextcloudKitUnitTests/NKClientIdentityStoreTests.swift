@@ -133,6 +133,29 @@ struct NKClientIdentityStoreTests {
         #expect(presented(store, host: "office.example.com") == nil)
     }
 
+    @Test func editorHostsIncludeTheDocumentServers() throws {
+        let (store, _) = ClientCertificateFixtures.makeStore()
+        let jane = try importJane(into: store)
+        let capabilities = NKCapabilities.Capabilities()
+
+        capabilities.richDocumentsServers = [try #require(URL(string: "https://collabora.example.com:9980")), try #require(URL(string: "wss://[2001:db8::1]"))]
+
+        try store.bind(jane.fingerprint, account: "a", serverURL: cloud)
+        store.allowEditorHosts(of: try #require(URL(string: "https://office.example.com/edit")), capabilities: capabilities, forAccount: "a")
+
+        let answer = store.resolve(TestAuthenticationChallengeSender.challenge(host: "collabora.example.com", port: 9980), account: "a")
+
+        #expect(answer.disposition == .useCredential)
+        #expect(presented(store, host: "office.example.com", account: "a") == jane.fingerprint)
+        #expect(presented(store, host: "[2001:db8::1]", account: "a") == jane.fingerprint)
+        #expect(presented(store, host: "collabora.example.com", account: "a") == nil)
+        #expect(presented(store, host: "collabora.example.com", port: 9980, account: "b") == nil)
+
+        store.allowEditorHosts(of: cloud, capabilities: nil, forAccount: "a")
+
+        #expect(presented(store, host: "office.example.com", account: "a") == nil)
+    }
+
     @Test func loginAttemptCoversItsHostsUntilItExpires() throws {
         let clock = TestClock()
         let (store, keychain) = ClientCertificateFixtures.makeStore { clock.now() }

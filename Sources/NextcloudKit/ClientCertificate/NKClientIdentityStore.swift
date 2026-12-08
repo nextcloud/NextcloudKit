@@ -284,6 +284,13 @@ public final class NKClientIdentityStore: @unchecked Sendable {
         allowedHosts[account] = Set(urls.compactMap { NKClientCertificateHost(url: $0) })
     }
 
+    ///
+    /// Also presents the account's identity to the editor at `link` and to the account's Collabora Online servers, which may be hosted elsewhere.
+    ///
+    public func allowEditorHosts(of link: URL, capabilities: NKCapabilities.Capabilities?, forAccount account: String) {
+        setAllowedHosts([link] + (capabilities?.richDocumentsServers ?? []), forAccount: account)
+    }
+
     // MARK: - Removal
 
     ///
