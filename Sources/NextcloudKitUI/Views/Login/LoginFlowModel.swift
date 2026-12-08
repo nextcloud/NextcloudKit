@@ -101,6 +101,9 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
     /// The hosts this login went through: the entered address, the login page, the poll endpoint and the account's server.
     private var loginHosts: [URL] = []
 
+    /// The host a certificate was just imported for; another certificate error there ends the login instead of asking again.
+    private var hostRetriedWithImport: URL?
+
     /// What follows once the login page in the app has closed.
 
     /// State toggle for presenting the QR code scanner, which stays open while a scanned code logs in.
@@ -429,7 +432,7 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
     private func clientCertificateOffer(for error: NKError, host: URL?, retry: LoginStep?) -> ClientCertificateImportRequest? {
         guard canImportClientCertificate, error.kind == .forbidden, let host, let retry else { return nil }
 
-        return ClientCertificateImportRequest(host: host, error: error, retry: retry)
+        return ClientCertificateImportRequest(host: Self.refusingHost(of: error, requestedFor: host), error: error, retry: retry)
     }
 
     ///
@@ -581,10 +584,59 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
     private func requestClientCertificate(for error: NKError, host: URL, retry: LoginStep) -> Bool {
         guard canImportClientCertificate, error.isClientCertificateError else { return false }
 
+        let refusingHost = Self.refusingHost(of: error, requestedFor: host)
+
+        if let hostRetriedWithImport, Self.isSameHost(hostRetriedWithImport, refusingHost) {
+            nkLog(error: "The server still asks for a client certificate after the import: \(error.logDescription)")
+            self.hostRetriedWithImport = nil
+
+            return false
+        }
+
         nkLog(info: "The server asks for a client certificate: \(error.logDescription)")
-        requestClientCertificate(ClientCertificateImportRequest(host: host, error: error, retry: retry))
+        requestClientCertificate(ClientCertificateImportRequest(host: refusingHost, error: error, retry: retry))
 
         return true
+    }
+
+    ///
+    /// The server that refused the request, which is another host or port than `url` when the request was redirected.
+    ///
+    nonisolated static func refusingHost(of error: NKError, requestedFor url: URL) -> URL {
+        guard let failingURL = error.failingURL, failingURL.host != nil, isSameHost(failingURL, url) == false,
+              var components = URLComponents(url: failingURL, resolvingAgainstBaseURL: false) else {
+            return url
+        }
+
+        components.user = nil
+        components.password = nil
+        components.path = ""
+        components.query = nil
+        components.fragment = nil
+
+        return components.url ?? url
+    }
+
+    ///
+    /// Whether both URLs reach the same host and port, which the store presents a certificate to.
+    ///
+    nonisolated static func isSameHost(_ lhs: URL, _ rhs: URL) -> Bool {
+        lhs.host?.lowercased() == rhs.host?.lowercased() && effectivePort(of: lhs) == effectivePort(of: rhs)
+    }
+
+    private nonisolated static func effectivePort(of url: URL) -> Int? {
+        if let port = url.port {
+            return port
+        }
+
+        switch url.scheme?.lowercased() {
+        case "http", "ws":
+            return 80
+        case "https", "wss":
+            return 443
+        default:
+            return nil
+        }
     }
 
     ///
@@ -645,6 +697,7 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
 
         importedClientIdentity = nil
         importedClientIdentityFingerprint = identity.fingerprint
+        hostRetriedWithImport = request.host
 
         if loginHosts.contains(request.host) == false {
             loginHosts.append(request.host)
@@ -677,6 +730,7 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
     private func startNewLoginAttempt() {
         loginHosts = []
         importedClientIdentityFingerprint = nil
+        hostRetriedWithImport = nil
     }
 
     ///

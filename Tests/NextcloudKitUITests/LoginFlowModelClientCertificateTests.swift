@@ -93,6 +93,59 @@ struct LoginFlowModelClientCertificateTests {
         #expect(try store.loadBindings().loginAttempts.map(\.hosts) == [["cloud.example.com:443"]])
     }
 
+    @Test func redirectedRequestImportsForTheHostThatAsked() async throws {
+        let recorder = Recorder()
+        let redirectHost = "\(UUID().uuidString.lowercased()).example.com"
+        let failingURL = try #require(URL(string: "https://\(redirectHost):8443/ocs/v2.php/cloud/user"))
+        recorder.errors = [NKError(nsError: NSError(domain: NSURLErrorDomain, code: NSURLErrorClientCertificateRequired, userInfo: [NSURLErrorFailingURLErrorKey: failingURL]))]
+        let store = makeStore()
+        let model = makeModel(store: store, recorder: recorder)
+
+        model.handleLoginCode(loginCode)
+
+        try await waitUntil { model.clientCertificateImport != nil }
+
+        #expect(model.clientCertificateImport?.host.absoluteString == "https://\(redirectHost):8443")
+
+        model.clientCertificateImported(identity("abc"))
+        model.clientCertificateImportDidClose()
+
+        try await waitUntil { recorder.contexts.count == 2 && model.isActive == false }
+
+        #expect(model.isPresentingAlert == false)
+        #expect(try store.loadBindings().loginAttempts.map(\.hosts) == [["cloud.example.com:443", "\(redirectHost):8443"]])
+    }
+
+    @Test func certificateErrorRightAfterImportShowsTheError() async throws {
+        let recorder = Recorder()
+        recorder.errors = [certificateRequired, certificateRequired]
+        let model = makeModel(store: makeStore(), recorder: recorder)
+
+        model.handleLoginCode(loginCode)
+
+        try await waitUntil { model.clientCertificateImport != nil }
+
+        model.clientCertificateImported(identity("abc"))
+        model.clientCertificateImportDidClose()
+
+        try await waitUntil { model.isPresentingAlert }
+
+        #expect(recorder.contexts.count == 2)
+        #expect(model.clientCertificateImport == nil)
+        #expect(model.errorMessage == certificateRequired.localizedGenericMessage)
+        #expect(model.isActive == false)
+    }
+
+    @Test func refusingHostIgnoresThePathAndDefaultPorts() throws {
+        let entered = try #require(URL(string: "https://cloud.example.com/nextcloud"))
+        let samePort = NKError(nsError: NSError(domain: NSURLErrorDomain, code: NSURLErrorClientCertificateRequired, userInfo: [NSURLErrorFailingURLErrorKey: try #require(URL(string: "https://CLOUD.example.com:443/status.php"))]))
+        let otherScheme = NKError(nsError: NSError(domain: NSURLErrorDomain, code: NSURLErrorClientCertificateRequired, userInfo: [NSURLErrorFailingURLErrorKey: try #require(URL(string: "http://cloud.example.com/status.php"))]))
+
+        #expect(LoginFlowModel.refusingHost(of: samePort, requestedFor: entered) == entered)
+        #expect(LoginFlowModel.refusingHost(of: certificateRequired, requestedFor: entered) == entered)
+        #expect(LoginFlowModel.refusingHost(of: otherScheme, requestedFor: entered).absoluteString == "http://cloud.example.com")
+    }
+
     @Test func scannerClosesBeforeTheImportShows() async throws {
         let recorder = Recorder()
         recorder.errors = [certificateRequired]
