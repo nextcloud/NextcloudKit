@@ -275,15 +275,6 @@ struct NKClientIdentityStoreTests {
         #expect(presented(store, host: "cloud.example.com", account: "a") == nil)
     }
 
-    @Test func migrationBindsTheAccount() throws {
-        let (store, _) = ClientCertificateFixtures.makeStore()
-
-        let identity = try store.migrateLegacyPKCS12(data: ClientCertificateFixtures.intermediate, password: ClientCertificateFixtures.password, account: "a", serverURL: cloud)
-
-        #expect(identity.fingerprint == Self.janeFingerprint)
-        #expect(store.identity(forAccount: "a")?.isMissing == false)
-    }
-
     @Test func removeAllClearsTheStore() throws {
         let (store, keychain) = ClientCertificateFixtures.makeStore()
         let jane = try importJane(into: store)

@@ -156,22 +156,6 @@ public final class NKClientIdentityStore: @unchecked Sendable {
         return NKClientIdentity(certificate: imported.certificate, hasIntermediates: imported.intermediates.isEmpty == false)
     }
 
-    ///
-    /// Moves a client certificate the app stored itself, such as a PKCS #12 file and its password, into the store and binds it to the account.
-    ///
-    /// Returns once the identity has been written and read back, so the caller can delete its own copy afterwards. A `nil` password is tried as empty.
-    ///
-    @discardableResult
-    public func migrateLegacyPKCS12(data: Data, password: String?, account: String, serverURL: URL) throws(NKClientIdentityError) -> NKClientIdentity {
-        let identity = try importPKCS12(data, password: password ?? "")
-
-        try bind(identity.fingerprint, account: account, serverURL: serverURL)
-
-        guard let stored = try loadIdentity(fingerprint: identity.fingerprint) else { throw .noIdentity }
-
-        return stored
-    }
-
     static func parsePKCS12(_ data: Data, password: String) throws(NKClientIdentityError) -> ImportedIdentity {
         var items: CFArray?
         let status = SecPKCS12Import(data as CFData, [kSecImportExportPassphrase as String: password] as CFDictionary, &items)
