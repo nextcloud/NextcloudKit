@@ -284,6 +284,12 @@
             "value" : "Esiste già un file o una cartella con lo stesso nome."
           }
         },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Er bestaat al een bestand of map met deze naam."
+          }
+        },
         "pt_BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -395,6 +401,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Non è stato possibile stabilire una connessione sicura al server."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Er kon geen beveiligde verbinding met de server worden gemaakt."
           }
         },
         "pt_BR" : {
@@ -514,6 +526,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossibile raggiungere il server. Controlla l'indirizzo o riprova più tardi."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kan de server niet bereiken. Controleer het adres of probeer het later opnieuw."
           }
         },
         "pt_BR" : {
@@ -2000,6 +2018,12 @@
             "value" : "Accesso non riuscito. Riprova."
           }
         },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inloggen is mislukt. Probeer het opnieuw."
+          }
+        },
         "pt_BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2107,6 +2131,12 @@
             "value" : "Il nome contiene un carattere non valido: \"%@\"."
           }
         },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Naam bevat een ongeldig teken: \"%@\"."
+          }
+        },
         "pt_BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2212,6 +2242,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Il nome non deve contenere spazi all'inizio o alla fine."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Naam mag niet beginnen of eindigen met een spatie."
           }
         },
         "pt_BR" : {
@@ -3063,6 +3099,12 @@
             "value" : "Il file è bloccato. Riprova più tardi."
           }
         },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het bestand is vergrendeld. Probeer het later opnieuw."
+          }
+        },
         "pt_BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3182,6 +3224,12 @@
             "value" : "Il file è troppo grande per il server."
           }
         },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het bestand is te groot voor de server."
+          }
+        },
         "pt_BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3295,6 +3343,12 @@
             "value" : "Il file o la cartella non è stato trovato sul server."
           }
         },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het bestand of de map is niet gevonden op de server."
+          }
+        },
         "pt_BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3400,6 +3454,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "L'operazione non ha potuto essere completata a causa di un conflitto sul server. Si prega di aggiornare e riprovare."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De bewerking kon niet worden voltooid door een conflict op de server. Vernieuw en probeer het opnieuw."
           }
         },
         "pt_BR" : {
@@ -3513,6 +3573,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La richiesta è stata annullata."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het verzoek is geannuleerd."
           }
         },
         "pt_BR" : {
@@ -3634,6 +3700,12 @@
             "value" : "Il server è temporaneamente non disponibile. Riprova più tardi."
           }
         },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De server is tijdelijk niet beschikbaar. Probeer het later opnieuw."
+          }
+        },
         "pt_BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3751,6 +3823,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Il server ha riscontrato un problema. Riprova più tardi."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Er is een probleem op de server opgetreden. Probeer het later opnieuw."
           }
         },
         "pt_BR" : {
@@ -3872,6 +3950,12 @@
             "value" : "Il server ha inviato una risposta imprevista. Riprova più tardi."
           }
         },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De server gaf een onverwacht antwoord. Probeer het later opnieuw."
+          }
+        },
         "pt_BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3991,6 +4075,12 @@
             "value" : "Il server ha impiegato troppo tempo per rispondere. Riprova più tardi."
           }
         },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De server reageerde niet op tijd. Probeer het later opnieuw."
+          }
+        },
         "pt_BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4104,6 +4194,12 @@
             "value" : "La scansione antivirus del server ha bloccato questo file."
           }
         },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De virusscan van de server heeft dit bestand geblokkeerd."
+          }
+        },
         "pt_BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4215,6 +4311,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sul server non è rimasto abbastanza spazio di archiviazione."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Er is niet genoeg opslagruimte meer op de server."
           }
         },
         "pt_BR" : {
@@ -4336,6 +4438,12 @@
             "value" : "Su questo dispositivo non è rimasto abbastanza spazio di archiviazione."
           }
         },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Er is niet genoeg opslagruimte meer op dit apparaat."
+          }
+        },
         "pt_BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4447,6 +4555,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Questo nome non è valido."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze naam is niet toegestaan."
           }
         },
         "pt_BR" : {
@@ -4562,6 +4676,12 @@
             "value" : "Troppe richieste. Attendi un momento e riprova."
           }
         },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Te veel verzoeken. Wacht even en probeer het opnieuw."
+          }
+        },
         "pt_BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4673,6 +4793,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dettagliato"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uitgebreid"
           }
         },
         "pt_BR" : {

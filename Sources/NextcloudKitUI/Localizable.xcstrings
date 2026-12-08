@@ -1679,6 +1679,12 @@
             "value" : "Примени за сите примачи?"
           }
         },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rechten toepassen op alle ontvangers?"
+          }
+        },
         "pt_BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1885,6 +1891,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tá rochtain ar an gceamara ag teastáil chun cóid QR a scanadh. Ceadaigh é sna Socruithe."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voor het scannen van QR-codes is toegang tot de camera nodig. Sta dit toe in Instellingen."
           }
         },
         "pt_BR" : {
@@ -4215,6 +4227,12 @@
             "value" : "Не можеше да се креира споделување, обидете се повторно подоцна"
           }
         },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kan deling niet maken, probeer het later opnieuw"
+          }
+        },
         "pt_BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4326,6 +4344,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Не можеа да се вчитаат споделувањата"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kan delingen niet laden"
           }
         },
         "pt_BR" : {
@@ -5643,6 +5667,12 @@
             "value" : "Острани примач?"
           }
         },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ontvanger verwijderen?"
+          }
+        },
         "pt_BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6067,6 +6097,12 @@
             "value" : "Избриши споделување?"
           }
         },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deling verwijderen?"
+          }
+        },
         "pt_BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6178,6 +6214,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Неуспешно ажурирање на споделувањето."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bijwerken van deling mislukt."
           }
         },
         "pt_BR" : {
@@ -6631,6 +6673,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сокриј примачи"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ontvangers verbergen"
           }
         },
         "pt_BR" : {
@@ -8073,6 +8121,12 @@
             "value" : "Ní cheadaítear logáil isteach ar an bhfreastalaí seo."
           }
         },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inloggen op deze server is niet toegestaan."
+          }
+        },
         "pt_BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8404,6 +8458,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Не е пронајден сервер на оваа адреса."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Op dit adres is geen server gevonden."
           }
         },
         "pt_BR" : {
@@ -13403,6 +13463,12 @@
             "value" : "Адресата на вашиот веб-интерфејс за Nextcloud кога ќе го отворите во вашиот прелистувач."
           }
         },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het adres van je Nextcloud-webinterface wanneer je die in je browser opent."
+          }
+        },
         "pt_BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13496,6 +13562,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Камерата е недостапна"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De camera is niet beschikbaar."
           }
         },
         "pt_BR" : {
@@ -13605,6 +13677,12 @@
             "value" : "Внесената адреса на серверот е неважечка."
           }
         },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het ingevoerde serveradres is ongeldig."
+          }
+        },
         "pt_BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13712,6 +13790,12 @@
             "value" : "Il link può essere modificato per renderlo facile da ricordare, ma non impostarlo su qualcosa di facile da indovinare."
           }
         },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De link kan worden gewijzigd zodat hij makkelijk te onthouden is, maar kies niets wat makkelijk te raden is."
+          }
+        },
         "pt_BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13801,6 +13885,12 @@
             "value" : "Tá an focal faire in easnamh ón gcód logála isteach."
           }
         },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De inlogcode bevat geen wachtwoord."
+          }
+        },
         "pt_BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13882,6 +13972,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tá seoladh an fhreastalaí in easnamh ar an gcód logála isteach."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De inlogcode bevat geen serveradres."
           }
         },
         "pt_BR" : {
@@ -13967,6 +14063,12 @@
             "value" : "Tá ainm an úsáideora ar iarraidh ón gcód logála isteach."
           }
         },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De inlogcode bevat geen gebruikersnaam."
+          }
+        },
         "pt_BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14048,6 +14150,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tá an t-am istigh don logáil isteach. Bain triail as arís, le do thoil."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het inloggen duurde te lang. Probeer het opnieuw."
           }
         },
         "pt_BR" : {
@@ -14151,6 +14259,12 @@
             "value" : "Questa modifica sostituirà le impostazioni di autorizzazione individuali di tutti i destinatari di questa condivisione."
           }
         },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze wijziging vervangt de afzonderlijke rechten van alle ontvangers van deze deling."
+          }
+        },
         "pt_BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14238,6 +14352,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ní cód logála isteach bailí é seo."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit is geen geldige inlogcode."
           }
         },
         "pt_BR" : {
@@ -14347,6 +14467,12 @@
             "value" : "Примачот ќе се острани од споделувањето."
           }
         },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze ontvanger wordt uit de deling verwijderd."
+          }
+        },
         "pt_BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14452,6 +14578,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Questa quota è limitata a \"%1$@\". È possibile concedere solo gli stessi permessi o un numero inferiore di permessi."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze deling is beperkt tot \"%1$@\". Je kunt alleen dezelfde of minder rechten verlenen."
           }
         },
         "pt_BR" : {
@@ -14565,6 +14697,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ова споделување ќе биде трајно избришано."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze deling wordt definitief verwijderd."
           }
         },
         "pt_BR" : {
