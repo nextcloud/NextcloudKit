@@ -195,10 +195,11 @@ final class WebLoginModel: NSObject, Identifiable, WKNavigationDelegate {
     ///
     /// Error pages and empty responses would otherwise load as if nothing went wrong.
     ///
+    /// - Parameter showsErrorPages: Whether pages with an error status are shown like in a browser, e.g. a login form sent with 401.
     /// - Returns: Why the page must not be shown, or `nil` to show it.
     ///
-    static func error(for response: URLResponse, canShowMIMEType: Bool) -> NKError? {
-        if let response = response as? HTTPURLResponse, response.statusCode >= 400 {
+    static func error(for response: URLResponse, canShowMIMEType: Bool, showsErrorPages: Bool = false) -> NKError? {
+        if showsErrorPages == false, let response = response as? HTTPURLResponse, response.statusCode >= 400 {
             return error(forStatusCode: response.statusCode)
         }
 
@@ -271,7 +272,7 @@ final class WebLoginModel: NSObject, Identifiable, WKNavigationDelegate {
 
     func webView(_ webView: WKWebView, decidePolicyFor navigationResponse: WKNavigationResponse, decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void) {
         guard navigationResponse.isForMainFrame,
-              let error = Self.error(for: navigationResponse.response, canShowMIMEType: navigationResponse.canShowMIMEType) else {
+              let error = Self.error(for: navigationResponse.response, canShowMIMEType: navigationResponse.canShowMIMEType, showsErrorPages: sendsAPIHeader == false) else {
             decisionHandler(.allow)
             return
         }

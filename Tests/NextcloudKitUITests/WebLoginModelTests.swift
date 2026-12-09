@@ -98,6 +98,14 @@ struct WebLoginModelTests {
         #expect(error.kind == kind)
     }
 
+    @Test func loginPagesShowErrorPages() throws {
+        let form = try #require(HTTPURLResponse(url: pageURL, statusCode: 401, httpVersion: nil, headerFields: ["Content-Length": "120"]))
+        let empty = try #require(HTTPURLResponse(url: pageURL, statusCode: 401, httpVersion: nil, headerFields: ["Content-Length": "0"]))
+
+        #expect(WebLoginModel.error(for: form, canShowMIMEType: true, showsErrorPages: true) == nil)
+        #expect(WebLoginModel.error(for: empty, canShowMIMEType: true, showsErrorPages: true)?.kind == .invalidResponse)
+    }
+
     @Test func emptyAndUnshowableResponsesFail() throws {
         let page = try #require(HTTPURLResponse(url: pageURL, statusCode: 200, httpVersion: nil, headerFields: ["Content-Length": "120"]))
         let empty = try #require(HTTPURLResponse(url: pageURL, statusCode: 200, httpVersion: nil, headerFields: ["Content-Length": "0"]))
