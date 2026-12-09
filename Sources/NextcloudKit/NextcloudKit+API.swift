@@ -1058,9 +1058,8 @@ public extension NextcloudKit {
         guard let url = nkCommonInstance.createStandardUrl(serverUrl: serverUrl, endpoint: endpoint) else {
             return options.queue.async { completion(account, false, nil, .urlError) }
         }
-        var headers: HTTPHeaders = [
-            "Content-Type": "application/json",
-        ]
+        // The token is sent form-encoded, so no JSON Content-Type: the server would read an empty body.
+        var headers = HTTPHeaders()
         if let userAgent = options.customUserAgent {
             headers.add(.userAgent(userAgent))
         }
@@ -1136,9 +1135,8 @@ public extension NextcloudKit {
         guard let url = nkCommonInstance.createStandardUrl(serverUrl: serverUrl, endpoint: endpoint) else {
             return options.queue.async { completion(account, nil, .urlError) }
         }
-        var headers: HTTPHeaders = [
-            "Content-Type": "application/json",
-        ]
+        // The token is sent form-encoded, so no JSON Content-Type: the server would read an empty body.
+        var headers = HTTPHeaders()
         if let userAgent = options.customUserAgent {
             headers.add(.userAgent(userAgent))
         }
