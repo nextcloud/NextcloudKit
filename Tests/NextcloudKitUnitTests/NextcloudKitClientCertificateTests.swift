@@ -41,6 +41,18 @@ struct NextcloudKitClientCertificateTests {
         #expect(after.sharedCookieStorage == before.sharedCookieStorage)
     }
 
+    @Test func replacedDataSessionsStayListedForTheirAccount() throws {
+        let nextcloudKit = makeNextcloudKit()
+        let before = try #require(nextcloudKit.nkCommonInstance.nksessions.session(forAccount: account))
+
+        nextcloudKit.resetSessions(account: account)
+
+        let retired = NKRetiringSessions.shared.sessions(account: account)
+
+        #expect(retired.contains { $0 === before.sessionData })
+        #expect(retired.contains { $0 === before.sessionDataNoCache } == false)
+    }
+
     @Test func unauthorizedSessionStartsOverAfterReset() {
         let nextcloudKit = makeNextcloudKit()
         let before = nextcloudKit.unauthorizedSession

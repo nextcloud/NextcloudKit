@@ -17,7 +17,7 @@ final class NKRetiringSessions: @unchecked Sendable {
     private let queue = DispatchQueue(label: "com.nextcloud.nextcloudkit.retiringsessions", qos: .utility)
     private let checkInterval: TimeInterval
     private let timeout: TimeInterval
-    private var sessions: [(session: Alamofire.Session, date: Date)] = []
+    private var sessions: [(session: Alamofire.Session, account: String?, date: Date)] = []
     private var isCheckScheduled = false
 
     init(checkInterval: TimeInterval = 30, timeout: TimeInterval = 30 * 60) {
@@ -29,9 +29,12 @@ final class NKRetiringSessions: @unchecked Sendable {
         lock.perform { sessions.count }
     }
 
-    func retire(_ session: Alamofire.Session) {
+    ///
+    /// - Parameter account: The account whose data session this was, so its tasks can still be listed.
+    ///
+    func retire(_ session: Alamofire.Session, account: String? = nil) {
         let shouldSchedule = lock.perform {
-            sessions.append((session, Date()))
+            sessions.append((session, account, Date()))
 
             defer { isCheckScheduled = true }
 
@@ -41,6 +44,10 @@ final class NKRetiringSessions: @unchecked Sendable {
         if shouldSchedule {
             scheduleCheck()
         }
+    }
+
+    func sessions(account: String) -> [Alamofire.Session] {
+        lock.perform { sessions.filter { $0.account == account }.map(\.session) }
     }
 
     private func scheduleCheck() {
