@@ -4039,7 +4039,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kopieer openbare link"
+            "value" : "Openbare link kopiëren"
           }
         },
         "oc" : {
@@ -4731,7 +4731,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aangepaste machtigingen"
+            "value" : "Aangepaste rechten"
           }
         },
         "pl" : {
@@ -5921,7 +5921,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verwijder share"
+            "value" : "Deling verwijderen"
           }
         },
         "pl" : {
@@ -7341,7 +7341,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Link token"
+            "value" : "Linktoken"
           }
         },
         "pl" : {
@@ -7820,7 +7820,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aanmelden"
+            "value" : "Inloggen"
           }
         },
         "nn_NO" : {
@@ -8880,7 +8880,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open Instellingen"
+            "value" : "Instellingen openen"
           }
         },
         "pl" : {
@@ -10477,7 +10477,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Opnieuw"
+            "value" : "Opnieuw proberen"
           }
         },
         "nn_NO" : {
