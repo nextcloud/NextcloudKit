@@ -221,7 +221,7 @@ public final class NKClientIdentityStore: @unchecked Sendable {
     /// Presents the identity to the server's host and port for the account's requests.
     ///
     /// The account's previous identity is removed unless something else is still bound to it.
-    /// So are the other login attempts on the host, such as certificates the server rejected during the login.
+    /// So are the identity kept for the host and the other login attempts on it, such as certificates the server rejected during the login.
     ///
     public func bind(_ fingerprint: String, account: String, serverURL: URL) throws(NKClientIdentityError) {
         guard let host = NKClientCertificateHost(url: serverURL) else { throw .keychain(errSecParam) }
@@ -233,9 +233,8 @@ public final class NKClientIdentityStore: @unchecked Sendable {
         bindings.accounts[account] = .init(fingerprint: fingerprint, host: host.description)
         bindings.loginAttempts.removeAll { $0.fingerprint == fingerprint || $0.hosts.contains(host.description) }
 
-        if bindings.hosts[host.description] == fingerprint {
-            bindings.hosts[host.description] = nil
-        }
+        // shortcut: also drops a certificate kept for another account on this host, which then imports it again; keep the account with host bindings if that hurts.
+        bindings.hosts[host.description] = nil
 
         try collectGarbage(&bindings)
         didChange()

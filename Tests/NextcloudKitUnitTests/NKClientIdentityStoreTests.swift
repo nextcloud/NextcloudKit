@@ -240,6 +240,21 @@ struct NKClientIdentityStoreTests {
         #expect(keychain.identityCount == 0)
     }
 
+    @Test func bindingReplacesTheIdentityKeptForTheHost() throws {
+        let (store, keychain) = ClientCertificateFixtures.makeStore()
+        let jane = try importJane(into: store)
+
+        try store.bind(jane.fingerprint, account: "a", serverURL: cloud)
+        try store.unbind(account: "a", deleteIdentity: false)
+
+        let john = try importJohn(into: store)
+
+        try store.bind(john.fingerprint, account: "a", serverURL: cloud)
+
+        #expect(presented(store, host: "cloud.example.com") == john.fingerprint)
+        #expect(keychain.identityCount == 1)
+    }
+
     @Test func sharedIdentitySurvivesRemovingOneAccount() throws {
         let (store, keychain) = ClientCertificateFixtures.makeStore()
         let jane = try importJane(into: store)
