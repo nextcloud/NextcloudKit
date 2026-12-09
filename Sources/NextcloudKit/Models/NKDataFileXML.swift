@@ -10,6 +10,19 @@ private func decodedDAVPathComponentMatches(_ escaped: String, _ decoded: String
     escaped.removingPercentEncoding?.utf8.elementsEqual(decoded.utf8) == true
 }
 
+/// Decodes the last component of a DAV href into a file name.
+/// A file name is a single path component: when the decoded value is not one (it contains a slash,
+/// or is "." or ".."), the escaped component is returned instead.
+func davFileName(fromComponent component: String) -> String {
+    let decoded = component.removingPercentEncoding ?? ""
+    let isSinglePathComponent = !decoded.contains("/") && decoded != "." && decoded != ".."
+    if isSinglePathComponent {
+        return decoded
+    }
+    // The escaped component has no slash; a literal "." or ".." is escaped as well.
+    return component == "." || component == ".." ? component.replacingOccurrences(of: ".", with: "%2E") : component
+}
+
 public class NKDataFileXML: NSObject {
     var nkCommonInstance: NKCommon
     let requestBodyComments =
@@ -307,7 +320,7 @@ public class NKDataFileXML: NSObject {
         } else {
             path = parentPath.removingPercentEncoding ?? ""
         }
-        let fileName = (fileNamePath as NSString).lastPathComponent.removingPercentEncoding ?? ""
+        let fileName = davFileName(fromComponent: (fileNamePath as NSString).lastPathComponent)
 
         // Split before decoding so an encoded slash cannot stand in for a path separator.
         let isFilesRoot = hasAbsoluteParent
@@ -770,8 +783,7 @@ public class NKDataFileXML: NSObject {
                 file.filePath = baseUrl + file.filePath
 
                 // fileName
-                file.fileName = (fileNamePath as NSString).lastPathComponent
-                file.fileName = file.fileName.removingPercentEncoding ?? ""
+                file.fileName = davFileName(fromComponent: (fileNamePath as NSString).lastPathComponent)
             }
 
             let properties = successfulDAVProperties(in: element)
