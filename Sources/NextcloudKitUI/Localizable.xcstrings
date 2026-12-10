@@ -6962,6 +6962,12 @@
             "value" : "Interne link"
           }
         },
+        "nn_NO" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intern lenkje"
+          }
+        },
         "oc" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7014,6 +7020,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Интерна веза"
+          }
+        },
+        "sr-Latn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interna veza"
           }
         },
         "sv" : {
