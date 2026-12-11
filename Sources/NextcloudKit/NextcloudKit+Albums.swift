@@ -12,13 +12,15 @@ public extension NextcloudKit {
 
     // MARK: - Album
 
+    /// Lists the albums of `collection`: the account's own albums, or the albums shared with it.
     func fetchAllAlbums(
         for account: String,
+        collection: NKPhotoAlbumCollection = .albums,
         options: NKRequestOptions = NKRequestOptions(),
         taskHandler: @escaping (_ task: URLSessionTask) -> Void = { _ in },
         completion: @escaping (Result<[NKPhotoAlbum], NKError>) -> Void) {
         guard let nkSession = nkCommonInstance.nksessions.session(forAccount: account),
-              let endpoint = albumEndpoint(userId: nkSession.userId),
+              let endpoint = albumEndpoint(userId: nkSession.userId, collection: collection),
               let url = nkCommonInstance.createStandardUrl(
                 serverUrl: nkSession.urlBase,
                 endpoint: endpoint
@@ -36,6 +38,7 @@ public extension NextcloudKit {
                 <nc:location />
                 <nc:dateRange />
                 <nc:collaborators />
+                <nc:original-name />
             </d:prop>
         </d:propfind>
         """
@@ -152,15 +155,18 @@ public extension NextcloudKit {
         }
     }
 
+    /// Deletes an album the account owns. For a shared album, removes it from the account only:
+    /// the owner and the other collaborators keep it.
     func deleteAlbum(
         albumName: String,
         account: String,
+        collection: NKPhotoAlbumCollection = .albums,
         options: NKRequestOptions = NKRequestOptions(),
         taskHandler: @escaping (_ task: URLSessionTask) -> Void = { _ in },
         completion: @escaping (Result<String, NKError>) -> Void) {
 
         guard let nkSession = nkCommonInstance.nksessions.session(forAccount: account),
-              let endpoint = albumEndpoint(userId: nkSession.userId, albumName: albumName),
+              let endpoint = albumEndpoint(userId: nkSession.userId, collection: collection, albumName: albumName),
               let url = nkCommonInstance.createStandardUrl(
                 serverUrl: nkSession.urlBase,
                 endpoint: endpoint
@@ -190,16 +196,98 @@ public extension NextcloudKit {
         }
     }
 
+    // MARK: - Album Collaborators
+
+    /// Replaces the users, groups and public links an album the account owns is shared with.
+    ///
+    /// Pass the whole list: collaborators that are not in it are removed. To create a public link,
+    /// add `NKPhotoAlbumCollaborator.newPublicLink()`; the server generates its token, which the
+    /// next `fetchAllAlbums` returns. Only the owner can change the collaborators of an album.
+    func updateAlbumCollaborators(
+        albumName: String,
+        collaborators: [NKPhotoAlbumCollaborator],
+        account: String,
+        options: NKRequestOptions = NKRequestOptions(),
+        taskHandler: @escaping (_ task: URLSessionTask) -> Void = { _ in },
+        completion: @escaping (Result<String, NKError>) -> Void) {
+        guard let nkSession = nkCommonInstance.nksessions.session(forAccount: account),
+              let endpoint = albumEndpoint(userId: nkSession.userId, albumName: albumName),
+              let url = nkCommonInstance.createStandardUrl(
+                serverUrl: nkSession.urlBase,
+                endpoint: endpoint
+              ),
+              let headers = nkCommonInstance.getStandardHeaders(account: account, options: options, contentType: "application/xml", accept: "application/xml") else {
+            return options.queue.async { completion(.failure(NKError.urlError)) }
+        }
+        guard let body = albumCollaboratorsRequestBody(collaborators) else {
+            return options.queue.async { completion(.failure(NKError.invalidData)) }
+        }
+        var urlRequest: URLRequest
+
+        do {
+            try urlRequest = URLRequest(url: url, method: HTTPMethod(rawValue: "PROPPATCH"), headers: headers)
+            urlRequest.httpBody = body.data(using: .utf8)
+            urlRequest.timeoutInterval = options.timeout
+        } catch {
+            return options.queue.async { completion(.failure(NKError(error: error))) }
+        }
+
+        nkSession.sessionData.request(urlRequest, interceptor: NKInterceptor(nkCommonInstance: nkCommonInstance)).validate(statusCode: 200..<300).onURLSessionTaskCreation { task in
+            task.taskDescription = options.taskDescription
+            taskHandler(task)
+        }.responseData(queue: self.nkCommonInstance.responseQueue) { response in
+            switch response.result {
+            case .failure(let error):
+                let error = NKError(error: error, afResponse: response, responseData: response.data)
+                options.queue.async { completion(.failure(error)) }
+            case .success(let data):
+                // A 207 response reports each property on its own: the change can still be refused.
+                let statuses = XML.parse(data)["d:multistatus", "d:response", "d:propstat", "d:status"].compactMap { $0.text }
+                if statuses.contains(where: { !$0.contains(" 2") }) {
+                    options.queue.async { completion(.failure(NKError(statusCode: 403, fallbackDescription: "The album collaborators were not changed"))) }
+                } else {
+                    options.queue.async { completion(.success(account)) }
+                }
+            }
+        }
+    }
+
+    func updateAlbumCollaboratorsAsync(
+        albumName: String,
+        collaborators: [NKPhotoAlbumCollaborator],
+        account: String,
+        options: NKRequestOptions = NKRequestOptions(),
+        taskHandler: @escaping (_ task: URLSessionTask) -> Void = { _ in }
+    ) async throws {
+        try await withCheckedThrowingContinuation { continuation in
+            updateAlbumCollaborators(
+                albumName: albumName,
+                collaborators: collaborators,
+                account: account,
+                options: options,
+                taskHandler: taskHandler
+            ) { result in
+                switch result {
+                case .success:
+                    continuation.resume()
+                case .failure(let error):
+                    continuation.resume(throwing: error)
+                }
+            }
+        }
+    }
+
     // MARK: - Album Photo
 
     func fetchAlbumPhotos(
         for album: String,
         account: String,
+        collection: NKPhotoAlbumCollection = .albums,
         options: NKRequestOptions = NKRequestOptions(),
         taskHandler: @escaping (_ task: URLSessionTask) -> Void = { _ in },
         completion: @escaping (Result<[NKFile], NKError>) -> Void) {
         guard let nkSession = nkCommonInstance.nksessions.session(forAccount: account),
-              let endpoint = albumEndpoint(userId: nkSession.userId, albumName: album),
+              let endpoint = albumEndpoint(userId: nkSession.userId, collection: collection, albumName: album),
               let url = nkCommonInstance.createStandardUrl(
                 serverUrl: nkSession.urlBase,
                 endpoint: endpoint
@@ -250,6 +338,7 @@ public extension NextcloudKit {
         sourcePath: String,
         albumName: String,
         fileName: String,
+        collection: NKPhotoAlbumCollection = .albums,
         options: NKRequestOptions = NKRequestOptions(),
         taskHandler: @escaping (_ task: URLSessionTask) -> Void = { _ in },
         completion: @escaping (Result<String, NKError>) -> Void) {
@@ -257,7 +346,7 @@ public extension NextcloudKit {
               var headers = nkCommonInstance.getStandardHeaders(account: account, options: options) else {
             return options.queue.async { completion(.failure(NKError.urlError)) }
         }
-        guard let destinationEndpoint = albumEndpoint(userId: nkSession.userId, albumName: albumName, fileName: fileName),
+        guard let destinationEndpoint = albumEndpoint(userId: nkSession.userId, collection: collection, albumName: albumName, fileName: fileName),
               let destinationUrl = nkCommonInstance.createStandardUrl(serverUrl: nkSession.urlBase, endpoint: destinationEndpoint),
               let destination = try? destinationUrl.asURL() else {
             return options.queue.async { completion(.failure(NKError.urlError)) }
@@ -295,6 +384,7 @@ public extension NextcloudKit {
     func deletePhotoFromAlbum(albumName: String,
                               fileName: String,
                               account: String,
+                              collection: NKPhotoAlbumCollection = .albums,
                               options: NKRequestOptions = NKRequestOptions(),
                               taskHandler: @escaping (_ task: URLSessionTask) -> Void = { _ in },
                               completion: @escaping (Result<String, NKError>) -> Void) {
@@ -304,7 +394,7 @@ public extension NextcloudKit {
         }
 
         guard let nkSession = nkCommonInstance.nksessions.session(forAccount: account),
-              let endpoint = albumEndpoint(userId: nkSession.userId, albumName: albumName, fileName: fileName),
+              let endpoint = albumEndpoint(userId: nkSession.userId, collection: collection, albumName: albumName, fileName: fileName),
               let url = nkCommonInstance.createStandardUrl(
                 serverUrl: nkSession.urlBase,
                 endpoint: endpoint
@@ -338,6 +428,7 @@ public extension NextcloudKit {
         albumName: String,
         fileName: String,
         account: String,
+        collection: NKPhotoAlbumCollection = .albums,
         options: NKRequestOptions = NKRequestOptions(),
         taskHandler: @escaping (_ task: URLSessionTask) -> Void = { _ in }
     ) async throws {
@@ -346,6 +437,7 @@ public extension NextcloudKit {
                 albumName: albumName,
                 fileName: fileName,
                 account: account,
+                collection: collection,
                 options: options,
                 taskHandler: taskHandler
             ) { result in
@@ -363,9 +455,12 @@ public extension NextcloudKit {
     // MARK: - Helper
 
     // Encode each raw path component once, including literal percent signs and slashes.
-    private func albumEndpoint(userId: String, albumName: String? = nil, fileName: String? = nil) -> String? {
+    internal func albumEndpoint(userId: String,
+                                collection: NKPhotoAlbumCollection = .albums,
+                                albumName: String? = nil,
+                                fileName: String? = nil) -> String? {
         let allowedCharacters = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
-        var components = ["remote.php", "dav", "photos", userId, "albums"]
+        var components = ["remote.php", "dav", "photos", userId, collection.rawValue]
         if let albumName { components.append(albumName) }
         if let fileName { components.append(fileName) }
 
@@ -409,6 +504,8 @@ public extension NextcloudKit {
             let location = prop["nc:location"].element?.text
             let dateRange = prop["nc:dateRange"].element?.text
             let collaborators = prop["nc:collaborators"].element?.text
+            let collaboratorList = parseAlbumCollaborators(prop["nc:collaborators"]["nc:collaborator"])
+            let originalName = prop["nc:original-name"].element?.text
 
             // Optionally skip entries with 404 status
             let status = element["d:propstat"]["d:status"].element?.text ?? ""
@@ -420,12 +517,51 @@ public extension NextcloudKit {
                     itemCount: nbItems,
                     location: location,
                     dateRange: dateRange,
-                    collaborators: collaborators
+                    collaborators: collaborators,
+                    collaboratorList: collaboratorList,
+                    originalName: originalName
                 )
                 albums.append(album)
             }
         }
 
         return albums
+    }
+
+    // Entries of an unknown kind are skipped: saving the list back would fail on them.
+    internal func parseAlbumCollaborators(_ elements: XML.Accessor) -> [NKPhotoAlbumCollaborator] {
+        var collaborators: [NKPhotoAlbumCollaborator] = []
+        for element in elements {
+            guard let id = element["id"].element?.text,
+                  let rawKind = element["type"].element?.text.flatMap({ Int($0) }),
+                  let kind = NKPhotoAlbumCollaborator.Kind(rawValue: rawKind) else {
+                continue
+            }
+            collaborators.append(NKPhotoAlbumCollaborator(id: id, label: element["label"].element?.text ?? id, kind: kind))
+        }
+        return collaborators
+    }
+
+    // The server reads `nc:collaborators` as a JSON array of `{id, label, type}`.
+    internal func albumCollaboratorsRequestBody(_ collaborators: [NKPhotoAlbumCollaborator]) -> String? {
+        let entries = collaborators.map { ["id": $0.id, "label": $0.label, "type": $0.kind.rawValue] as [String: Any] }
+        guard let data = try? JSONSerialization.data(withJSONObject: entries),
+              let json = String(data: data, encoding: .utf8) else {
+            return nil
+        }
+        let escaped = json
+            .replacingOccurrences(of: "&", with: "&amp;")
+            .replacingOccurrences(of: "<", with: "&lt;")
+            .replacingOccurrences(of: ">", with: "&gt;")
+        return """
+        <?xml version="1.0"?>
+        <d:propertyupdate xmlns:d="DAV:" xmlns:nc="http://nextcloud.org/ns">
+            <d:set>
+                <d:prop>
+                    <nc:collaborators>\(escaped)</nc:collaborators>
+                </d:prop>
+            </d:set>
+        </d:propertyupdate>
+        """
     }
 }
