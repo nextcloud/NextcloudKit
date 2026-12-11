@@ -31,13 +31,14 @@ public struct NKPhotoAlbum: Identifiable, Hashable, Sendable {
 
     /// Whether this is an album another user shares with the account (`NKPhotoAlbumCollection.sharedAlbums`).
     public var isShared: Bool {
-        let components = href.split(separator: "/")
-        return components.count >= 2 && components[components.count - 2] == Substring(NKPhotoAlbumCollection.sharedAlbums.rawValue)
+        collection == .sharedAlbums
     }
 
-    /// The collection to pass to the album calls for this album.
+    /// The collection to pass to the album calls for this album, read from its DAV path.
     public var collection: NKPhotoAlbumCollection {
-        isShared ? .sharedAlbums : .albums
+        let components = href.split(separator: "/")
+        guard components.count >= 2 else { return .albums }
+        return NKPhotoAlbumCollection(rawValue: String(components[components.count - 2])) ?? .albums
     }
 
     /// The name to show. For a shared album, the name without the owner's user ID in parentheses.

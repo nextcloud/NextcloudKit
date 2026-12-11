@@ -498,7 +498,11 @@ public extension NextcloudKit {
                   resourceURL.pathComponents != collectionURL.pathComponents else {
                 continue
             }
-            let prop = element["d:propstat"]["d:prop"]
+            // Properties the server lacks come in a second propstat with status 404: read the 200 one.
+            guard let propstat = element["d:propstat"].first(where: { ($0["d:status"].element?.text ?? "").contains("200") }) else {
+                continue
+            }
+            let prop = propstat["d:prop"]
             let lastPhoto = prop["nc:last-photo"].element?.text
             let nbItems = prop["nc:nbItems"].element?.text.flatMap { Int($0) }
             let location = prop["nc:location"].element?.text
@@ -507,22 +511,17 @@ public extension NextcloudKit {
             let collaboratorList = parseAlbumCollaborators(prop["nc:collaborators"]["nc:collaborator"])
             let originalName = prop["nc:original-name"].element?.text
 
-            // Optionally skip entries with 404 status
-            let status = element["d:propstat"]["d:status"].element?.text ?? ""
-            if status.contains("200") {
-                let album = NKPhotoAlbum(
-                    account: account,
-                    href: href,
-                    lastPhotoId: lastPhoto,
-                    itemCount: nbItems,
-                    location: location,
-                    dateRange: dateRange,
-                    collaborators: collaborators,
-                    collaboratorList: collaboratorList,
-                    originalName: originalName
-                )
-                albums.append(album)
-            }
+            albums.append(NKPhotoAlbum(
+                account: account,
+                href: href,
+                lastPhotoId: lastPhoto,
+                itemCount: nbItems,
+                location: location,
+                dateRange: dateRange,
+                collaborators: collaborators,
+                collaboratorList: collaboratorList,
+                originalName: originalName
+            ))
         }
 
         return albums

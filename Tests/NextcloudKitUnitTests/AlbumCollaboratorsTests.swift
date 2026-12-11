@@ -55,6 +55,28 @@ struct AlbumCollaboratorsTests {
         #expect(album?.collection == .sharedAlbums)
     }
 
+    @Test func placeIsReadFromItsPath() {
+        // As the server sends it: the properties a place lacks come in a second propstat with status 404.
+        let data = Data("""
+        <d:multistatus xmlns:d="DAV:" xmlns:nc="http://nextcloud.org/ns">
+          <d:response>
+            <d:href>/remote.php/dav/photos/bob/places/Vatican%20City/</d:href>
+            <d:propstat><d:prop><nc:last-photo>67</nc:last-photo><nc:nbItems>3</nc:nbItems></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat>
+            <d:propstat><d:prop><nc:location/><nc:dateRange/><nc:collaborators/></d:prop><d:status>HTTP/1.1 404 Not Found</d:status></d:propstat>
+          </d:response>
+        </d:multistatus>
+        """.utf8)
+        let url = URL(string: "https://example.com/remote.php/dav/photos/bob/places/")!
+        let place = NextcloudKit.shared.parseAlbumsXML(account: "bob", data: data, collectionURL: url).first
+        #expect(place?.collection == .places)
+        #expect(place?.isShared == false)
+        #expect(place?.name == "Vatican City")
+        #expect(place?.displayName == "Vatican City")
+        #expect(place?.itemCount == 3)
+        #expect(place?.lastPhotoId == "67")
+        #expect(NKPhotoAlbum(account: "bob", href: "/albums/Trip/").collection == .albums)
+    }
+
     @Test func collaboratorsRoundTripThroughCodable() throws {
         let list = [NKPhotoAlbumCollaborator(id: "family", label: "Family", kind: .group), .newPublicLink()]
         let decoded = try JSONDecoder().decode([NKPhotoAlbumCollaborator].self, from: JSONEncoder().encode(list))
