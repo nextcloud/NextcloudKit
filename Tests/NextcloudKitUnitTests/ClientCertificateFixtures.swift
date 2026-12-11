@@ -9,6 +9,7 @@ import Foundation
 /// PKCS #12 test files, all with the password `secret`, and stores that keep them in memory.
 ///
 /// - `ClientCertificateIntermediate.p12`: "Jane Doe", issued by "Test Intermediate CA A" under "Test Root CA A", with both CA certificates.
+/// - `ClientCertificateLeafOnly.p12`: the same "Jane Doe" certificate and key without the CA certificates.
 /// - `ClientCertificateRoot.p12`: "John Roe", issued directly by "Test Root CA B".
 /// - `ClientCertificateExpired.p12`: "Expired User", issued by "Test Root CA B", expired on 1 January 2020.
 /// - `MTLSServer.p12`: "localhost" for `localhost` and `127.0.0.1`, issued by "Test mTLS Root CA", with that CA certificate.
@@ -34,6 +35,10 @@ enum ClientCertificateFixtures {
 
     static var intermediate: Data {
         data("ClientCertificateIntermediate")
+    }
+
+    static var leafOnly: Data {
+        data("ClientCertificateLeafOnly")
     }
 
     static var root: Data {

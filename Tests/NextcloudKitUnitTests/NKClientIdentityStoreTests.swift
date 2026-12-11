@@ -58,6 +58,34 @@ struct NKClientIdentityStoreTests {
         #expect(direct.intermediates.isEmpty)
     }
 
+    @Test func importWithoutChainKeepsTheStoredChain() throws {
+        let (store, _) = ClientCertificateFixtures.makeStore()
+        let jane = try importJane(into: store)
+
+        try store.bind(jane.fingerprint, account: "a", serverURL: cloud)
+
+        let copy = try store.importPKCS12(ClientCertificateFixtures.leafOnly, password: ClientCertificateFixtures.password)
+
+        #expect(copy.fingerprint == jane.fingerprint)
+        #expect(copy.hasIntermediates)
+
+        guard case .identity(_, let intermediates, _) = store.resolution(for: NKClientCertificateHost(host: "cloud.example.com", port: 443), distinguishedNames: [], account: "a") else {
+            Issue.record("No identity for the account")
+            return
+        }
+
+        #expect(intermediates.count == 1)
+    }
+
+    @Test func importWithChainCompletesALeafOnlyImport() throws {
+        let (store, _) = ClientCertificateFixtures.makeStore()
+        let leafOnly = try store.importPKCS12(ClientCertificateFixtures.leafOnly, password: ClientCertificateFixtures.password)
+
+        #expect(leafOnly.hasIntermediates == false)
+        #expect(try importJane(into: store).hasIntermediates)
+        #expect(store.identity(fingerprint: leafOnly.fingerprint)?.hasIntermediates == true)
+    }
+
     @Test func importReadsTheExpiry() throws {
         let (store, _) = ClientCertificateFixtures.makeStore()
 

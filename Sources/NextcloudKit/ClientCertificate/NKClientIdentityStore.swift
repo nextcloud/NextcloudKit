@@ -138,7 +138,15 @@ public final class NKClientIdentityStore: @unchecked Sendable {
         defer { lock.unlock() }
 
         try keychain.addIdentity(imported.identity, label: label)
-        try keychain.setData(Self.encode(imported.intermediates), service: chainService, account: fingerprint)
+
+        // A copy of the certificate without its chain must not strip the chain accounts already present.
+        var intermediates = imported.intermediates
+
+        if intermediates.isEmpty, let stored = try keychain.data(service: chainService, account: fingerprint) {
+            intermediates = Self.decode(stored)
+        } else {
+            try keychain.setData(Self.encode(intermediates), service: chainService, account: fingerprint)
+        }
 
         guard try keychain.identity(label: label) != nil else { throw .noIdentity }
 
@@ -153,7 +161,7 @@ public final class NKClientIdentityStore: @unchecked Sendable {
         try collectGarbage(&bindings)
         didChange()
 
-        return NKClientIdentity(certificate: imported.certificate, hasIntermediates: imported.intermediates.isEmpty == false)
+        return NKClientIdentity(certificate: imported.certificate, hasIntermediates: intermediates.isEmpty == false)
     }
 
     static func parsePKCS12(_ data: Data, password: String) throws(NKClientIdentityError) -> ImportedIdentity {
