@@ -118,6 +118,20 @@ public class NKDataFileXML: NSObject {
     </d:propfind>
     """
 
+    let requestBodyImageTags =
+    """
+    <?xml version=\"1.0\" encoding=\"UTF-8\"?>
+    <d:propfind xmlns:d=\"DAV:\" xmlns:oc=\"http://owncloud.org/ns\" xmlns:nc=\"http://nextcloud.org/ns\">
+        <d:prop>
+            <oc:id />
+            <oc:display-name />
+            <nc:color />
+            <nc:files-assigned />
+            <nc:reference-fileid />
+        </d:prop>
+    </d:propfind>
+    """
+
     let requestBodySystemTagSetColor =
     """
     <?xml version=\"1.0\" encoding=\"UTF-8\"?>
@@ -131,6 +145,14 @@ public class NKDataFileXML: NSObject {
     """
 
     func getRequestBodyFileListingFavorites(createProperties: [NKProperties]?, removeProperties: [NKProperties] = []) -> String {
+        getRequestBodyFilterFiles(rule: "<oc:favorite>1</oc:favorite>", createProperties: createProperties, removeProperties: removeProperties)
+    }
+
+    func getRequestBodyFileListingTag(tagId: String, createProperties: [NKProperties]?, removeProperties: [NKProperties] = []) -> String {
+        getRequestBodyFilterFiles(rule: "<oc:systemtag>\(tagId)</oc:systemtag>", createProperties: createProperties, removeProperties: removeProperties)
+    }
+
+    private func getRequestBodyFilterFiles(rule: String, createProperties: [NKProperties]?, removeProperties: [NKProperties]) -> String {
         let request = """
         <?xml version=\"1.0\"?>
         <oc:filter-files xmlns:d=\"DAV:\" xmlns:oc=\"http://owncloud.org/ns\" xmlns:nc=\"http://nextcloud.org/ns\">
@@ -138,7 +160,7 @@ public class NKDataFileXML: NSObject {
         """ + NKProperties.properties(createProperties: createProperties, removeProperties: removeProperties) + """
             </d:prop>
             <oc:filter-rules>
-                <oc:favorite>1</oc:favorite>
+                \(rule)
             </oc:filter-rules>
         </oc:filter-files>
         """
