@@ -1967,6 +1967,9 @@
         }
       }
     },
+    "If the file was exported with OpenSSL 3, export it again with the -legacy option." : {
+      "comment" : "Hint on iOS 17 for client certificate files with modern encryption. Keep -legacy untranslated."
+    },
     "Login was unsuccessful. Please try again." : {
       "comment" : "Error message when the server rejects the account's credentials.",
       "localizations" : {
@@ -3048,6 +3051,27 @@
         }
       }
     },
+    "The app can't store certificates. Its keychain access is misconfigured." : {
+      "comment" : "Error message when the app lacks the keychain entitlement for client certificates."
+    },
+    "The certificate can't be read while the device is locked." : {
+      "comment" : "Error message when the keychain is not available yet."
+    },
+    "The certificate couldn't be stored (error %d)." : {
+      "comment" : "Error message for an unexpected keychain failure. %d is the error code."
+    },
+    "The certificate file isn't supported." : {
+      "comment" : "Error message when a client certificate file can't be read."
+    },
+    "The certificate file needs a password. Files without a password aren't supported." : {
+      "comment" : "Error message when a client certificate file is imported without a password."
+    },
+    "The file contains more than one certificate with a private key. Export only one." : {
+      "comment" : "Error message when a client certificate file has several identities."
+    },
+    "The file contains no certificate with a private key." : {
+      "comment" : "Error message when a client certificate file has no identity."
+    },
     "The file is locked. Try again later." : {
       "comment" : "Error message when the file is locked on the server.",
       "localizations" : {
@@ -3524,6 +3548,9 @@
         }
       }
     },
+    "The password is wrong, or the certificate file isn't supported." : {
+      "comment" : "Error message when a client certificate file can't be opened with the entered password."
+    },
     "The request was cancelled." : {
       "comment" : "Error message when a request was cancelled.",
       "localizations" : {
@@ -3654,6 +3681,9 @@
           }
         }
       }
+    },
+    "The server didn't accept the client certificate." : {
+      "comment" : "Error message when the server refuses the TLS client certificate that was sent."
     },
     "The server is temporarily unavailable. Try again later." : {
       "comment" : "Error message when the server is unavailable, e.g. in maintenance mode.",
@@ -3904,6 +3934,9 @@
           }
         }
       }
+    },
+    "The server requires a client certificate." : {
+      "comment" : "Error message when the server asks for a TLS client certificate and none was sent."
     },
     "The server sent an unexpected response. Try again later." : {
       "comment" : "Error message when the server's response cannot be read.",

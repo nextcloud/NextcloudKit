@@ -50,6 +50,9 @@ let package = Package(
             dependencies: ["NextcloudKit", "Mocker"]),
         .testTarget(
             name: "NextcloudKitUITests",
-            dependencies: ["NextcloudKit", "NextcloudKitUI", "CodeScanner", "Mocker"]),
+            dependencies: ["NextcloudKit", "NextcloudKitUI", "CodeScanner", "Mocker"],
+            resources: [
+                .process("Resources")
+            ]),
     ]
 )

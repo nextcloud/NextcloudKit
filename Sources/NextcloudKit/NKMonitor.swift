@@ -88,6 +88,10 @@ final class NKMonitor: EventMonitor {
 
     func request<Value>(_ request: DataRequest, didParseResponse response: AFDataResponse<Value>) {
         nkCommonInstance.delegate?.request(request, didParseResponse: response)
+
+        if let statusCode = response.response?.statusCode {
+            NKClientCertificateChallengeLog.shared.recordResponse(url: response.response?.url ?? request.request?.url, statusCode: statusCode)
+        }
         let account = request.request?.allHTTPHeaderFields?[self.nkCommonInstance.headerAccount] ?? "unknown"
 
         // Check for header and account error code tracking

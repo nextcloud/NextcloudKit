@@ -31,7 +31,9 @@ public protocol NextcloudKitDelegate: AnyObject, Sendable {
 }
 
 public extension NextcloudKitDelegate {
-    func authenticationChallenge(_ session: URLSession, didReceive challenge: URLAuthenticationChallenge, completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) { }
+    func authenticationChallenge(_ session: URLSession, didReceive challenge: URLAuthenticationChallenge, completionHandler: @Sendable @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
+        completionHandler(.performDefaultHandling, nil)
+    }
     func urlSessionDidFinishEvents(forBackgroundURLSession session: URLSession) { }
 
     func networkReachabilityObserver(_ typeReachability: NKTypeReachability) { }
@@ -52,6 +54,16 @@ public struct NKCommon: Sendable {
     public var delegate: NextcloudKitDelegate?
     public var groupIdentifier: String?
     public let typeIdentifiers: NKTypeIdentifiers = .shared
+
+    #if os(iOS) || os(visionOS)
+    /// Shared by every copy, so sessions created before the store was set see it too.
+    let clientIdentityStoreBox = NKClientIdentityStoreBox()
+
+    /// Answers the client certificate challenges of all sessions when set; see ``NKClientIdentityStore``.
+    public var clientIdentityStore: NKClientIdentityStore? {
+        clientIdentityStoreBox.store
+    }
+    #endif
 
     // Roor fileName folder
     public let rootFileName: String = ".__NC_ROOT__"

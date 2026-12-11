@@ -19,6 +19,9 @@ public final class SynchronizedNKSessionArray: @unchecked Sendable {
     /// Lock guarding every access to `array`.
     private let lock = NSLock()
 
+    /// Runs before each lookup by account, outside the lock, e.g. to replace sessions whose client certificates changed.
+    private var willLookUpSession: (@Sendable () -> Void)?
+
     // MARK: - Initialization
 
     /// Initializes a new synchronized array with optional initial content.
@@ -56,7 +59,9 @@ public final class SynchronizedNKSessionArray: @unchecked Sendable {
     /// - Parameter account: The account identifier string to match.
     /// - Returns: A `NKSession` instance if found, otherwise `nil`.
     public func session(forAccount account: String) -> NKSession? {
-        lock.perform {
+        lock.perform { willLookUpSession }?()
+
+        return lock.perform {
             for session in array {
                 if session.account == account {
                     return session
@@ -88,6 +93,23 @@ public final class SynchronizedNKSessionArray: @unchecked Sendable {
             if let idx = array.firstIndex(where: { $0.account == account }) {
                 array[idx] = newSession
             }
+        }
+    }
+
+    ///
+    /// Replaces the account's session with the result of `transform` in one step under the lock, so concurrent updates don't undo each other.
+    ///
+    func update(account: String, _ transform: (NKSession) -> NKSession) {
+        lock.perform {
+            if let index = array.firstIndex(where: { $0.account == account }) {
+                array[index] = transform(array[index])
+            }
+        }
+    }
+
+    func setWillLookUpSession(_ handler: (@Sendable () -> Void)?) {
+        lock.perform {
+            willLookUpSession = handler
         }
     }
 

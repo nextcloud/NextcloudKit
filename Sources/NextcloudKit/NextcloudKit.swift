@@ -26,14 +26,48 @@ open class NextcloudKit: @unchecked Sendable {
         NKLogFileManager.shared.writeLog(debug: message, minimumLogLevel: minimumLogLevel)
     }
 
-    internal lazy var unauthorizedSession: Alamofire.Session = {
-        let configuration = URLSessionConfiguration.af.default
-        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+    private let unauthorizedSessionLock = NSLock()
+    private var unauthorizedSessionStorage: Alamofire.Session?
 
-        return Alamofire.Session(configuration: configuration,
-                                 delegate: NextcloudKitSessionDelegate(nkCommonInstance: nkCommonInstance),
-                                 eventMonitors: [NKMonitor(nkCommonInstance: self.nkCommonInstance)])
-    }()
+    /// The session for requests of no account, such as the login. Recreated after ``resetUnauthorizedSession()``.
+    internal var unauthorizedSession: Alamofire.Session {
+        #if os(iOS) || os(visionOS)
+        resetSessionsIfClientIdentitiesChanged()
+        #endif
+
+        return unauthorizedSessionLock.perform {
+            if let unauthorizedSessionStorage {
+                return unauthorizedSessionStorage
+            }
+
+            let configuration = URLSessionConfiguration.af.default
+            configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+
+            let session = Alamofire.Session(configuration: configuration,
+                                            delegate: NextcloudKitSessionDelegate(nkCommonInstance: nkCommonInstance),
+                                            eventMonitors: [NKMonitor(nkCommonInstance: self.nkCommonInstance)])
+            unauthorizedSessionStorage = session
+
+            return session
+        }
+    }
+
+    ///
+    /// Starts new connections for requests of no account, such as the login, e.g. after a client certificate was imported.
+    ///
+    /// Running requests finish on the previous session.
+    ///
+    public func resetUnauthorizedSession() {
+        let previous = unauthorizedSessionLock.perform {
+            defer { unauthorizedSessionStorage = nil }
+
+            return unauthorizedSessionStorage
+        }
+
+        if let previous {
+            NKRetiringSessions.shared.retire(previous)
+        }
+    }
 
 #if swift(<6.0)
     init() {
@@ -52,6 +86,9 @@ open class NextcloudKit: @unchecked Sendable {
     deinit {
 #if !os(watchOS)
         stopNetworkReachabilityObserver()
+#endif
+#if os(iOS) || os(visionOS)
+        CFNotificationCenterRemoveEveryObserver(CFNotificationCenterGetDarwinNotifyCenter(), Unmanaged.passUnretained(self).toOpaque())
 #endif
     }
 
@@ -110,9 +147,8 @@ open class NextcloudKit: @unchecked Sendable {
 
     /// Updates an existing `NKSession` stored in the synchronized array.
     ///
-    /// This method looks up the session by its `account` identifier, applies any non-nil
-    /// parameters to mutate the session, and then replaces the stored value using
-    /// `SynchronizedNKSessionArray.replace(account:with:)`.
+    /// This method looks up the session by its `account` identifier and applies any non-nil
+    /// parameters to it in one step under the array's lock, so a concurrent ``resetSessions(account:)`` isn't undone.
     ///
     /// - Parameters:
     ///   - account: The account identifier used to locate the session to update.
@@ -127,26 +163,27 @@ open class NextcloudKit: @unchecked Sendable {
                               userId: String? = nil,
                               password: String? = nil,
                               userAgent: String? = nil) {
-        guard var newSession = nkCommonInstance.nksessions.session(forAccount: account) else {
-            return
-        }
+        nkCommonInstance.nksessions.update(account: account) { session in
+            var newSession = session
 
-        if let urlBase {
-            newSession.urlBase = urlBase
+            if let urlBase {
+                newSession.urlBase = urlBase
+            }
+            if let user {
+                newSession.user = user
+            }
+            if let userId {
+                newSession.userId = userId
+            }
+            if let password {
+                newSession.password = password
+            }
+            if let userAgent {
+                newSession.userAgent = userAgent
+            }
+
+            return newSession
         }
-        if let user {
-            newSession.user = user
-        }
-        if let userId {
-            newSession.userId = userId
-        }
-        if let password {
-            newSession.password = password
-        }
-        if let userAgent {
-            newSession.userAgent = userAgent
-        }
-        nkCommonInstance.nksessions.replace(account: account, with: newSession)
     }
 
     public func deleteCookieStorageForAccount(_ account: String) {
