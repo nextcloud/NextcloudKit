@@ -9,9 +9,9 @@ import Foundation
 /// For an album the user owns, these are the users, groups and public links it is shared with.
 /// For a shared album, the server lists only the owner, with the kind the album was received
 /// through (`.user`, or `.group` when it was shared with one of the user's groups).
-public struct NKPhotoAlbumCollaborator: Hashable, Sendable {
+public struct NKPhotoAlbumCollaborator: Codable, Hashable, Sendable {
     /// The share types the Photos app supports, with the server's raw values.
-    public enum Kind: Int, Sendable {
+    public enum Kind: Int, Codable, Sendable {
         case user = 0
         case group = 1
         case link = 3

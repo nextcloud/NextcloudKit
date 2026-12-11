@@ -35,6 +35,11 @@ public struct NKPhotoAlbum: Identifiable, Hashable, Sendable {
         return components.count >= 2 && components[components.count - 2] == Substring(NKPhotoAlbumCollection.sharedAlbums.rawValue)
     }
 
+    /// The collection to pass to the album calls for this album.
+    public var collection: NKPhotoAlbumCollection {
+        isShared ? .sharedAlbums : .albums
+    }
+
     /// The name to show. For a shared album, the name without the owner's user ID in parentheses.
     public var displayName: String {
         guard isShared, let owner = collaboratorList.first?.id, !owner.isEmpty else { return name }

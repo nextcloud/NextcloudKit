@@ -52,6 +52,13 @@ struct AlbumCollaboratorsTests {
         #expect(album?.name == "Holiday #2 (alice)")
         #expect(album?.displayName == "Holiday #2")
         #expect(album?.collaboratorList.first?.kind == .group)
+        #expect(album?.collection == .sharedAlbums)
+    }
+
+    @Test func collaboratorsRoundTripThroughCodable() throws {
+        let list = [NKPhotoAlbumCollaborator(id: "family", label: "Family", kind: .group), .newPublicLink()]
+        let decoded = try JSONDecoder().decode([NKPhotoAlbumCollaborator].self, from: JSONEncoder().encode(list))
+        #expect(decoded == list)
     }
 
     @Test func sharedAlbumNameWithoutTheOwnerSuffixStaysWhole() {
