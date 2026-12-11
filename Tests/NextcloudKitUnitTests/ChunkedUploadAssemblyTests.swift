@@ -188,6 +188,30 @@ final class ChunkedUploadAssemblyTests: XCTestCase {
         XCTAssertEqual(result.file?.ocId, "assembled-file-id")
     }
 
+    func test_successfulAssemblyMove_fallsBackToETagWhenOCETagIsEmpty() async throws {
+        for ocETag in ["", "\"\""] {
+            let host = "assembly-\(UUID().uuidString.lowercased())-201.test"
+            ChunkedUploadURLProtocol.setHandler(forHost: host) { request in
+                guard request.request.httpMethod == "MOVE" else { return false }
+                request.respond(
+                    status: 201,
+                    headers: [
+                        "OC-FileID": "assembled-file-id",
+                        "OC-ETag": ocETag,
+                        "ETag": "\"standard-etag\""
+                    ]
+                )
+                return true
+            }
+            defer { ChunkedUploadURLProtocol.setHandler(forHost: host, handler: nil) }
+
+            let result = try await uploadThroughMockedAssembly(moveStatus: 201, host: host)
+
+            XCTAssertNil(result.error)
+            XCTAssertEqual(result.file?.etag, "standard-etag", ocETag.debugDescription)
+        }
+    }
+
     func test_assemblyChecksumIsSentOnlyOnFinalMove() async throws {
         let host = "assembly-\(UUID().uuidString.lowercased())-201.test"
         let checksum = "SHA256:" + String(repeating: "a", count: 64)
