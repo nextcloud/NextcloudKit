@@ -48,18 +48,40 @@ struct NKErrorClientCertificateTests {
 
         #expect(urlError(NSURLErrorClientCertificateRequired).kind == .clientCertificateRequired)
         #expect(urlError(NSURLErrorClientCertificateRejected).kind == .clientCertificateRequired)
-        #expect(urlError(NSURLErrorSecureConnectionFailed).kind == .clientCertificateRequired)
-        #expect(urlError(NSURLErrorNetworkConnectionLost).kind == .clientCertificateRequired)
         #expect(urlError(NSURLErrorCancelled).kind == .cancelled)
     }
 
+    @Test func oneLostConnectionIsTheNetwork() {
+        NKClientCertificateChallengeLog.shared.recordChallenge(host: host, presentedFingerprint: nil)
+
+        #expect(urlError(NSURLErrorNetworkConnectionLost).kind == .serverUnreachable)
+        #expect(urlError(NSURLErrorSecureConnectionFailed).kind == .secureConnection)
+
+        NKClientCertificateChallengeLog.shared.recordChallenge(host: host, presentedFingerprint: nil)
+
+        #expect(urlError(NSURLErrorNetworkConnectionLost).kind == .clientCertificateRequired)
+        #expect(urlError(NSURLErrorSecureConnectionFailed).kind == .clientCertificateRequired)
+    }
+
+    @Test func aResponseStartsTheCountAgain() {
+        NKClientCertificateChallengeLog.shared.recordChallenge(host: host, presentedFingerprint: nil)
+        NKClientCertificateChallengeLog.shared.recordChallenge(host: host, presentedFingerprint: "a")
+        NKClientCertificateChallengeLog.shared.recordResponse(url: url, statusCode: 200)
+        NKClientCertificateChallengeLog.shared.recordChallenge(host: host, presentedFingerprint: nil)
+
+        #expect(NKClientCertificateChallengeLog.shared.state(for: url)?.challengesSinceResponse == 1)
+    }
+
     @Test func hostThatAnsweredWithoutIdentityDoesNotRequireOne() {
+        NKClientCertificateChallengeLog.shared.recordChallenge(host: host, presentedFingerprint: nil)
         NKClientCertificateChallengeLog.shared.recordChallenge(host: host, presentedFingerprint: nil)
         NKClientCertificateChallengeLog.shared.recordResponse(url: url, statusCode: 400)
 
         #expect(urlError(NSURLErrorNetworkConnectionLost).kind == .clientCertificateRequired)
 
         NKClientCertificateChallengeLog.shared.recordResponse(url: url, statusCode: 200)
+        NKClientCertificateChallengeLog.shared.recordChallenge(host: host, presentedFingerprint: nil)
+        NKClientCertificateChallengeLog.shared.recordChallenge(host: host, presentedFingerprint: nil)
 
         #expect(urlError(NSURLErrorNetworkConnectionLost).kind == .serverUnreachable)
         #expect(urlError(NSURLErrorSecureConnectionFailed).kind == .secureConnection)
@@ -110,6 +132,7 @@ struct NKErrorClientCertificateTests {
     }
 
     @Test func hostsAreScopedByPort() {
+        NKClientCertificateChallengeLog.shared.recordChallenge(host: NKClientCertificateHost(host: host.host, port: 8443), presentedFingerprint: nil)
         NKClientCertificateChallengeLog.shared.recordChallenge(host: NKClientCertificateHost(host: host.host, port: 8443), presentedFingerprint: nil)
 
         #expect(urlError(NSURLErrorSecureConnectionFailed).kind == .secureConnection)

@@ -20,6 +20,9 @@ final class NKClientCertificateChallengeLog: @unchecked Sendable {
         /// Whether the host answered after the presented identity was sent, so it accepts that identity.
         var acceptedPresentedIdentity = false
 
+        /// Handshakes that asked for a certificate since the host last answered.
+        var challengesSinceResponse = 0
+
         /// Whether an identity was presented at the host's last client certificate challenge.
         var presentedIdentity: Bool {
             presentedFingerprint != nil
@@ -38,6 +41,7 @@ final class NKClientCertificateChallengeLog: @unchecked Sendable {
                 state.acceptedPresentedIdentity = false
             }
 
+            state.challengesSinceResponse += 1
             states[host] = state
         }
     }
@@ -50,6 +54,8 @@ final class NKClientCertificateChallengeLog: @unchecked Sendable {
 
         lock.perform {
             guard let state = states[host] else { return }
+
+            states[host]?.challengesSinceResponse = 0
 
             if state.presentedIdentity {
                 states[host]?.acceptedPresentedIdentity = true

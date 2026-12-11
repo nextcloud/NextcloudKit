@@ -37,7 +37,8 @@ extension NKError.Kind {
 
                 self = .clientCertificateRejected
             } else {
-                guard state.succeededWithoutIdentity == false else { return nil }
+                // One drop can be the network; a server refusing the missing certificate drops CFNetwork's retries too.
+                guard state.succeededWithoutIdentity == false, state.challengesSinceResponse > 1 else { return nil }
 
                 self = .clientCertificateRequired
             }
