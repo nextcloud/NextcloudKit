@@ -7,6 +7,22 @@ import Testing
 @testable import NextcloudKit
 
 struct FilesRootResponseTests {
+
+    @Test
+    func recognizesFilesRootWhenServerReturnsSingleSeparators() {
+        let origin = "https://example.invalid"
+        let parent = "/instance/nextcloud/remote.php/dav/files/"
+        let item = NKDataFileXML.davFileLocation(
+            for: parent + "alice/",
+            origin: origin,
+            webroot: (decoded: ["instance", "", "nextcloud"], acceptsRaw: true, literalPrefix: nil),
+            filesRoot: (components: ["remote.php", "dav", "files"], userId: "alice")
+        )
+
+        #expect(item.isFilesRoot)
+        #expect(item.path == parent)
+        #expect(item.serverUrl == origin + parent + "alice")
+    }
     @Test(
         arguments: [
             ("backend-user", "backend-user"),

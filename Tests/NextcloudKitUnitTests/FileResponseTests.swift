@@ -159,19 +159,19 @@ struct FileResponseTests {
         #expect(file.ocId.isEmpty)
     }
 
-    @Test
-    func readsTrashPropertiesFromSuccessfulGroupsWithAlternateNamespaces() async throws {
+    @Test(arguments: ["", "/instance//nextcloud"])
+    func readsTrashPropertiesFromSuccessfulGroupsWithAlternateNamespaces(webroot: String) async throws {
         let xml = """
         <multistatus xmlns="DAV:" xmlns:file="http://owncloud.org/ns" xmlns:trash="http://nextcloud.org/ns">
           <response>
-            <href>/remote.php/dav/trashbin/user/trash/</href>
+            <href>\(webroot)/remote.php/dav/trashbin/user/trash/</href>
             <propstat>
               <prop><resourcetype><collection/></resourcetype></prop>
               <status>HTTP/1.1 200 OK</status>
             </propstat>
           </response>
           <response>
-            <href>/remote.php/dav/trashbin/user/trash/document.txt.d1700000000</href>
+            <href>\(webroot)/remote.php/dav/trashbin/user/trash/document.txt.d1700000000</href>
             <propstat>
               <prop><file:id>unavailable-id</file:id></prop>
               <status>HTTP/1.1 404 Not Found</status>
@@ -193,7 +193,7 @@ struct FileResponseTests {
         let common = NKCommon()
         let files = await NKDataFileXML(nkCommonInstance: common).convertDataTrash(
             xmlData: Data(xml.utf8),
-            nkSession: makeSession(common: common),
+            nkSession: makeSession(common: common, urlBase: "https://example.invalid" + webroot),
             showHiddenFiles: true
         )
 
@@ -202,13 +202,13 @@ struct FileResponseTests {
         #expect(file.ocId == "00000042instance")
         #expect(file.fileId == "42")
         #expect(file.trashbinFileName == "document.txt")
-        #expect(file.filePath == "https://example.invalid/remote.php/dav/trashbin/user/trash/")
+        #expect(file.filePath == "https://example.invalid\(webroot)/remote.php/dav/trashbin/user/trash/")
     }
 
-    private func makeSession(common: NKCommon) -> NKSession {
+    private func makeSession(common: NKCommon, urlBase: String = "https://example.invalid") -> NKSession {
         NKSession(
             nkCommonInstance: common,
-            urlBase: "https://example.invalid",
+            urlBase: urlBase,
             user: "user",
             userId: "user",
             password: "",
