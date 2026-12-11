@@ -252,6 +252,8 @@ public extension NextcloudKit {
         }
     }
 
+    /// Async version of `updateAlbumCollaborators`: replaces the collaborators of an album the account owns.
+    /// Throws the `NKError` of a failed request.
     func updateAlbumCollaboratorsAsync(
         albumName: String,
         collaborators: [NKPhotoAlbumCollaborator],
@@ -279,6 +281,8 @@ public extension NextcloudKit {
 
     // MARK: - Album Photo
 
+    /// Lists the photos and videos of an album in `collection`: one of the account's albums,
+    /// an album shared with it, or a place. Their DAV paths point into the album, not to the original files.
     func fetchAlbumPhotos(
         for album: String,
         account: String,

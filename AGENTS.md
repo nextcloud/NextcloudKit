@@ -59,6 +59,7 @@ NextcloudKit is consumed by multiple repos (Files, Notes and Talk on iOS, and th
 - Also provide an async variant named `<name>Async` that wraps the completion method in `withCheckedContinuation` and returns a named tuple (see `readSharesAsync` in `NextcloudKit+Share.swift`). Brand-new API areas may be written async-first (see `NextcloudKit+Governance.swift`), but never remove an existing completion-based method.
 - To gate behavior on server support, read the per-account capability store: `await NKCapabilities.shared.getCapabilities(for: account)`. New capability flags go in `NextcloudKit+Capabilities.swift` with the minimum server version noted in a comment (e.g. `// NC28`).
 - For logging use the `nkLog(...)` free functions from `Sources/NextcloudKit/Log/NKLog.swift`, not `print` or `os_log`.
+- When a PR adds or changes a public API area, update that area's row in the "Server APIs" table of `README.md` (under "What's inside") in the same PR: what the area offers, in plain words, and links to its source files. Nothing generates the README; the DocC site built by `documentation.yml` only covers the `///` comments in the code.
 
 ## Commit and Pull Request Guidelines
 
