@@ -56,9 +56,16 @@ struct AlbumCollaboratorsTests {
     }
 
     @Test func placeIsReadFromItsPath() {
-        let data = multistatus("/remote.php/dav/photos/bob/places/Vatican%20City/", """
-        <nc:last-photo>67</nc:last-photo><nc:nbItems>3</nc:nbItems>
-        """)
+        // As the server sends it: the properties a place lacks come in a second propstat with status 404.
+        let data = Data("""
+        <d:multistatus xmlns:d="DAV:" xmlns:nc="http://nextcloud.org/ns">
+          <d:response>
+            <d:href>/remote.php/dav/photos/bob/places/Vatican%20City/</d:href>
+            <d:propstat><d:prop><nc:last-photo>67</nc:last-photo><nc:nbItems>3</nc:nbItems></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat>
+            <d:propstat><d:prop><nc:location/><nc:dateRange/><nc:collaborators/></d:prop><d:status>HTTP/1.1 404 Not Found</d:status></d:propstat>
+          </d:response>
+        </d:multistatus>
+        """.utf8)
         let url = URL(string: "https://example.com/remote.php/dav/photos/bob/places/")!
         let place = NextcloudKit.shared.parseAlbumsXML(account: "bob", data: data, collectionURL: url).first
         #expect(place?.collection == .places)
