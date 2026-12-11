@@ -4,6 +4,12 @@
     "\"%@\" is a forbidden name." : {
       "comment" : "Error message when the server reserves a name. %@ is the name.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\"%@\" اسم محظور."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2303,6 +2309,12 @@
     "Normal" : {
       "comment" : "Default log level.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "عادي"
+          }
+        },
         "ast" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3515,6 +3527,12 @@
     "The request was cancelled." : {
       "comment" : "Error message when a request was cancelled.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تم إلغاء الطلب."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4503,6 +4521,12 @@
     "This name isn't allowed." : {
       "comment" : "Error message when the server rejects a file or folder name.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "هذا الاسم غير مسموح به."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4741,6 +4765,12 @@
     "Verbose" : {
       "comment" : "Log level that logs everything, for debugging.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مفصّل"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",

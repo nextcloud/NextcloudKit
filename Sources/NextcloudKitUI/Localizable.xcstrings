@@ -4,6 +4,12 @@
     "%lld groups" : {
       "comment" : "Recipient summary for multiple groups.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld مجموعات"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -38,6 +44,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld gruppi"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld talde"
           }
         },
         "fr" : {
@@ -123,6 +135,12 @@
     "%lld links" : {
       "comment" : "Recipient summary for multiple public links.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld روابط"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -242,6 +260,12 @@
     "%lld people" : {
       "comment" : "Recipient summary for multiple people.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld أشخاص"
+          }
+        },
         "cs_CZ" : {
           "stringUnit" : {
             "state" : "translated",
@@ -282,6 +306,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld inimest"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld pertsona"
           }
         },
         "fr" : {
@@ -367,6 +397,12 @@
     "1 group" : {
       "comment" : "Recipient summary for one group.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مجموعة واحدة"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -486,6 +522,12 @@
     "1 link" : {
       "comment" : "Recipient summary for one public link.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "رابط واحد"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -605,6 +647,12 @@
     "1 person" : {
       "comment" : "Recipient summary for one person.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "شخص واحد"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -724,6 +772,12 @@
     "Accounts" : {
       "comment" : "Navigation title for the list of configured Nextcloud accounts.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الحسابات"
+          }
+        },
         "cs_CZ" : {
           "stringUnit" : {
             "state" : "translated",
@@ -855,6 +909,12 @@
     "Accounts from other Apps" : {
       "comment" : "Button label\nNavigation bar title",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حسابات من تطبيقات أخرى"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -974,6 +1034,12 @@
     "Add a label" : {
       "comment" : "Placeholder for the optional label of a public share.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إضافة تسمية"
+          }
+        },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1619,6 +1685,12 @@
     "Apply permissions to all recipients?" : {
       "comment" : "Confirmation title shown before replacing every recipient's individual permissions.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تطبيق الصلاحيات على جميع المستلمين؟"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1738,6 +1810,12 @@
     "Apply to all" : {
       "comment" : "Button that confirms applying top-level permissions to every recipient.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تطبيق على الجميع"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4286,6 +4364,12 @@
     "Couldn't load shares" : {
       "comment" : "Full-screen error title when the share list fails to load.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعذّر تحميل المشاركات"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4405,6 +4489,12 @@
     "Custom link" : {
       "comment" : "Heading of the editable public-link token row.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "رابط مخصص"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5488,6 +5578,12 @@
     "Delete recipient" : {
       "comment" : "Button that removes only the selected recipient from a unified share.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حذف المستلم"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5607,6 +5703,12 @@
     "Delete recipient?" : {
       "comment" : "Title of the recipient removal confirmation dialog.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حذف المستلم؟"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6037,6 +6139,12 @@
     "Delete share?" : {
       "comment" : "Title of the delete confirmation dialog.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حذف المشاركة؟"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6156,6 +6264,12 @@
     "Failed to update share." : {
       "comment" : "Shown when a share modification fails.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعذّر تحديث المشاركة."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6275,6 +6389,12 @@
     "Flashlight" : {
       "comment" : "Accessibility label of the button which toggles the flashlight while scanning a QR code.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "المصباح"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6364,6 +6484,12 @@
     "For people who already have access" : {
       "comment" : "Subtitle explaining that an internal link works only for people who already have access.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "للأشخاص الذين لديهم حق الوصول مسبقًا"
+          }
+        },
         "cs_CZ" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6615,6 +6741,12 @@
     "Hide recipients" : {
       "comment" : "Accessibility label for collapsing a share's recipient list.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إخفاء المستلمين"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7022,12 +7154,6 @@
             "value" : "Интерна веза"
           }
         },
-        "sr-Latn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Interna veza"
-          }
-        },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7099,6 +7225,12 @@
     "Invited People" : {
       "comment" : "Audience option for specific recipients.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الأشخاص المدعوون"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8002,6 +8134,12 @@
     "Log in with QR code" : {
       "comment" : "Button label which opens the QR code scanner in the login view.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تسجيل الدخول برمز QR"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8186,6 +8324,12 @@
     "Login Failed" : {
       "comment" : "Alert title",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فشل تسجيل الدخول"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8305,6 +8449,12 @@
     "No recipients" : {
       "comment" : "Recipient summary when a share has no recipients.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا يوجد مستلمون"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8525,6 +8675,12 @@
     "Not Shared Yet" : {
       "comment" : "Empty-state title shown when a file or folder has no unified shares.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم تتم المشاركة بعد"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8638,6 +8794,12 @@
     "OK" : {
       "comment" : "Button label for error alert dismissal.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "موافق"
+          }
+        },
         "cs_CZ" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8678,6 +8840,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sobib"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ados"
           }
         },
         "fr" : {
@@ -8775,6 +8943,12 @@
     "Open Settings" : {
       "comment" : "Button label in the login error alert which opens the system settings of the app.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فتح الإعدادات"
+          }
+        },
         "cs_CZ" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9900,6 +10074,12 @@
     "Refresh link" : {
       "comment" : "Accessibility label for regenerating the public-link token.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تحديث الرابط"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10019,6 +10199,12 @@
     "Remove password" : {
       "comment" : "Destructive action that removes the password from a share.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إزالة كلمة المرور"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11270,6 +11456,12 @@
     "Scan QR Code" : {
       "comment" : "Navigation bar title",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مسح رمز QR"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11304,6 +11496,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Skaneeri QR-koodi"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eskaneatu QR kodea"
           }
         },
         "fr" : {
@@ -11389,6 +11587,12 @@
     "Select a server" : {
       "comment" : "Label of the server picker in the login view before a server was picked.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اختر خادمًا"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12053,6 +12257,12 @@
     "Server Address" : {
       "comment" : "Label for text field.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "عنوان الخادم"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12771,6 +12981,12 @@
     "Share \"%@\"" : {
       "comment" : "Share editor title; placeholder is the shared file or folder name.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مشاركة \"%@\""
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13123,6 +13339,12 @@
     "Share Folder" : {
       "comment" : "Empty-state button that starts sharing a folder.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مشاركة المجلد"
+          }
+        },
         "bg_BG" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13296,6 +13518,12 @@
     "Show recipients" : {
       "comment" : "Accessibility label for expanding a share's recipient list.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إظهار المستلمين"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13534,6 +13762,12 @@
     "The camera is not available." : {
       "comment" : "Error message when the camera cannot be used to scan a login QR code.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الكاميرا غير متاحة."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
