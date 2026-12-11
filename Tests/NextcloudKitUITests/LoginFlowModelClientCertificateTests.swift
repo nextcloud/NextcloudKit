@@ -23,6 +23,15 @@ struct LoginFlowModelClientCertificateTests {
     private let certificateRequired = NKError(errorCode: NSURLErrorClientCertificateRequired)
     private let forbidden = NKError(statusCode: 403, fallbackDescription: "Forbidden")
 
+    /// A 403 from the login host after it asked for a certificate, as CFNetwork reports one after a certificate was sent.
+    private func forbiddenAfterCertificateRequest() -> NKError {
+        let url = URL(string: "https://cloud.example.com/status.php")!
+
+        NKClientCertificateChallengeLog.shared.recordChallenge(host: NKClientCertificateHost(url: url)!, presentedFingerprint: "abc")
+
+        return NKError(error: NSError(domain: NSURLErrorDomain, code: NSURLErrorClientCertificateRequired, userInfo: [NSURLErrorFailingURLErrorKey: url]))
+    }
+
     private func makeStore() -> NKClientIdentityStore {
         NKClientIdentityStore(keychain: NKInMemoryClientIdentityKeychain(), groupIdentifier: "test.\(UUID().uuidString)")
     }
@@ -197,14 +206,15 @@ struct LoginFlowModelClientCertificateTests {
 
     @Test func refusedAccessOffersImportAndRetries() async throws {
         let recorder = Recorder()
-        recorder.errors = [forbidden]
+        let refusal = forbiddenAfterCertificateRequest()
+        recorder.errors = [refusal]
         let model = makeModel(store: makeStore(), recorder: recorder)
 
         model.handleLoginCode(loginCode)
 
         try await waitUntil { model.isPresentingAlert }
 
-        #expect(forbidden.kind == .forbidden)
+        #expect(refusal.kind == .forbidden)
         #expect(model.alertClientCertificateImport?.host.absoluteString == "https://cloud.example.com")
         #expect(model.errorMessage == ClientCertificateImportRequest.refusedAccessMessage)
         #expect(model.clientCertificateImport == nil)
@@ -226,7 +236,7 @@ struct LoginFlowModelClientCertificateTests {
 
     @Test func cancelledOfferedImportEndsQuietly() async throws {
         let recorder = Recorder()
-        recorder.errors = [forbidden]
+        recorder.errors = [forbiddenAfterCertificateRequest()]
         let model = makeModel(store: makeStore(), recorder: recorder)
 
         model.handleLoginCode(loginCode)
@@ -256,9 +266,22 @@ struct LoginFlowModelClientCertificateTests {
         #expect(model.alertClientCertificateImport == nil)
     }
 
-    @Test func refusedAccessWithoutImportOffersNothing() async throws {
+    @Test func refusedAccessFromAHostThatNeverAskedOffersNothing() async throws {
         let recorder = Recorder()
         recorder.errors = [forbidden]
+        let model = makeModel(store: makeStore(), recorder: recorder)
+
+        model.handleLoginCode(loginCode)
+
+        try await waitUntil { model.isPresentingAlert }
+
+        #expect(model.alertClientCertificateImport == nil)
+        #expect(model.errorMessage != ClientCertificateImportRequest.refusedAccessMessage)
+    }
+
+    @Test func refusedAccessWithoutImportOffersNothing() async throws {
+        let recorder = Recorder()
+        recorder.errors = [forbiddenAfterCertificateRequest()]
         let model = makeModel(offersImport: false, store: makeStore(), recorder: recorder)
 
         model.handleLoginCode(loginCode)

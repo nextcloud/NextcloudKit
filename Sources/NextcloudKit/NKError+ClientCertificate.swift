@@ -9,6 +9,11 @@ public extension NKError {
     var isClientCertificateError: Bool {
         kind == .clientCertificateRequired || kind == .clientCertificateRejected
     }
+
+    /// Whether the failing host asked this process for a client certificate during a TLS handshake, so a 403 may be about one.
+    var hostRequestedClientCertificate: Bool {
+        NKClientCertificateChallengeLog.shared.state(for: failingURL) != nil
+    }
 }
 
 ///

@@ -404,7 +404,7 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
     /// A proxy in front of the server may refuse access with a plain 403 when the client certificate is missing.
     ///
     private func clientCertificateOffer(for error: NKError, host: URL?, retry: LoginStep?) -> ClientCertificateImportRequest? {
-        guard canImportClientCertificate, error.kind == .forbidden, let host, let retry else { return nil }
+        guard canImportClientCertificate, error.kind == .forbidden, error.hostRequestedClientCertificate, let host, let retry else { return nil }
 
         return ClientCertificateImportRequest(host: Self.refusingHost(of: error, requestedFor: host), error: error, retry: retry)
     }

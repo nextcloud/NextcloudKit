@@ -72,6 +72,15 @@ struct NKErrorClientCertificateTests {
         #expect(NKClientCertificateChallengeLog.shared.state(for: url)?.challengesSinceResponse == 1)
     }
 
+    @Test func hostRequestedClientCertificate() {
+        #expect(urlError(NSURLErrorNetworkConnectionLost).hostRequestedClientCertificate == false)
+
+        NKClientCertificateChallengeLog.shared.recordChallenge(host: host, presentedFingerprint: nil)
+
+        #expect(urlError(NSURLErrorNetworkConnectionLost).hostRequestedClientCertificate)
+        #expect(NKError(errorCode: 403).hostRequestedClientCertificate == false)
+    }
+
     @Test func hostThatAnsweredWithoutIdentityDoesNotRequireOne() {
         NKClientCertificateChallengeLog.shared.recordChallenge(host: host, presentedFingerprint: nil)
         NKClientCertificateChallengeLog.shared.recordChallenge(host: host, presentedFingerprint: nil)
