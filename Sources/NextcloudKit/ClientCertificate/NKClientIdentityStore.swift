@@ -276,6 +276,7 @@ public final class NKClientIdentityStore: @unchecked Sendable {
     /// Presents the identity to these hosts for requests of no account during a login: the entered address, the login page, the poll endpoint and the server it returns.
     ///
     /// Calling it again for the same identity adds hosts. Bind the identity once the account exists; the attempt is removed after a day otherwise.
+    /// Other login attempts and the identity kept for these hosts no longer go to them, so the certificate just imported is the one presented.
     ///
     public func setLoginAttempt(_ fingerprint: String, hosts: [URL]) throws(NKClientIdentityError) {
         let keys = hosts.compactMap { NKClientCertificateHost(url: $0)?.description }
@@ -284,6 +285,20 @@ public final class NKClientIdentityStore: @unchecked Sendable {
         defer { lock.unlock() }
 
         var bindings = try loadBindings()
+
+        // Attempts left without hosts held certificates this one replaces, so they go.
+        bindings.loginAttempts = bindings.loginAttempts.compactMap { attempt in
+            guard attempt.fingerprint != fingerprint, attempt.hosts.contains(where: keys.contains) else { return attempt }
+
+            var attempt = attempt
+            attempt.hosts.removeAll { keys.contains($0) }
+
+            return attempt.hosts.isEmpty ? nil : attempt
+        }
+
+        for key in keys where bindings.hosts[key] != fingerprint {
+            bindings.hosts[key] = nil
+        }
 
         let index = bindings.loginAttempts.firstIndex { $0.fingerprint == fingerprint } ?? {
             bindings.loginAttempts.append(.init(fingerprint: fingerprint, hosts: [], date: now()))
@@ -400,7 +415,7 @@ public final class NKClientIdentityStore: @unchecked Sendable {
     /// Answers a client certificate challenge with the identity bound to its host and port, or with default handling when there is none.
     ///
     /// The account's own identity comes first, then login attempts, host bindings and other accounts on the host.
-    /// The certificate authorities the server names break ties. A locked keychain cancels the challenge rather than continuing without a certificate.
+    /// The certificate authorities the server names break ties, except that a login presents the certificate imported for it. A locked keychain cancels the challenge rather than continuing without a certificate.
     ///
     public func resolve(_ challenge: URLAuthenticationChallenge, account: String?) -> (disposition: URLSession.AuthChallengeDisposition, credential: URLCredential?) {
         let space = challenge.protectionSpace
@@ -467,6 +482,9 @@ public final class NKClientIdentityStore: @unchecked Sendable {
         }
 
         let candidates = bindings.candidates(for: host, account: account, allowedHosts: account.flatMap { allowedHosts[$0] } ?? [])
+
+        // A login goes with the certificate imported for it, whatever authorities the server names.
+        let chosenForLogin = account == nil ? bindings.loginAttempts.filter { $0.hosts.contains(host.description) }.max { $0.date < $1.date }?.fingerprint : nil
         var fallback: Resolution?
 
         for fingerprint in candidates {
@@ -487,7 +505,7 @@ public final class NKClientIdentityStore: @unchecked Sendable {
             let resolution = Resolution.identity(credential.identity, intermediates: credential.intermediates, fingerprint: fingerprint)
             let issuers = Self.issuerNames(of: credential.certificate, intermediates: credential.intermediates)
 
-            if distinguishedNames.isEmpty || issuers.contains(where: distinguishedNames.contains) {
+            if fingerprint == chosenForLogin || distinguishedNames.isEmpty || issuers.contains(where: distinguishedNames.contains) {
                 return resolution
             }
 

@@ -229,6 +229,57 @@ struct NKClientIdentityStoreTests {
         #expect(keychain.identityCount == 1)
     }
 
+    @Test func newestLoginAttemptReplacesOlderOnesOnItsHosts() throws {
+        let (store, _) = ClientCertificateFixtures.makeStore()
+        let jane = try importJane(into: store)
+        let john = try importJohn(into: store)
+        let rootB = try #require(NKCertificateDERReader(der: johnCertificate())).issuer
+
+        try store.setLoginAttempt(john.fingerprint, hosts: [cloud, URL(string: "https://other.example.com")!])
+        try store.setLoginAttempt(jane.fingerprint, hosts: [cloud])
+
+        #expect(presented(store, host: "cloud.example.com", distinguishedNames: [rootB]) == jane.fingerprint)
+        #expect(presented(store, host: "other.example.com") == john.fingerprint)
+
+        try store.setLoginAttempt(jane.fingerprint, hosts: [URL(string: "https://other.example.com")!])
+
+        #expect(presented(store, host: "other.example.com") == jane.fingerprint)
+        #expect(store.identity(fingerprint: john.fingerprint) == nil)
+    }
+
+    @Test func loginPresentsItsImportOverAnotherAccountsCertificate() throws {
+        let (store, keychain) = ClientCertificateFixtures.makeStore()
+        let jane = try importJane(into: store)
+        let rootA = try #require(NKClientIdentityStore.parsePKCS12(ClientCertificateFixtures.intermediate, password: ClientCertificateFixtures.password).intermediates.first)
+        let rootAName = try #require(NKCertificateDERReader(der: SecCertificateCopyData(rootA) as Data)).issuer
+
+        try store.bind(jane.fingerprint, account: "a", serverURL: cloud)
+
+        let john = try importJohn(into: store)
+
+        try store.setLoginAttempt(john.fingerprint, hosts: [cloud])
+
+        #expect(presented(store, host: "cloud.example.com", distinguishedNames: [rootAName]) == john.fingerprint)
+        #expect(presented(store, host: "cloud.example.com", account: "a", distinguishedNames: [rootAName]) == jane.fingerprint)
+        #expect(keychain.identityCount == 2)
+    }
+
+    @Test func loginAttemptReplacesTheIdentityKeptForTheHost() throws {
+        let (store, _) = ClientCertificateFixtures.makeStore()
+        let jane = try importJane(into: store)
+        let rootA = try #require(NKClientIdentityStore.parsePKCS12(ClientCertificateFixtures.intermediate, password: ClientCertificateFixtures.password).intermediates.first)
+        let rootAName = try #require(NKCertificateDERReader(der: SecCertificateCopyData(rootA) as Data)).issuer
+
+        try store.bind(jane.fingerprint, account: "a", serverURL: cloud)
+        try store.unbind(account: "a", deleteIdentity: false)
+
+        let john = try importJohn(into: store)
+
+        try store.setLoginAttempt(john.fingerprint, hosts: [cloud])
+
+        #expect(presented(store, host: "cloud.example.com", distinguishedNames: [rootAName]) == john.fingerprint)
+    }
+
     @Test func certificateAuthoritiesBreakTies() throws {
         let (store, _) = ClientCertificateFixtures.makeStore()
         let jane = try importJane(into: store)
