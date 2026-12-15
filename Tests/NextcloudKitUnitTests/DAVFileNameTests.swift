@@ -21,6 +21,7 @@ struct DAVFileNameTests {
     func keepsSinglePathComponent() {
         #expect(davFileName(fromComponent: "..%2F..%2Fdocument.txt") == "..%2F..%2Fdocument.txt")
         #expect(davFileName(fromComponent: "a%2fb") == "a%2fb")
+        #expect(davFileName(fromComponent: "sub%2F%CC%81file.txt") == "sub%2F%CC%81file.txt")
         #expect(davFileName(fromComponent: "%2E%2E") == "%2E%2E")
         #expect(davFileName(fromComponent: "..") == "%2E%2E")
         #expect(davFileName(fromComponent: ".") == "%2E")

@@ -10,13 +10,17 @@ private func decodedDAVPathComponentMatches(_ escaped: String, _ decoded: String
     escaped.removingPercentEncoding?.utf8.elementsEqual(decoded.utf8) == true
 }
 
+private func isSingleDAVPathComponent(_ name: String) -> Bool {
+    // A combining mark can make a slash part of a larger Swift Character.
+    !name.utf8.contains(UInt8(ascii: "/")) && name != "." && name != ".."
+}
+
 /// Decodes the last component of a DAV href into a file name.
 /// A file name is a single path component: when the decoded value is not one (it contains a slash,
 /// or is "." or ".."), the escaped component is returned instead.
 func davFileName(fromComponent component: String) -> String {
     let decoded = component.removingPercentEncoding ?? ""
-    let isSinglePathComponent = !decoded.contains("/") && decoded != "." && decoded != ".."
-    if isSinglePathComponent {
+    if isSingleDAVPathComponent(decoded) {
         return decoded
     }
     // The escaped component has no slash; a literal "." or ".." is escaped as well.
@@ -797,9 +801,7 @@ public class NKDataFileXML: NSObject {
         var components: [String] = []
         for part in url.percentEncodedPath.utf8.split(separator: UInt8(ascii: "/")) {
             guard let name = String(decoding: part, as: UTF8.self).removingPercentEncoding,
-                  !name.contains("/"),
-                  name != ".",
-                  name != ".."
+                  isSingleDAVPathComponent(name)
             else { return nil }
             components.append(name)
         }

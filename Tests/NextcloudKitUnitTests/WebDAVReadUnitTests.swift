@@ -144,6 +144,7 @@ struct WebDAVReadUnitTests {
         trashRoot + trashResponse(trashPath + "%2E%2E"),
         trashRoot + trashResponse(trashPath + "sub/report.txt"),
         trashRoot + trashResponse(trashPath + "sub%2Freport.txt"),
+        trashRoot + trashResponse(trashPath + "sub%2F%CC%81file.txt"),
         trashRoot + trashResponse(trashPath + "valid") + trashResponse(trashPath + "report.txt", status: "404 Not Found"),
         trashRoot + "<response><href>\(trashPath)report.txt</href></response>"
     ]
