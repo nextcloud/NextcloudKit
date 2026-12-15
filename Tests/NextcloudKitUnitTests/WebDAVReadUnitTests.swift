@@ -183,12 +183,19 @@ struct WebDAVReadUnitTests {
     }
 
     @Test(arguments: [
-        ("/nextcloud install", "/nextcloud install"),
-        ("/nextcloud install", "/nextcloud%20install"),
-        ("/nextcloud%20install", "/nextcloud%20install"),
-        ("/nextcloud%20install", "/nextcloud%2520install")
+        ("/nextcloud install", "/nextcloud install", "/nextcloud install"),
+        ("/nextcloud install", "/nextcloud%20install", "/nextcloud install"),
+        ("/nextcloud%20install", "/nextcloud%20install", "/nextcloud%20install"),
+        ("/nextcloud%20install", "/nextcloud%2520install", "/nextcloud%20install"),
+        ("/my cloud/", "/my cloud", "/my cloud"),
+        ("/my%20cloud/", "/my%20cloud", "/my%20cloud"),
+        ("/my cloud//here", "/my cloud/here", "/my cloud/here"),
+        ("/sub/./cloud", "/sub/cloud", "/sub/cloud"),
+        ("/sub/../cloud", "/cloud", "/cloud"),
+        ("/sub/../my cloud", "/my cloud", "/my cloud"),
+        ("/sub/../cloud", "/sub/../cloud", "/cloud")
     ])
-    func trashWebroot(_ paths: (configured: String, returned: String)) async throws {
+    func trashWebroot(_ paths: (configured: String, returned: String, expected: String)) async throws {
         let host = "trash-\(UUID().uuidString.lowercased()).invalid"
         let account = UUID().uuidString
         let origin = "https://\(host)"
@@ -208,7 +215,7 @@ struct WebDAVReadUnitTests {
         #expect(result.error == .success)
         let item = try #require(result.items?.first)
         #expect(item.fileName == "a file.txt.d1")
-        #expect(item.filePath == origin + paths.configured + "/remote.php/dav/trashbin/backend user/trash/")
+        #expect(item.filePath == origin + paths.expected + "/remote.php/dav/trashbin/backend user/trash/")
     }
 
     private func makeKit(account: String, baseURL: String) -> NextcloudKit {

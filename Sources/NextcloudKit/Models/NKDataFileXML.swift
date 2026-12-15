@@ -809,25 +809,42 @@ public class NKDataFileXML: NSObject {
     func convertDataTrash(xmlData: Data, nkSession: NKSession, requestURL: URL) async -> [NKTrash]? {
         let xml = XML.parse(xmlData)
         guard let document = xml.element,
-              let origin = nkCommonInstance.getHostName(urlString: nkSession.urlBase),
-              let requestedPath = trashPathComponents(requestURL.absoluteString, origin: origin)
+              let origin = nkCommonInstance.getHostName(urlString: nkSession.urlBase)
         else { return nil }
         normalizeDAVResponseNamespaces(in: document)
 
-        // SabreDAV may leave the webroot literal while escaping the DAV path.
+        // SabreDAV may return the literal webroot, while a proxy may collapse separators
+        // and resolve dot segments. Only normalize those segments in the configured root.
         let encodedRoot = nkSession.urlBase.urlEncoded.flatMap { URLComponents(string: $0)?.percentEncodedPath } ?? ""
-        let rawRoot = encodedRoot.removingPercentEncoding ?? encodedRoot
+        let parts = encodedRoot.split(separator: "/")
+        var canonicalParts: [Substring] = []
+        for part in parts {
+            switch part {
+            case ".": continue
+            case "..": _ = canonicalParts.popLast()
+            default: canonicalParts.append(part)
+            }
+        }
+        let canonicalRoot = canonicalParts.map { "/" + $0 }.joined()
+        let collapsedRoot = parts.map { "/" + $0 }.joined()
+        let prefixes = [encodedRoot, collapsedRoot, canonicalRoot].flatMap { root in
+            [root, root.removingPercentEncoding ?? root]
+        }.filter { !$0.isEmpty && $0 != canonicalRoot }
+
         func normalizedHref(_ href: String) -> String {
-            guard !rawRoot.isEmpty, rawRoot != encodedRoot else { return href }
-            for prefix in ["", origin] {
-                let literal = prefix + rawRoot + "/"
+            let prefix = href.utf8.first == UInt8(ascii: "/") ? "" : origin
+            for root in prefixes {
+                let literal = prefix + root + "/"
                 if href.utf8.starts(with: literal.utf8) {
-                    return prefix + encodedRoot + "/" + String(decoding: href.utf8.dropFirst(literal.utf8.count), as: UTF8.self)
+                    let suffix = String(decoding: href.utf8.dropFirst(literal.utf8.count), as: UTF8.self)
+                    return prefix + canonicalRoot + "/" + suffix
                 }
             }
             return href
         }
 
+        guard let requestedPath = trashPathComponents(normalizedHref(requestURL.absoluteString), origin: origin)
+        else { return nil }
         let parent = origin + "/" + requestedPath.joined(separator: "/") + "/"
         var files: [NKTrash] = []
         var foundCollection = false
