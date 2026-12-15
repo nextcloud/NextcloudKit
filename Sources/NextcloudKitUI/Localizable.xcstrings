@@ -7527,7 +7527,7 @@
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Länk-token"
+            "value" : "Länktoken"
           }
         },
         "tr" : {
@@ -14627,7 +14627,7 @@
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Detta är inte en giltig inloggningskod."
+            "value" : "Det här är inte en giltig inloggningskod."
           }
         },
         "tr" : {
