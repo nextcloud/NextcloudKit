@@ -133,6 +133,7 @@ struct WebDAVReadUnitTests {
     }
 
     private static let invalidTrashResponses: [String] = [
+        trashResponse("/other/remote.php/dav/trashbin/backend%20user/trash/", type: "<collection/>"),
         trashResponse("/other/", type: "<collection/>"),
         trashResponse(trashPath),
         trashResponse(trashPath, type: "<collection/>", status: "403 Forbidden"),
@@ -179,6 +180,35 @@ struct WebDAVReadUnitTests {
         #expect(items.map(\.fileName) == ["100%.txt", "folder"])
         #expect(items.map(\.directory) == [false, true])
         #expect(items.first?.filePath.hasSuffix("/my cloud/remote.php/dav/trashbin/backend user/trash/old files/") == true)
+    }
+
+    @Test(arguments: [
+        ("/nextcloud install", "/nextcloud install"),
+        ("/nextcloud install", "/nextcloud%20install"),
+        ("/nextcloud%20install", "/nextcloud%20install"),
+        ("/nextcloud%20install", "/nextcloud%2520install")
+    ])
+    func trashWebroot(_ paths: (configured: String, returned: String)) async throws {
+        let host = "trash-\(UUID().uuidString.lowercased()).invalid"
+        let account = UUID().uuidString
+        let origin = "https://\(host)"
+        let kit = makeKit(account: account, baseURL: origin + paths.configured)
+        let path = paths.returned + "/remote.php/dav/trashbin/backend%20user/trash/"
+        let xml = """
+        <multistatus xmlns="DAV:">
+          \(Self.trashResponse(path, type: "<collection/>"))
+          \(Self.trashResponse(path + "a%20file.txt.d1"))
+        </multistatus>
+        """
+        TestURLProtocol.setReply(status: 207, data: Data(xml.utf8), forHost: host)
+        defer { TestURLProtocol.reset(forHost: host) }
+
+        let result = await kit.listingTrashAsync(showHiddenFiles: true, account: account)
+        #expect(result.responseData?.request?.httpMethod == "PROPFIND")
+        #expect(result.error == .success)
+        let item = try #require(result.items?.first)
+        #expect(item.fileName == "a file.txt.d1")
+        #expect(item.filePath == origin + paths.configured + "/remote.php/dav/trashbin/backend user/trash/")
     }
 
     private func makeKit(account: String, baseURL: String) -> NextcloudKit {

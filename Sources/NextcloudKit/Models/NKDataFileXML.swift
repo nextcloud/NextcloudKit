@@ -814,6 +814,20 @@ public class NKDataFileXML: NSObject {
         else { return nil }
         normalizeDAVResponseNamespaces(in: document)
 
+        // SabreDAV may leave the webroot literal while escaping the DAV path.
+        let encodedRoot = nkSession.urlBase.urlEncoded.flatMap { URLComponents(string: $0)?.percentEncodedPath } ?? ""
+        let rawRoot = encodedRoot.removingPercentEncoding ?? encodedRoot
+        func normalizedHref(_ href: String) -> String {
+            guard !rawRoot.isEmpty, rawRoot != encodedRoot else { return href }
+            for prefix in ["", origin] {
+                let literal = prefix + rawRoot + "/"
+                if href.utf8.starts(with: literal.utf8) {
+                    return prefix + encodedRoot + "/" + String(decoding: href.utf8.dropFirst(literal.utf8.count), as: UTF8.self)
+                }
+            }
+            return href
+        }
+
         let parent = origin + "/" + requestedPath.joined(separator: "/") + "/"
         var files: [NKTrash] = []
         var foundCollection = false
@@ -822,7 +836,7 @@ public class NKDataFileXML: NSObject {
             let resourceType = properties["d:resourcetype"]
             guard resourceType.element != nil,
                   let href = element["d:href"].element?.text,
-                  let path = trashPathComponents(href, origin: origin),
+                  let path = trashPathComponents(normalizedHref(href), origin: origin),
                   path.starts(with: requestedPath, by: { $0.utf8.elementsEqual($1.utf8) })
             else { return nil }
 
