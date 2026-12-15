@@ -779,36 +779,65 @@ public class NKDataFileXML: NSObject {
         return XML.Accessor(XML.Element(name: "d:prop", childElements: elements))
     }
 
-    func convertDataTrash(xmlData: Data, nkSession: NKSession, showHiddenFiles: Bool) async -> [NKTrash] {
-        var files: [NKTrash] = []
-        guard let baseUrl = self.nkCommonInstance.getHostName(urlString: nkSession.urlBase) else {
-            return files
+    private func trashPathComponents(_ href: String, origin: String) -> [String]? {
+        guard let url = URLComponents(string: href),
+              url.query == nil,
+              url.fragment == nil,
+              url.user == nil,
+              url.password == nil,
+              url.percentEncodedPath.hasPrefix("/")
+        else { return nil }
+
+        if url.scheme != nil || url.host != nil {
+            guard nkCommonInstance.getHostName(urlString: href)?.caseInsensitiveCompare(origin) == .orderedSame
+            else { return nil }
         }
+
+        // Split before decoding so an escaped slash cannot change the parent of an item.
+        var components: [String] = []
+        for part in url.percentEncodedPath.utf8.split(separator: UInt8(ascii: "/")) {
+            guard let name = String(decoding: part, as: UTF8.self).removingPercentEncoding,
+                  !name.contains("/"),
+                  name != ".",
+                  name != ".."
+            else { return nil }
+            components.append(name)
+        }
+        return components
+    }
+
+    func convertDataTrash(xmlData: Data, nkSession: NKSession, requestURL: URL) async -> [NKTrash]? {
         let xml = XML.parse(xmlData)
-        guard let document = xml.element else { return files }
+        guard let document = xml.element,
+              let origin = nkCommonInstance.getHostName(urlString: nkSession.urlBase),
+              let requestedPath = trashPathComponents(requestURL.absoluteString, origin: origin)
+        else { return nil }
         normalizeDAVResponseNamespaces(in: document)
-        let elements = xml["d:multistatus", "d:response"]
 
-        // The depth-1 listing begins with the requested resource itself.
-        for element in elements.dropFirst() {
-            var file = NKTrash()
-            if let href = element["d:href"].text {
-                var fileNamePath = href
-
-                if href.last == "/" {
-                    fileNamePath = String(href.dropLast())
-                }
-
-                // path
-                file.filePath = (fileNamePath as NSString).deletingLastPathComponent + "/"
-                file.filePath = file.filePath.removingPercentEncoding ?? ""
-                file.filePath = baseUrl + file.filePath
-
-                // fileName
-                file.fileName = davFileName(fromComponent: (fileNamePath as NSString).lastPathComponent)
-            }
-
+        let parent = origin + "/" + requestedPath.joined(separator: "/") + "/"
+        var files: [NKTrash] = []
+        var foundCollection = false
+        for element in xml["d:multistatus", "d:response"] {
             let properties = successfulDAVProperties(in: element)
+            let resourceType = properties["d:resourcetype"]
+            guard resourceType.element != nil,
+                  let href = element["d:href"].element?.text,
+                  let path = trashPathComponents(href, origin: origin),
+                  path.starts(with: requestedPath, by: { $0.utf8.elementsEqual($1.utf8) })
+            else { return nil }
+
+            // A depth-1 PROPFIND includes the collection itself, in no particular order.
+            let directory = resourceType["d:collection"].error == nil
+            if path.count == requestedPath.count {
+                guard directory, !foundCollection else { return nil }
+                foundCollection = true
+                continue
+            }
+            guard path.count == requestedPath.count + 1, let name = path.last else { return nil }
+
+            var file = NKTrash()
+            file.filePath = parent
+            file.fileName = name
 
             if let getlastmodified = properties["d:getlastmodified"].text,
                let date = getlastmodified.parsedDate(using: "EEE, dd MMM y HH:mm:ss zzz") {
@@ -819,8 +848,7 @@ public class NKDataFileXML: NSObject {
                 file.contentType = getcontenttype
             }
 
-            let resourcetypeElement = properties["d:resourcetype"]
-            if resourcetypeElement["d:collection"].error == nil {
+            if directory {
                 file.directory = true
                 file.contentType = "httpd/unix-directory"
             }
@@ -863,7 +891,7 @@ public class NKDataFileXML: NSObject {
             files.append(file)
         }
 
-        return files
+        return foundCollection ? files : nil
     }
 
     func convertDataComments(xmlData: Data) -> [NKComments] {
