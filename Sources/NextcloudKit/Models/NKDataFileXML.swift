@@ -10,13 +10,17 @@ private func decodedDAVPathComponentMatches(_ escaped: String, _ decoded: String
     escaped.removingPercentEncoding?.utf8.elementsEqual(decoded.utf8) == true
 }
 
+private func isSingleDAVPathComponent(_ name: String) -> Bool {
+    // A combining mark can make a slash part of a larger Swift Character.
+    !name.utf8.contains(UInt8(ascii: "/")) && name != "." && name != ".."
+}
+
 /// Decodes the last component of a DAV href into a file name.
 /// A file name is a single path component: when the decoded value is not one (it contains a slash,
 /// or is "." or ".."), the escaped component is returned instead.
 func davFileName(fromComponent component: String) -> String {
     let decoded = component.removingPercentEncoding ?? ""
-    let isSinglePathComponent = !decoded.contains("/") && decoded != "." && decoded != ".."
-    if isSinglePathComponent {
+    if isSingleDAVPathComponent(decoded) {
         return decoded
     }
     // The escaped component has no slash; a literal "." or ".." is escaped as well.
@@ -779,36 +783,94 @@ public class NKDataFileXML: NSObject {
         return XML.Accessor(XML.Element(name: "d:prop", childElements: elements))
     }
 
-    func convertDataTrash(xmlData: Data, nkSession: NKSession, showHiddenFiles: Bool) async -> [NKTrash] {
-        var files: [NKTrash] = []
-        guard let baseUrl = self.nkCommonInstance.getHostName(urlString: nkSession.urlBase) else {
-            return files
+    private func trashPathComponents(_ href: String, origin: String) -> [String]? {
+        guard let url = URLComponents(string: href),
+              url.query == nil,
+              url.fragment == nil,
+              url.user == nil,
+              url.password == nil,
+              url.percentEncodedPath.hasPrefix("/")
+        else { return nil }
+
+        if url.scheme != nil || url.host != nil {
+            guard nkCommonInstance.getHostName(urlString: href)?.caseInsensitiveCompare(origin) == .orderedSame
+            else { return nil }
         }
+
+        // Split before decoding so an escaped slash cannot change the parent of an item.
+        var components: [String] = []
+        for part in url.percentEncodedPath.utf8.split(separator: UInt8(ascii: "/")) {
+            guard let name = String(decoding: part, as: UTF8.self).removingPercentEncoding,
+                  isSingleDAVPathComponent(name)
+            else { return nil }
+            components.append(name)
+        }
+        return components
+    }
+
+    func convertDataTrash(xmlData: Data, nkSession: NKSession, requestURL: URL) async -> [NKTrash]? {
         let xml = XML.parse(xmlData)
-        guard let document = xml.element else { return files }
+        guard let document = xml.element,
+              let origin = nkCommonInstance.getHostName(urlString: nkSession.urlBase)
+        else { return nil }
         normalizeDAVResponseNamespaces(in: document)
-        let elements = xml["d:multistatus", "d:response"]
 
-        // The depth-1 listing begins with the requested resource itself.
-        for element in elements.dropFirst() {
-            var file = NKTrash()
-            if let href = element["d:href"].text {
-                var fileNamePath = href
-
-                if href.last == "/" {
-                    fileNamePath = String(href.dropLast())
-                }
-
-                // path
-                file.filePath = (fileNamePath as NSString).deletingLastPathComponent + "/"
-                file.filePath = file.filePath.removingPercentEncoding ?? ""
-                file.filePath = baseUrl + file.filePath
-
-                // fileName
-                file.fileName = davFileName(fromComponent: (fileNamePath as NSString).lastPathComponent)
+        // SabreDAV may return the literal webroot, while a proxy may collapse separators
+        // and resolve dot segments. Only normalize those segments in the configured root.
+        let encodedRoot = nkSession.urlBase.urlEncoded.flatMap { URLComponents(string: $0)?.percentEncodedPath } ?? ""
+        let parts = encodedRoot.split(separator: "/")
+        var canonicalParts: [Substring] = []
+        for part in parts {
+            switch part {
+            case ".": continue
+            case "..": _ = canonicalParts.popLast()
+            default: canonicalParts.append(part)
             }
+        }
+        let canonicalRoot = canonicalParts.map { "/" + $0 }.joined()
+        let collapsedRoot = parts.map { "/" + $0 }.joined()
+        let prefixes = [encodedRoot, collapsedRoot, canonicalRoot].flatMap { root in
+            [root, root.removingPercentEncoding ?? root]
+        }.filter { !$0.isEmpty && $0 != canonicalRoot }
 
+        func normalizedHref(_ href: String) -> String {
+            let prefix = href.utf8.first == UInt8(ascii: "/") ? "" : origin
+            for root in prefixes {
+                let literal = prefix + root + "/"
+                if href.utf8.starts(with: literal.utf8) {
+                    let suffix = String(decoding: href.utf8.dropFirst(literal.utf8.count), as: UTF8.self)
+                    return prefix + canonicalRoot + "/" + suffix
+                }
+            }
+            return href
+        }
+
+        guard let requestedPath = trashPathComponents(normalizedHref(requestURL.absoluteString), origin: origin)
+        else { return nil }
+        let parent = origin + "/" + requestedPath.joined(separator: "/") + "/"
+        var files: [NKTrash] = []
+        var foundCollection = false
+        for element in xml["d:multistatus", "d:response"] {
             let properties = successfulDAVProperties(in: element)
+            let resourceType = properties["d:resourcetype"]
+            guard resourceType.element != nil,
+                  let href = element["d:href"].element?.text,
+                  let path = trashPathComponents(normalizedHref(href), origin: origin),
+                  path.starts(with: requestedPath, by: { $0.utf8.elementsEqual($1.utf8) })
+            else { return nil }
+
+            // A depth-1 PROPFIND includes the collection itself, in no particular order.
+            let directory = resourceType["d:collection"].error == nil
+            if path.count == requestedPath.count {
+                guard directory, !foundCollection else { return nil }
+                foundCollection = true
+                continue
+            }
+            guard path.count == requestedPath.count + 1, let name = path.last else { return nil }
+
+            var file = NKTrash()
+            file.filePath = parent
+            file.fileName = name
 
             if let getlastmodified = properties["d:getlastmodified"].text,
                let date = getlastmodified.parsedDate(using: "EEE, dd MMM y HH:mm:ss zzz") {
@@ -819,8 +881,7 @@ public class NKDataFileXML: NSObject {
                 file.contentType = getcontenttype
             }
 
-            let resourcetypeElement = properties["d:resourcetype"]
-            if resourcetypeElement["d:collection"].error == nil {
+            if directory {
                 file.directory = true
                 file.contentType = "httpd/unix-directory"
             }
@@ -863,7 +924,7 @@ public class NKDataFileXML: NSObject {
             files.append(file)
         }
 
-        return files
+        return foundCollection ? files : nil
     }
 
     func convertDataComments(xmlData: Data) -> [NKComments] {
