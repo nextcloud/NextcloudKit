@@ -439,7 +439,25 @@ public class NKDataFileXML: NSObject {
                 isFilesRoot = location.isFilesRoot
             }
 
-            let properties = successfulDAVProperties(in: element)
+            // Listings accept all 2xx values. Only an HTTP 200 group can confirm a lock.
+            var unconfirmed = Set<String>()
+            let properties = successfulDAVProperties(in: element) { status, nodes in
+                if status != "HTTP/1.1 200 OK",
+                   status.range(of: #"^HTTP/[0-9]+(?:\.[0-9]+)? 200(?: .*)?\z"#, options: .regularExpression) == nil {
+                    unconfirmed.formUnion(nodes.map(\.name))
+                }
+            }
+            let lock = properties["nc:lock"].element
+
+            func recordLockProperty(_ key: NKProperties, _ node: XML.Element) {
+                guard declaredPrefixes,
+                      lock != nil,
+                      node.childElements.isEmpty,
+                      node.CDATA == nil,
+                      !unconfirmed.contains(node.name)
+                else { return }
+                file.explicitLockProperties.insert(key)
+            }
 
             if let getlastmodified = properties["d:getlastmodified"].text,
                let date = getlastmodified.parsedDate(using: "EEE, dd MMM y HH:mm:ss zzz") {
@@ -454,8 +472,11 @@ public class NKDataFileXML: NSObject {
                 file.uploadDate = Date(timeIntervalSince1970: uploadtime)
             }
 
-            if let getetag = properties["d:getetag"].text {
+            if let node = properties["d:getetag"].element, let getetag = node.text {
                 file.etag = getetag.replacingOccurrences(of: "\"", with: "")
+                if getetag == file.etag || getetag == "\"\(file.etag)\"" {
+                    recordLockProperty(.getetag, node)
+                }
             }
 
             if let getcontenttype = properties["d:getcontenttype"].text {
@@ -513,8 +534,9 @@ public class NKDataFileXML: NSObject {
                 file.permissions = permissions
             }
 
-            if let ocId = properties["oc:id"].text {
+            if let node = properties["oc:id"].element, let ocId = node.text {
                 file.ocId = ocId
+                recordLockProperty(.id, node)
             }
 
             if let fileId = properties["oc:fileid"].text {
@@ -563,25 +585,34 @@ public class NKDataFileXML: NSObject {
                 file.richWorkspace = richWorkspace
             }
 
-            if let lock = properties["nc:lock"].int {
-                file.lock = lock > 0
+            if let lock {
+                // files_lock serializes false as an empty element.
+                let value = lock.text ?? "0"
+                file.lock = (Int(value) ?? 0) > 0
+                if value == "0" || value == "1" {
+                    recordLockProperty(.lock, lock)
+                }
             }
 
-            if let lockOwner = properties["nc:lock-owner"].text {
+            if let node = properties["nc:lock-owner"].element, let lockOwner = node.text {
                 file.lockOwner = lockOwner
+                recordLockProperty(.lockowner, node)
             }
             if let lockOwnerEditor = properties["nc:lock-owner-editor"].text {
                 file.lockOwnerEditor = lockOwnerEditor
             }
-            if let lockOwnerType = properties["nc:lock-owner-type"].int {
+            if let node = properties["nc:lock-owner-type"].element, let value = node.text, let lockOwnerType = Int(value) {
                 file.lockOwnerType = lockOwnerType
+                if value == String(lockOwnerType) {
+                    recordLockProperty(.lockownertype, node)
+                }
             }
             if let lockOwnerDisplayName = properties["nc:lock-owner-displayname"].text {
                 file.lockOwnerDisplayName = lockOwnerDisplayName
             }
-            file.lockToken = properties["nc:lock-token"].text
-            if declaredPrefixes, properties["nc:lock"].element != nil {
-                file.explicitLockProperties = Self.explicitLockProperties(in: properties, for: file)
+            if let node = properties["nc:lock-token"].element, let token = node.text {
+                file.lockToken = token
+                recordLockProperty(.lockToken, node)
             }
             if let lockTime = properties["nc:lock-time"].int {
                 file.lockTime = Date(timeIntervalSince1970: TimeInterval(lockTime))
@@ -780,42 +811,18 @@ public class NKDataFileXML: NSObject {
         return "{\(namespace)}\(localName)"
     }
 
-    private static func explicitLockProperties(in properties: XML.Accessor, for file: NKFile) -> Set<NKProperties> {
-        var explicit: Set<NKProperties> = []
-
-        func record(_ key: NKProperties, _ name: String, _ value: String) {
-            guard let node = properties[name].element,
-                  node.childElements.isEmpty,
-                  node.CDATA == nil,
-                  let raw = node.text,
-                  raw == value || (key == .getetag && raw == "\"\(value)\""),
-                  let group = node.parentElement?.parentElement,
-                  let status = XML.Accessor(group)["d:status"].text,
-                  status.range(of: #"^HTTP/[0-9]+(?:\.[0-9]+)? 200(?: .*)?\z"#, options: .regularExpression) != nil
-            else { return }
-            explicit.insert(key)
-        }
-
-        record(.lock, "nc:lock", file.lock ? "1" : "0")
-        record(.id, "oc:id", file.ocId)
-        record(.lockowner, "nc:lock-owner", file.lockOwner)
-        record(.lockownertype, "nc:lock-owner-type", String(file.lockOwnerType))
-        record(.getetag, "d:getetag", file.etag)
-        if let token = file.lockToken {
-            record(.lockToken, "nc:lock-token", token)
-        }
-        return explicit
-    }
-
-    private func successfulDAVProperties(in response: XML.Accessor) -> XML.Accessor {
+    private func successfulDAVProperties(in response: XML.Accessor, inspectGroup: ((String, [XML.Element]) -> Void)? = nil) -> XML.Accessor {
         let elements = response["d:propstat"].flatMap { propstat -> [XML.Element] in
-            guard let status = propstat["d:status"].text?.split(whereSeparator: \.isWhitespace).dropFirst().first,
-                  let code = Int(status),
+            guard let status = propstat["d:status"].text,
+                  let value = status.split(whereSeparator: \.isWhitespace).dropFirst().first,
+                  let code = Int(value),
                   (200..<300).contains(code)
             else {
                 return []
             }
-            return propstat["d:prop"].element?.childElements ?? []
+            let properties = propstat["d:prop"].element?.childElements ?? []
+            inspectGroup?(status, properties)
+            return properties
         }
 
         return XML.Accessor(XML.Element(name: "d:prop", childElements: elements))
