@@ -89,6 +89,108 @@ struct WebDAVReadUnitTests {
         #expect(repeated.responseData?.request?.url?.absoluteString == expectedURL)
     }
 
+    private func readLock(
+        _ responses: String,
+        depth: String = "0",
+        options: NKRequestOptions = NKRequestOptions(includeLockToken: true),
+        requestBody: Data? = nil,
+        status: Int = 207
+    ) async throws -> (files: [NKFile], body: String, error: NKError) {
+        let host = "lock-\(UUID().uuidString.lowercased()).invalid"
+        let account = UUID().uuidString
+        let origin = "https://\(host)"
+        let kit = makeKit(account: account, baseURL: origin)
+        let xml = """
+        <multistatus xmlns="DAV:" xmlns:o="http://owncloud.org/ns" xmlns:n="http://nextcloud.org/ns">
+            \(responses)
+        </multistatus>
+        """
+        TestURLProtocol.setReply(status: status, data: Data(xml.utf8), forHost: host)
+        defer { TestURLProtocol.reset(forHost: host) }
+        let result = await kit.readFileOrFolderAsync(
+            serverUrlFileName: origin + "/remote.php/dav/files/backend user/doc",
+            depth: depth,
+            requestBody: requestBody,
+            account: account,
+            options: options
+        )
+        let request = try #require(result.responseData?.request)
+        #expect(request.httpMethod == "PROPFIND")
+        #expect(request.value(forHTTPHeaderField: "Depth") == depth)
+        return (result.files ?? [], String(decoding: try #require(request.httpBody), as: UTF8.self), result.error)
+    }
+
+    private static func lockResponse(_ token: String, status: Int = 200, id: String = "<o:id>doc-id</o:id>") -> String {
+        """
+        <response>
+            <href>/remote.php/dav/files/backend%20user/doc</href>
+            <propstat><prop>\(id)<n:lock>1</n:lock><n:lock-owner-type>2</n:lock-owner-type></prop><status>HTTP/1.1 200 OK</status></propstat>
+            <propstat><prop>\(token)</prop><status>HTTP/1.1 \(status) Result</status></propstat>
+        </response>
+        """
+    }
+
+    private static let token = "<n:lock-token>files_lock/a&amp;b</n:lock-token>"
+
+    @Test(arguments: [true, false], ["0", "1"])
+    func lockTokenRequiresExplicitSingleFileRead(optIn: Bool, depth: String) async throws {
+        let options = NKRequestOptions(includeLockToken: optIn)
+        let result = try await readLock(Self.lockResponse(Self.token), depth: depth, options: options)
+        let requested = optIn && depth == "0"
+        #expect(result.error == .success)
+        #expect(result.body.contains("<nc:lock-token/>") == requested)
+        #expect(result.body.contains("xmlns:nc=\"http://nextcloud.org/ns\""))
+        let file = try #require(result.files.first)
+        #expect(file.ocId == "doc-id")
+        #expect(file.lock)
+        #expect(file.lockToken == (requested ? "files_lock/a&b" : nil))
+    }
+
+    @Test(arguments: [
+        lockResponse(""),
+        lockResponse("<n:lock-token/>"),
+        lockResponse(token + token),
+        lockResponse("<n:lock-token>first<n:other/>second</n:lock-token>"),
+        lockResponse("<nc:lock-token>unbound</nc:lock-token>"),
+        lockResponse(token, id: "<oc:id>unbound</oc:id>"),
+        lockResponse("<n:lock-token>value<![CDATA[other]]></n:lock-token>"),
+        lockResponse("<n:lock-token xmlns:n=\"urn:other\">secret</n:lock-token>"),
+        lockResponse(token, status: 404),
+        lockResponse(token, status: 201),
+        lockResponse(token, id: ""),
+        lockResponse(token, id: "<o:id>one</o:id><o:id>two</o:id>"),
+        lockResponse(token, id: "<o:id>doc<o:other/></o:id>"),
+        lockResponse(token, id: "<o:id>doc<![CDATA[other]]></o:id>")
+    ])
+    func ignoresUnverifiedLockTokens(_ xml: String) async throws {
+        let result = try await readLock(xml)
+        let file = try #require(result.files.first)
+        #expect(file.lockToken == nil)
+    }
+
+    @Test(arguments: [lockResponse(token) + lockResponse(token), lockResponse(token) + "<response>"])
+    func rejectsAmbiguousLockReads(_ xml: String) async throws {
+        let result = try await readLock(xml)
+        #expect(result.files.isEmpty)
+    }
+
+    @Test func tokenRequestKeepsTheSelectedProperties() async throws {
+        let options = NKRequestOptions(createProperties: [.id, .getetag], removeProperties: [.getetag], includeLockToken: true)
+        let result = try await readLock(Self.lockResponse(Self.token), options: NKRequestOptions(copying: options))
+        #expect(result.body.contains("<id "))
+        #expect(!result.body.contains("getetag"))
+        #expect(result.body.contains("<nc:lock-token/>"))
+        #expect(result.files.first?.lockToken == "files_lock/a&b")
+    }
+
+    @Test func lockReadRespectsCustomRequestAndServerErrors() async throws {
+        let body = "<d:propfind xmlns:d=\"DAV:\"><d:allprop/></d:propfind>"
+        let result = try await readLock(Self.lockResponse(Self.token), requestBody: Data(body.utf8), status: 503)
+        #expect(result.body == body)
+        #expect(result.error.errorCode == 503)
+        #expect(result.files.isEmpty)
+    }
+
     private static let trashPath = "/my%20cloud/remote.php/dav/trashbin/backend%20user/trash/"
 
     private static func trashResponse(_ href: String, type: String = "", status: String = "200 OK") -> String {
