@@ -388,7 +388,8 @@ public extension NextcloudKit {
         } else if depth != "0", serverUrlFileName.last != "/" {
             serverUrlFileName = serverUrlFileName + "/"
         }
-        let includeLockToken = options.includeLockToken && depth == "0"
+        let removeProperties = depth == "0" ? options.removeProperties : options.removeProperties + [.lockToken]
+        let parseLockToken = options.createProperties?.contains(.lockToken) == true && !removeProperties.contains(.lockToken)
         let method = HTTPMethod(rawValue: "PROPFIND")
         headers.update(name: "Depth", value: depth)
         var urlRequest: URLRequest
@@ -405,8 +406,7 @@ public extension NextcloudKit {
             } else {
                 urlRequest.httpBody = NKDataFileXML(nkCommonInstance: self.nkCommonInstance).getRequestBodyFile(
                     createProperties: options.createProperties,
-                    removeProperties: options.removeProperties,
-                    includeLockToken: includeLockToken
+                    removeProperties: removeProperties
                 ).data(using: .utf8)
             }
         } catch {
@@ -431,7 +431,7 @@ public extension NextcloudKit {
                             showHiddenFiles: showHiddenFiles,
                             includeHiddenFiles: includeHiddenFiles,
                             requestURL: response.response?.url ?? response.request?.url,
-                            includeLockToken: includeLockToken
+                            parseLockToken: parseLockToken
                         )
                         options.queue.async { completion(account, files, response, .success) }
                     }

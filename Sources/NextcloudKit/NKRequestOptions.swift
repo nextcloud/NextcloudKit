@@ -16,8 +16,6 @@ final public class NKRequestOptions: NSObject, @unchecked Sendable {
     public let taskDescription: String?
     public let createProperties: [NKProperties]?
     public let removeProperties: [NKProperties]
-    /// Request and parse the lock token on depth-zero WebDAV reads. Custom request bodies are sent unchanged.
-    public let includeLockToken: Bool
     public let checkInterceptor: Bool
     public let paginate: Bool
     public let paginateToken: String?
@@ -35,7 +33,6 @@ final public class NKRequestOptions: NSObject, @unchecked Sendable {
                 taskDescription: String? = nil,
                 createProperties: [NKProperties]? = nil,
                 removeProperties: [NKProperties] = [],
-                includeLockToken: Bool = false,
                 checkInterceptor: Bool = true,
                 paginate: Bool = false,
                 paginateToken: String? = nil,
@@ -53,7 +50,6 @@ final public class NKRequestOptions: NSObject, @unchecked Sendable {
         self.taskDescription = taskDescription
         self.createProperties = createProperties
         self.removeProperties = removeProperties
-        self.includeLockToken = includeLockToken
         self.checkInterceptor = checkInterceptor
         self.paginate = paginate
         self.paginateToken = paginateToken
@@ -75,7 +71,6 @@ final public class NKRequestOptions: NSObject, @unchecked Sendable {
             taskDescription: options.taskDescription,
             createProperties: options.createProperties,
             removeProperties: options.removeProperties,
-            includeLockToken: options.includeLockToken,
             checkInterceptor: options.checkInterceptor,
             paginate: options.paginate,
             paginateToken: options.paginateToken,

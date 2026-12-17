@@ -73,17 +73,11 @@ public class NKDataFileXML: NSObject {
     """
 
     public func getRequestBodyFile(createProperties: [NKProperties]?, removeProperties: [NKProperties] = []) -> String {
-        getRequestBodyFile(createProperties: createProperties, removeProperties: removeProperties, includeLockToken: false)
-    }
-
-    func getRequestBodyFile(createProperties: [NKProperties]?, removeProperties: [NKProperties], includeLockToken: Bool) -> String {
-        let properties = NKProperties.properties(createProperties: createProperties, removeProperties: removeProperties)
-        let token = includeLockToken ? "<nc:lock-token/>" : ""
         let request = """
         <?xml version=\"1.0\" encoding=\"UTF-8\"?>
         <d:propfind xmlns:d=\"DAV:\" xmlns:oc=\"http://owncloud.org/ns\" xmlns:nc=\"http://nextcloud.org/ns\">
             <d:prop>
-        """ + properties + token + """
+        """ + NKProperties.properties(createProperties: createProperties, removeProperties: removeProperties) + """
             </d:prop>
         </d:propfind>
         """
@@ -167,7 +161,7 @@ public class NKDataFileXML: NSObject {
         <?xml version=\"1.0\"?>
         <oc:filter-files xmlns:d=\"DAV:\" xmlns:oc=\"http://owncloud.org/ns\" xmlns:nc=\"http://nextcloud.org/ns\">
             <d:prop>
-        """ + NKProperties.properties(createProperties: createProperties, removeProperties: removeProperties) + """
+        """ + NKProperties.listingProperties(createProperties: createProperties, removeProperties: removeProperties) + """
             </d:prop>
             <oc:filter-rules>
                 \(rule)
@@ -184,7 +178,7 @@ public class NKDataFileXML: NSObject {
         <d:basicsearch>
             <d:select>
                 <d:prop>
-        """ + NKProperties.properties(createProperties: createProperties, removeProperties: removeProperties) + """
+        """ + NKProperties.listingProperties(createProperties: createProperties, removeProperties: removeProperties) + """
                 </d:prop>
             </d:select>
             <d:from>
@@ -212,7 +206,7 @@ public class NKDataFileXML: NSObject {
         <d:basicsearch>
             <d:select>
                 <d:prop>
-        """ + NKProperties.properties(createProperties: createProperties, removeProperties: removeProperties) + """
+        """ + NKProperties.listingProperties(createProperties: createProperties, removeProperties: removeProperties) + """
                 </d:prop>
             </d:select>
             <d:from>
@@ -240,7 +234,7 @@ public class NKDataFileXML: NSObject {
         <d:basicsearch>
         <d:select>
             <d:prop>
-        """ + NKProperties.properties(createProperties: createProperties, removeProperties: removeProperties) + """
+        """ + NKProperties.listingProperties(createProperties: createProperties, removeProperties: removeProperties) + """
             </d:prop>
         </d:select>
             <d:from>
@@ -374,7 +368,7 @@ public class NKDataFileXML: NSObject {
         showHiddenFiles: Bool,
         includeHiddenFiles: [String],
         requestURL: URL?,
-        includeLockToken: Bool = false
+        parseLockToken: Bool = false
     ) async -> [NKFile] {
         var files: [NKFile] = []
         var filesRootResponses: [NKFile] = []
@@ -408,10 +402,10 @@ public class NKDataFileXML: NSObject {
         let filesRoot = (components: filesRootComponents, userId: davUserId)
         let xml = XML.parse(xmlData)
         guard let document = xml.element else { return files }
-        normalizeDAVResponseNamespaces(in: document, requireDeclaredPrefixes: includeLockToken)
+        normalizeDAVResponseNamespaces(in: document, requireDeclaredPrefixes: parseLockToken)
         let elements = xml["d:multistatus", "d:response"]
         // Check before filtering hidden files so a second response cannot be overlooked.
-        guard !includeLockToken || elements.element != nil else { return [] }
+        guard !parseLockToken || elements.element != nil else { return [] }
 
         for element in elements {
             var file = NKFile()
@@ -448,7 +442,7 @@ public class NKDataFileXML: NSObject {
                 isFilesRoot = location.isFilesRoot
             }
 
-            let properties = successfulDAVProperties(in: element, requireOK: includeLockToken)
+            let properties = successfulDAVProperties(in: element, requireOK: parseLockToken)
 
             if let getlastmodified = properties["d:getlastmodified"].text,
                let date = getlastmodified.parsedDate(using: "EEE, dd MMM y HH:mm:ss zzz") {
@@ -522,7 +516,7 @@ public class NKDataFileXML: NSObject {
                 file.permissions = permissions
             }
 
-            if includeLockToken {
+            if parseLockToken {
                 if let id = Self.lockPropertyText(properties["oc:id"]) {
                     file.ocId = id
                     file.lockToken = Self.lockPropertyText(properties["nc:lock-token"])
