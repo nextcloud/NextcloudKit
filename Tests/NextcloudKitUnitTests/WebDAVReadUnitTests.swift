@@ -120,12 +120,13 @@ struct WebDAVReadUnitTests {
         return (result.files ?? [], String(decoding: try #require(request.httpBody), as: UTF8.self), result.error)
     }
 
-    private static func lockResponse(_ token: String, name: String = "doc", status: Int = 200, lockStatus: Int = 200) -> String {
-        """
+    private static func lockResponse(_ properties: String, name: String = "doc", id: String? = nil, status: Int = 200, lockStatus: Int = 200) -> String {
+        let identity = id ?? "<o:id>\(name)</o:id>"
+        return """
         <response>
             <href>/remote.php/dav/files/backend%20user/\(name)</href>
-            <propstat><prop><o:id>\(name)</o:id><n:lock>1</n:lock></prop><status>HTTP/1.1 \(lockStatus) OK</status></propstat>
-            <propstat><prop>\(token)</prop><status>HTTP/1.1 \(status) Result</status></propstat>
+            <propstat><prop>\(identity)<n:lock>1</n:lock></prop><status>HTTP/1.1 \(lockStatus) OK</status></propstat>
+            <propstat><prop>\(properties)</prop><status>HTTP/1.1 \(status) Result</status></propstat>
         </response>
         """
     }
@@ -164,6 +165,32 @@ struct WebDAVReadUnitTests {
         let file = try #require(result.files.first)
         #expect(file.lockToken == nil)
         #expect(!file.explicitLockProperties.contains(.lockToken))
+    }
+
+    @Test(arguments: [
+        (NKProperties.lockToken, lockResponse("<n:lock-token>files_lock/<n:other/>new-token</n:lock-token>")),
+        (.lockToken, lockResponse("<n:lock-token>files_lock/new-token<![CDATA[other]]></n:lock-token>")),
+        (.lockToken, lockResponse("<nc:lock-token>files_lock/new-token</nc:lock-token>")),
+        (.lockToken, lockResponse(token).replacingOccurrences(of: "HTTP/1.1 200 Result", with: "invalid 200 Result")),
+        (.id, lockResponse(token, id: "")),
+        (.id, lockResponse(token, id: "<o:id>doc</o:id><o:id>doc</o:id>")),
+        (.id, lockResponse(token, id: "<oc:id>doc</oc:id>")),
+        (.id, lockResponse(token, id: "<o:id>doc<o:other/></o:id>")),
+        (.id, lockResponse(token, id: "<o:id>doc<![CDATA[other]]></o:id>")),
+        (.lock, lockResponse(token).replacingOccurrences(of: "<n:lock>1</n:lock>", with: "<n:lock>2</n:lock>")),
+        (.lockownertype, lockResponse("<n:lock-owner-type>02</n:lock-owner-type>")),
+        (.lockownertype, lockResponse("<n:lock-owner-type>0</n:lock-owner-type><n:lock-owner-type>2</n:lock-owner-type>")),
+        (.getetag, lockResponse("<getetag>\"after\"-lock\"</getetag>"))
+    ])
+    func ambiguousPropertiesAreNotExplicit(property: NKProperties, response: String) async throws {
+        let result = try await readLock(response)
+        let file = try #require(result.files.first)
+        #expect(!file.explicitLockProperties.contains(property))
+    }
+
+    @Test func truncatedResponseDiscardsThePartialListing() async throws {
+        let result = try await readLock(Self.lockResponse(Self.token) + "<response>")
+        #expect(result.files.isEmpty)
     }
 
     @Test(arguments: [true, false])
@@ -226,16 +253,16 @@ struct WebDAVReadUnitTests {
     }
 
     @Test func readsTokenWithoutRequestingAnID() async throws {
-        let response = Self.lockResponse(Self.token).replacingOccurrences(of: "<o:id>doc</o:id>", with: "")
+        let response = Self.lockResponse(Self.token, id: "")
         let result = try await readLock(response, options: NKRequestOptions(createProperties: [.lockToken]))
         #expect(!result.body.contains(NKProperties.id.rawValue))
         #expect(result.body.contains(NKProperties.lockToken.rawValue))
         #expect(result.files.first?.lockToken == "files_lock/a&b")
     }
 
-    @Test func listingsIncludeLockTokens() {
+    @Test(arguments: [nil, [.id, .lockToken]] as [[NKProperties]?])
+    func listingsIncludeLockTokens(properties: [NKProperties]?) {
         let xml = NKDataFileXML(nkCommonInstance: NextcloudKit.shared.nkCommonInstance)
-        let properties: [NKProperties] = [.id, .lockToken]
         for body in [
             xml.requestBodyTrash,
             xml.getRequestBodyFileListingFavorites(createProperties: properties),
