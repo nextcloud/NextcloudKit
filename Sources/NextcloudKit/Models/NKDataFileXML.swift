@@ -580,8 +580,8 @@ public class NKDataFileXML: NSObject {
                 file.lockOwnerDisplayName = lockOwnerDisplayName
             }
             file.lockToken = properties["nc:lock-token"].text
-            if declaredPrefixes {
-                file.reportedLock = NKDAVLockProperties(properties: properties)
+            if declaredPrefixes, properties["nc:lock"].element != nil {
+                file.explicitLockProperties = Self.explicitLockProperties(in: properties, for: file)
             }
             if let lockTime = properties["nc:lock-time"].int {
                 file.lockTime = Date(timeIntervalSince1970: TimeInterval(lockTime))
@@ -778,6 +778,33 @@ public class NKDataFileXML: NSObject {
             return "\(canonicalPrefix):\(localName)"
         }
         return "{\(namespace)}\(localName)"
+    }
+
+    private static func explicitLockProperties(in properties: XML.Accessor, for file: NKFile) -> Set<NKProperties> {
+        var explicit: Set<NKProperties> = []
+
+        func record(_ key: NKProperties, _ name: String, _ value: String) {
+            guard let node = properties[name].element,
+                  node.childElements.isEmpty,
+                  node.CDATA == nil,
+                  let raw = node.text,
+                  raw == value || (key == .getetag && raw == "\"\(value)\""),
+                  let group = node.parentElement?.parentElement,
+                  let status = XML.Accessor(group)["d:status"].text,
+                  status.range(of: #"^HTTP/[0-9]+(?:\.[0-9]+)? 200(?: .*)?\z"#, options: .regularExpression) != nil
+            else { return }
+            explicit.insert(key)
+        }
+
+        record(.lock, "nc:lock", file.lock ? "1" : "0")
+        record(.id, "oc:id", file.ocId)
+        record(.lockowner, "nc:lock-owner", file.lockOwner)
+        record(.lockownertype, "nc:lock-owner-type", String(file.lockOwnerType))
+        record(.getetag, "d:getetag", file.etag)
+        if let token = file.lockToken {
+            record(.lockToken, "nc:lock-token", token)
+        }
+        return explicit
     }
 
     private func successfulDAVProperties(in response: XML.Accessor) -> XML.Accessor {

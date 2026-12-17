@@ -6,7 +6,7 @@
 ///
 /// Definition of properties used for decoding in ``NKDataFileXML``.
 ///
-public enum NKProperties: String, CaseIterable {
+public enum NKProperties: String, CaseIterable, Sendable {
     /// DAV
     case displayname = "<d:displayname />"
 
