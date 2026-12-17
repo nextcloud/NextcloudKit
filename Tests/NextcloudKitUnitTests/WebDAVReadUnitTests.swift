@@ -120,12 +120,19 @@ struct WebDAVReadUnitTests {
         return (result.files ?? [], String(decoding: try #require(request.httpBody), as: UTF8.self), result.error)
     }
 
-    private static func lockResponse(_ properties: String, name: String = "doc", id: String? = nil, status: Int = 200, lockStatus: Int = 200) -> String {
+    private static func lockResponse(
+        _ properties: String,
+        name: String = "doc",
+        id: String? = nil,
+        lock: String = "<n:lock>1</n:lock>",
+        status: Int = 200,
+        lockStatus: Int = 200
+    ) -> String {
         let identity = id ?? "<o:id>\(name)</o:id>"
         return """
         <response>
             <href>/remote.php/dav/files/backend%20user/\(name)</href>
-            <propstat><prop>\(identity)<n:lock>1</n:lock></prop><status>HTTP/1.1 \(lockStatus) OK</status></propstat>
+            <propstat><prop>\(identity)\(lock)</prop><status>HTTP/1.1 \(lockStatus) OK</status></propstat>
             <propstat><prop>\(properties)</prop><status>HTTP/1.1 \(status) Result</status></propstat>
         </response>
         """
@@ -177,7 +184,12 @@ struct WebDAVReadUnitTests {
         (.id, lockResponse(token, id: "<oc:id>doc</oc:id>")),
         (.id, lockResponse(token, id: "<o:id>doc<o:other/></o:id>")),
         (.id, lockResponse(token, id: "<o:id>doc<![CDATA[other]]></o:id>")),
-        (.lock, lockResponse(token).replacingOccurrences(of: "<n:lock>1</n:lock>", with: "<n:lock>2</n:lock>")),
+        (.lock, lockResponse(token, lock: "<n:lock>2</n:lock>")),
+        (.lock, lockResponse("", lock: "<n:lock/>", lockStatus: 201)),
+        (.lock, lockResponse("", lock: "<n:lock/>", lockStatus: 404)),
+        (.lock, lockResponse("", lock: "<n:lock/><n:lock/>")),
+        (.lock, lockResponse("", lock: "<n:lock><n:other/></n:lock>")),
+        (.lock, lockResponse("", lock: "<n:lock><![CDATA[1]]></n:lock>")),
         (.lockownertype, lockResponse("<n:lock-owner-type>02</n:lock-owner-type>")),
         (.lockownertype, lockResponse("<n:lock-owner-type>0</n:lock-owner-type><n:lock-owner-type>2</n:lock-owner-type>")),
         (.getetag, lockResponse("<getetag>\"after\"-lock\"</getetag>"))
@@ -243,13 +255,21 @@ struct WebDAVReadUnitTests {
         #expect(user.files.first?.lockOwnerType == 0)
         #expect(user.files.first?.explicitLockProperties.contains(.lockownertype) == true)
 
-        let missing = try await readLock(response.replacingOccurrences(of: "<n:lock>1</n:lock>", with: ""))
+        let missing = try await readLock(Self.lockResponse(Self.token, lock: ""))
         #expect(missing.files.first?.lock == false)
         #expect(missing.files.first?.explicitLockProperties.contains(.lock) == false)
 
-        let unlocked = try await readLock(response.replacingOccurrences(of: "<n:lock>1</n:lock>", with: "<n:lock>0</n:lock>"))
+        let unlocked = try await readLock(Self.lockResponse(Self.token, lock: "<n:lock>0</n:lock>"))
         #expect(unlocked.files.first?.lock == false)
         #expect(unlocked.files.first?.explicitLockProperties.contains(.lock) == true)
+    }
+
+    @Test(arguments: ["0", "1"])
+    func emptyLockExplicitlyReportsAnUnlockedFile(depth: String) async throws {
+        let result = try await readLock(Self.lockResponse("", lock: "<n:lock/>"), depth: depth)
+        let file = try #require(result.files.first)
+        #expect(!file.lock)
+        #expect(file.explicitLockProperties == [.id, .lock])
     }
 
     @Test func readsTokenWithoutRequestingAnID() async throws {
