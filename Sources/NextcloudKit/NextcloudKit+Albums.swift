@@ -303,10 +303,7 @@ public extension NextcloudKit {
 
         do {
             try urlRequest = URLRequest(url: url, method: HTTPMethod(rawValue: "PROPFIND"), headers: headers)
-            urlRequest.httpBody = NKDataFileXML(nkCommonInstance: self.nkCommonInstance).getRequestBodyFile(
-                createProperties: options.createProperties,
-                removeProperties: options.removeProperties + [.lockToken]
-            ).data(using: .utf8)
+            urlRequest.httpBody = NKDataFileXML(nkCommonInstance: self.nkCommonInstance).getRequestBodyFile(createProperties: options.createProperties, removeProperties: options.removeProperties).data(using: .utf8)
             urlRequest.timeoutInterval = options.timeout
         } catch {
             return options.queue.async { completion(.failure(NKError(error: error))) }

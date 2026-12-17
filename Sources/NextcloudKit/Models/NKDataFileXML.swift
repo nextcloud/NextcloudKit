@@ -161,7 +161,7 @@ public class NKDataFileXML: NSObject {
         <?xml version=\"1.0\"?>
         <oc:filter-files xmlns:d=\"DAV:\" xmlns:oc=\"http://owncloud.org/ns\" xmlns:nc=\"http://nextcloud.org/ns\">
             <d:prop>
-        """ + NKProperties.listingProperties(createProperties: createProperties, removeProperties: removeProperties) + """
+        """ + NKProperties.properties(createProperties: createProperties, removeProperties: removeProperties) + """
             </d:prop>
             <oc:filter-rules>
                 \(rule)
@@ -178,7 +178,7 @@ public class NKDataFileXML: NSObject {
         <d:basicsearch>
             <d:select>
                 <d:prop>
-        """ + NKProperties.listingProperties(createProperties: createProperties, removeProperties: removeProperties) + """
+        """ + NKProperties.properties(createProperties: createProperties, removeProperties: removeProperties) + """
                 </d:prop>
             </d:select>
             <d:from>
@@ -206,7 +206,7 @@ public class NKDataFileXML: NSObject {
         <d:basicsearch>
             <d:select>
                 <d:prop>
-        """ + NKProperties.listingProperties(createProperties: createProperties, removeProperties: removeProperties) + """
+        """ + NKProperties.properties(createProperties: createProperties, removeProperties: removeProperties) + """
                 </d:prop>
             </d:select>
             <d:from>
@@ -234,7 +234,7 @@ public class NKDataFileXML: NSObject {
         <d:basicsearch>
         <d:select>
             <d:prop>
-        """ + NKProperties.listingProperties(createProperties: createProperties, removeProperties: removeProperties) + """
+        """ + NKProperties.properties(createProperties: createProperties, removeProperties: removeProperties) + """
             </d:prop>
         </d:select>
             <d:from>
@@ -367,8 +367,7 @@ public class NKDataFileXML: NSObject {
         rootFileName: String,
         showHiddenFiles: Bool,
         includeHiddenFiles: [String],
-        requestURL: URL?,
-        parseLockToken: Bool = false
+        requestURL: URL?
     ) async -> [NKFile] {
         var files: [NKFile] = []
         var filesRootResponses: [NKFile] = []
@@ -402,10 +401,8 @@ public class NKDataFileXML: NSObject {
         let filesRoot = (components: filesRootComponents, userId: davUserId)
         let xml = XML.parse(xmlData)
         guard let document = xml.element else { return files }
-        normalizeDAVResponseNamespaces(in: document, requireDeclaredPrefixes: parseLockToken)
+        normalizeDAVResponseNamespaces(in: document)
         let elements = xml["d:multistatus", "d:response"]
-        // Check before filtering hidden files so a second response cannot be overlooked.
-        guard !parseLockToken || elements.element != nil else { return [] }
 
         for element in elements {
             var file = NKFile()
@@ -442,7 +439,7 @@ public class NKDataFileXML: NSObject {
                 isFilesRoot = location.isFilesRoot
             }
 
-            let properties = successfulDAVProperties(in: element, requireOK: parseLockToken)
+            let properties = successfulDAVProperties(in: element)
 
             if let getlastmodified = properties["d:getlastmodified"].text,
                let date = getlastmodified.parsedDate(using: "EEE, dd MMM y HH:mm:ss zzz") {
@@ -516,12 +513,7 @@ public class NKDataFileXML: NSObject {
                 file.permissions = permissions
             }
 
-            if parseLockToken {
-                if let id = Self.lockPropertyText(properties["oc:id"]) {
-                    file.ocId = id
-                    file.lockToken = Self.lockPropertyText(properties["nc:lock-token"])
-                }
-            } else if let ocId = properties["oc:id"].text {
+            if let ocId = properties["oc:id"].text {
                 file.ocId = ocId
             }
 
@@ -587,6 +579,7 @@ public class NKDataFileXML: NSObject {
             if let lockOwnerDisplayName = properties["nc:lock-owner-displayname"].text {
                 file.lockOwnerDisplayName = lockOwnerDisplayName
             }
+            file.lockToken = properties["nc:lock-token"].text
             if let lockTime = properties["nc:lock-time"].int {
                 file.lockTime = Date(timeIntervalSince1970: TimeInterval(lockTime))
             }
@@ -714,16 +707,6 @@ public class NKDataFileXML: NSObject {
         return files
     }
 
-    // A lock token and its file ID must each be a single, unambiguous text value.
-    private static func lockPropertyText(_ property: XML.Accessor) -> String? {
-        guard let element = property.element,
-              element.childElements.isEmpty,
-              element.CDATA == nil,
-              let value = element.text,
-              !value.isEmpty else { return nil }
-        return value
-    }
-
     private static let davNamespacePrefixes = [
         "DAV:": "d",
         "http://owncloud.org/ns": "oc",
@@ -736,8 +719,7 @@ public class NKDataFileXML: NSObject {
     // to the prefixes used by the DAV property accessors.
     private func normalizeDAVResponseNamespaces(
         in element: XML.Element,
-        inheritedNamespaces: [String: String] = [:],
-        requireDeclaredPrefixes: Bool = false
+        inheritedNamespaces: [String: String] = [:]
     ) {
         var namespaces = inheritedNamespaces
         for (attribute, namespace) in element.attributes {
@@ -746,14 +728,6 @@ public class NKDataFileXML: NSObject {
             } else if attribute.hasPrefix("xmlns:") {
                 namespaces[String(attribute.dropFirst("xmlns:".count))] = namespace
             }
-        }
-
-        // An undeclared prefix must not pass as a normalized DAV name during lock verification.
-        if requireDeclaredPrefixes,
-           let colon = element.name.firstIndex(of: ":"),
-           namespaces[String(element.name[..<colon]), default: ""].isEmpty {
-            element.name = "{}" + element.name
-            return
         }
 
         element.name = Self.normalizedDAVName(
@@ -776,7 +750,7 @@ public class NKDataFileXML: NSObject {
         // EXIF metadata exposes its child names verbatim.
         guard element.name != "nc:metadata-photos-exif" else { return }
         for child in element.childElements {
-            normalizeDAVResponseNamespaces(in: child, inheritedNamespaces: namespaces, requireDeclaredPrefixes: requireDeclaredPrefixes)
+            normalizeDAVResponseNamespaces(in: child, inheritedNamespaces: namespaces)
         }
     }
 
@@ -796,11 +770,11 @@ public class NKDataFileXML: NSObject {
         return "{\(namespace)}\(localName)"
     }
 
-    private func successfulDAVProperties(in response: XML.Accessor, requireOK: Bool = false) -> XML.Accessor {
+    private func successfulDAVProperties(in response: XML.Accessor) -> XML.Accessor {
         let elements = response["d:propstat"].flatMap { propstat -> [XML.Element] in
             guard let status = propstat["d:status"].text?.split(whereSeparator: \.isWhitespace).dropFirst().first,
                   let code = Int(status),
-                  requireOK ? status == "200" : (200..<300).contains(code)
+                  (200..<300).contains(code)
             else {
                 return []
             }

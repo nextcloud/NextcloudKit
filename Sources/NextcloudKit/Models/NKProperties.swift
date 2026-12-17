@@ -6,7 +6,7 @@
 ///
 /// Definition of properties used for decoding in ``NKDataFileXML``.
 ///
-public enum NKProperties: String, CaseIterable, Sendable {
+public enum NKProperties: String, CaseIterable {
     /// DAV
     case displayname = "<d:displayname />"
 
@@ -50,9 +50,7 @@ public enum NKProperties: String, CaseIterable, Sendable {
     case lockownertype = "<lock-owner-type xmlns=\"http://nextcloud.org/ns\"/>"
     case locktime = "<lock-time xmlns=\"http://nextcloud.org/ns\"/>"
     case locktimeout = "<lock-timeout xmlns=\"http://nextcloud.org/ns\"/>"
-    /// On a depth-zero read, use `createProperties: NKProperties.defaultProperties + [.lockToken]`.
-    /// The response must include a file ID. A custom request body is sent unchanged.
-    case lockToken = "<nc:lock-token/>"
+    case lockToken = "<lock-token xmlns=\"http://nextcloud.org/ns\"/>"
     case systemtags = "<system-tags xmlns=\"http://nextcloud.org/ns\"/>"
     case filemetadatasize = "<file-metadata-size xmlns=\"http://nextcloud.org/ns\"/>"
     case filemetadatagps = "<file-metadata-gps xmlns=\"http://nextcloud.org/ns\"/>"
@@ -68,22 +66,20 @@ public enum NKProperties: String, CaseIterable, Sendable {
     /// open-cloud-mesh.org
     case sharepermissionscloudmesh = "<share-permissions xmlns=\"http://open-cloud-mesh.org/ns\"/>"
 
-    /// The metadata requested when callers omit `createProperties`.
-    public static let defaultProperties = allCases.filter { $0 != .lockToken }
-
-    public static func properties(createProperties: [NKProperties]?, removeProperties: [NKProperties] = []) -> String {
-        (createProperties ?? defaultProperties)
-            .filter { !removeProperties.contains($0) }
-            .map(\.rawValue)
-            .joined()
-    }
-
-    static func listingProperties(createProperties: [NKProperties]?, removeProperties: [NKProperties]) -> String {
-        properties(createProperties: createProperties, removeProperties: removeProperties + [.lockToken])
+    static public func properties(createProperties: [NKProperties]?, removeProperties: [NKProperties] = []) -> String {
+        var properties = allCases.map { $0.rawValue }.joined()
+        if let createProperties {
+            properties = ""
+            properties = createProperties.map { $0.rawValue }.joined(separator: "")
+        }
+        for removeProperty in removeProperties {
+            properties = properties.replacingOccurrences(of: removeProperty.rawValue, with: "")
+        }
+        return properties
     }
 
     static func trashProperties() -> String {
-        let base = properties(createProperties: nil)
+        let base = allCases.map { $0.rawValue }.joined()
 
         let trashExtras = [
             "<trashbin-filename xmlns=\"http://nextcloud.org/ns\"/>",

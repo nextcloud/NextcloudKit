@@ -45,7 +45,7 @@ public struct NKFile: Sendable {
     public var lockOwnerDisplayName: String
     public var lockTime: Date?
     public var lockTimeOut: Date?
-    /// A server-reported token from an opted-in depth-zero read. Its presence does not prove local ownership.
+    /// A server-reported lock token. Its presence does not prove local ownership.
     public var lockToken: String?
     public var path: String
     public var permissions: String
