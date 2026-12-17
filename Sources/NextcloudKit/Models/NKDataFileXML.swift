@@ -401,7 +401,7 @@ public class NKDataFileXML: NSObject {
         let filesRoot = (components: filesRootComponents, userId: davUserId)
         let xml = XML.parse(xmlData)
         guard let document = xml.element else { return files }
-        let declaredPrefixes = normalizeDAVResponseNamespaces(in: document)
+        normalizeDAVResponseNamespaces(in: document)
         let elements = xml["d:multistatus", "d:response"]
 
         for element in elements {
@@ -439,25 +439,7 @@ public class NKDataFileXML: NSObject {
                 isFilesRoot = location.isFilesRoot
             }
 
-            // Listings accept all 2xx values. Only an HTTP 200 group can confirm a lock.
-            var unconfirmed = Set<String>()
-            let properties = successfulDAVProperties(in: element) { status, nodes in
-                if status != "HTTP/1.1 200 OK",
-                   status.range(of: #"^HTTP/[0-9]+(?:\.[0-9]+)? 200(?: .*)?\z"#, options: .regularExpression) == nil {
-                    unconfirmed.formUnion(nodes.map(\.name))
-                }
-            }
-            let lock = properties["nc:lock"].element
-
-            func recordLockProperty(_ key: NKProperties, _ node: XML.Element) {
-                guard declaredPrefixes,
-                      lock != nil,
-                      node.childElements.isEmpty,
-                      node.CDATA == nil,
-                      !unconfirmed.contains(node.name)
-                else { return }
-                file.explicitLockProperties.insert(key)
-            }
+            let properties = successfulDAVProperties(in: element)
 
             if let getlastmodified = properties["d:getlastmodified"].text,
                let date = getlastmodified.parsedDate(using: "EEE, dd MMM y HH:mm:ss zzz") {
@@ -472,11 +454,9 @@ public class NKDataFileXML: NSObject {
                 file.uploadDate = Date(timeIntervalSince1970: uploadtime)
             }
 
-            if let node = properties["d:getetag"].element, let getetag = node.text {
+            if let getetag = properties["d:getetag"].text {
                 file.etag = getetag.replacingOccurrences(of: "\"", with: "")
-                if getetag == file.etag || getetag == "\"\(file.etag)\"" {
-                    recordLockProperty(.getetag, node)
-                }
+                file.explicitLockProperties.insert(.getetag)
             }
 
             if let getcontenttype = properties["d:getcontenttype"].text {
@@ -534,9 +514,9 @@ public class NKDataFileXML: NSObject {
                 file.permissions = permissions
             }
 
-            if let node = properties["oc:id"].element, let ocId = node.text {
+            if let ocId = properties["oc:id"].text {
                 file.ocId = ocId
-                recordLockProperty(.id, node)
+                file.explicitLockProperties.insert(.id)
             }
 
             if let fileId = properties["oc:fileid"].text {
@@ -585,34 +565,30 @@ public class NKDataFileXML: NSObject {
                 file.richWorkspace = richWorkspace
             }
 
-            if let lock {
-                // files_lock serializes false as an empty element.
-                let value = lock.text ?? "0"
-                file.lock = (Int(value) ?? 0) > 0
-                if value == "0" || value == "1" {
-                    recordLockProperty(.lock, lock)
-                }
+            let lock = properties["nc:lock"]
+            if lock.element != nil {
+                // files_lock sends an empty element for an unlocked file.
+                file.lock = (lock.int ?? 0) > 0
+                file.explicitLockProperties.insert(.lock)
             }
 
-            if let node = properties["nc:lock-owner"].element, let lockOwner = node.text {
+            if let lockOwner = properties["nc:lock-owner"].text {
                 file.lockOwner = lockOwner
-                recordLockProperty(.lockowner, node)
+                file.explicitLockProperties.insert(.lockowner)
             }
             if let lockOwnerEditor = properties["nc:lock-owner-editor"].text {
                 file.lockOwnerEditor = lockOwnerEditor
             }
-            if let node = properties["nc:lock-owner-type"].element, let value = node.text, let lockOwnerType = Int(value) {
+            if let lockOwnerType = properties["nc:lock-owner-type"].int {
                 file.lockOwnerType = lockOwnerType
-                if value == String(lockOwnerType) {
-                    recordLockProperty(.lockownertype, node)
-                }
+                file.explicitLockProperties.insert(.lockownertype)
             }
             if let lockOwnerDisplayName = properties["nc:lock-owner-displayname"].text {
                 file.lockOwnerDisplayName = lockOwnerDisplayName
             }
-            if let node = properties["nc:lock-token"].element, let token = node.text {
+            if let token = properties["nc:lock-token"].text {
                 file.lockToken = token
-                recordLockProperty(.lockToken, node)
+                file.explicitLockProperties.insert(.lockToken)
             }
             if let lockTime = properties["nc:lock-time"].int {
                 file.lockTime = Date(timeIntervalSince1970: TimeInterval(lockTime))
@@ -751,11 +727,10 @@ public class NKDataFileXML: NSObject {
 
     // SwiftyXMLParser exposes qualified names and xmlns declarations. Resolve scoped declarations
     // to the prefixes used by the DAV property accessors.
-    @discardableResult
     private func normalizeDAVResponseNamespaces(
         in element: XML.Element,
         inheritedNamespaces: [String: String] = [:]
-    ) -> Bool {
+    ) {
         var namespaces = inheritedNamespaces
         for (attribute, namespace) in element.attributes {
             if attribute == "xmlns" {
@@ -765,15 +740,12 @@ public class NKDataFileXML: NSObject {
             }
         }
 
-        let normalized = Self.normalizedDAVName(
+        element.name = Self.normalizedDAVName(
             element.name,
             namespaces: namespaces,
             defaultNamespace: namespaces[""]
         )
 
-        // Keep the original spelling for listings that use undeclared prefixes.
-        element.name = normalized ?? element.name
-        var declaredPrefixes = normalized != nil
         if element.name == "nc:system-tag" {
             element.attributes = element.attributes.reduce(into: [:]) { attributes, attribute in
                 let name = Self.normalizedDAVName(
@@ -781,29 +753,26 @@ public class NKDataFileXML: NSObject {
                     namespaces: namespaces,
                     defaultNamespace: nil
                 )
-                attributes[name ?? attribute.key] = attribute.value
+                attributes[name] = attribute.value
             }
         }
 
         // EXIF metadata exposes its child names verbatim.
-        guard element.name != "nc:metadata-photos-exif" else { return declaredPrefixes }
+        guard element.name != "nc:metadata-photos-exif" else { return }
         for child in element.childElements {
-            if !normalizeDAVResponseNamespaces(in: child, inheritedNamespaces: namespaces) {
-                declaredPrefixes = false
-            }
+            normalizeDAVResponseNamespaces(in: child, inheritedNamespaces: namespaces)
         }
-        return declaredPrefixes
     }
 
     private static func normalizedDAVName(
         _ name: String,
         namespaces: [String: String],
         defaultNamespace: String?
-    ) -> String? {
+    ) -> String {
         let nameParts = name.split(separator: ":", maxSplits: 1)
         let namespace = nameParts.count == 2 ? namespaces[String(nameParts[0])] : defaultNamespace
         guard let namespace, !namespace.isEmpty, let localName = nameParts.last else {
-            return nameParts.count == 2 ? nil : name
+            return name
         }
         if let canonicalPrefix = davNamespacePrefixes[namespace] {
             return "\(canonicalPrefix):\(localName)"
@@ -811,18 +780,15 @@ public class NKDataFileXML: NSObject {
         return "{\(namespace)}\(localName)"
     }
 
-    private func successfulDAVProperties(in response: XML.Accessor, inspectGroup: ((String, [XML.Element]) -> Void)? = nil) -> XML.Accessor {
+    private func successfulDAVProperties(in response: XML.Accessor) -> XML.Accessor {
         let elements = response["d:propstat"].flatMap { propstat -> [XML.Element] in
-            guard let status = propstat["d:status"].text,
-                  let value = status.split(whereSeparator: \.isWhitespace).dropFirst().first,
-                  let code = Int(value),
+            guard let status = propstat["d:status"].text?.split(whereSeparator: \.isWhitespace).dropFirst().first,
+                  let code = Int(status),
                   (200..<300).contains(code)
             else {
                 return []
             }
-            let properties = propstat["d:prop"].element?.childElements ?? []
-            inspectGroup?(status, properties)
-            return properties
+            return propstat["d:prop"].element?.childElements ?? []
         }
 
         return XML.Accessor(XML.Element(name: "d:prop", childElements: elements))
