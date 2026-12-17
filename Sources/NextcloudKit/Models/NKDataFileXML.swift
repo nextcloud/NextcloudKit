@@ -401,7 +401,7 @@ public class NKDataFileXML: NSObject {
         let filesRoot = (components: filesRootComponents, userId: davUserId)
         let xml = XML.parse(xmlData)
         guard let document = xml.element else { return files }
-        normalizeDAVResponseNamespaces(in: document)
+        let declaredPrefixes = normalizeDAVResponseNamespaces(in: document)
         let elements = xml["d:multistatus", "d:response"]
 
         for element in elements {
@@ -580,6 +580,9 @@ public class NKDataFileXML: NSObject {
                 file.lockOwnerDisplayName = lockOwnerDisplayName
             }
             file.lockToken = properties["nc:lock-token"].text
+            if declaredPrefixes {
+                file.reportedLock = NKDAVLockProperties(properties: properties)
+            }
             if let lockTime = properties["nc:lock-time"].int {
                 file.lockTime = Date(timeIntervalSince1970: TimeInterval(lockTime))
             }
@@ -717,10 +720,11 @@ public class NKDataFileXML: NSObject {
 
     // SwiftyXMLParser exposes qualified names and xmlns declarations. Resolve scoped declarations
     // to the prefixes used by the DAV property accessors.
+    @discardableResult
     private func normalizeDAVResponseNamespaces(
         in element: XML.Element,
         inheritedNamespaces: [String: String] = [:]
-    ) {
+    ) -> Bool {
         var namespaces = inheritedNamespaces
         for (attribute, namespace) in element.attributes {
             if attribute == "xmlns" {
@@ -730,12 +734,15 @@ public class NKDataFileXML: NSObject {
             }
         }
 
-        element.name = Self.normalizedDAVName(
+        let normalized = Self.normalizedDAVName(
             element.name,
             namespaces: namespaces,
             defaultNamespace: namespaces[""]
         )
 
+        // Keep the original spelling for listings that use undeclared prefixes.
+        element.name = normalized ?? element.name
+        var declaredPrefixes = normalized != nil
         if element.name == "nc:system-tag" {
             element.attributes = element.attributes.reduce(into: [:]) { attributes, attribute in
                 let name = Self.normalizedDAVName(
@@ -743,26 +750,29 @@ public class NKDataFileXML: NSObject {
                     namespaces: namespaces,
                     defaultNamespace: nil
                 )
-                attributes[name] = attribute.value
+                attributes[name ?? attribute.key] = attribute.value
             }
         }
 
         // EXIF metadata exposes its child names verbatim.
-        guard element.name != "nc:metadata-photos-exif" else { return }
+        guard element.name != "nc:metadata-photos-exif" else { return declaredPrefixes }
         for child in element.childElements {
-            normalizeDAVResponseNamespaces(in: child, inheritedNamespaces: namespaces)
+            if !normalizeDAVResponseNamespaces(in: child, inheritedNamespaces: namespaces) {
+                declaredPrefixes = false
+            }
         }
+        return declaredPrefixes
     }
 
     private static func normalizedDAVName(
         _ name: String,
         namespaces: [String: String],
         defaultNamespace: String?
-    ) -> String {
+    ) -> String? {
         let nameParts = name.split(separator: ":", maxSplits: 1)
         let namespace = nameParts.count == 2 ? namespaces[String(nameParts[0])] : defaultNamespace
         guard let namespace, !namespace.isEmpty, let localName = nameParts.last else {
-            return name
+            return nameParts.count == 2 ? nil : name
         }
         if let canonicalPrefix = davNamespacePrefixes[namespace] {
             return "\(canonicalPrefix):\(localName)"

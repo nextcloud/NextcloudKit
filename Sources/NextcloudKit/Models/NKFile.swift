@@ -47,6 +47,8 @@ public struct NKFile: Sendable {
     public var lockTimeOut: Date?
     /// A server-reported lock token. Its presence does not prove local ownership.
     public var lockToken: String?
+    /// Explicit lock properties, or nil if the response did not unambiguously report a lock state.
+    public var reportedLock: NKDAVLockProperties?
     public var path: String
     public var permissions: String
     public var quotaUsedBytes: Int64

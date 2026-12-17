@@ -120,11 +120,11 @@ struct WebDAVReadUnitTests {
         return (result.files ?? [], String(decoding: try #require(request.httpBody), as: UTF8.self), result.error)
     }
 
-    private static func lockResponse(_ token: String, name: String = "doc", status: Int = 200) -> String {
+    private static func lockResponse(_ token: String, name: String = "doc", status: Int = 200, lockStatus: Int = 200) -> String {
         """
         <response>
             <href>/remote.php/dav/files/backend%20user/\(name)</href>
-            <propstat><prop><o:id>\(name)</o:id><n:lock>1</n:lock></prop><status>HTTP/1.1 200 OK</status></propstat>
+            <propstat><prop><o:id>\(name)</o:id><n:lock>1</n:lock></prop><status>HTTP/1.1 \(lockStatus) OK</status></propstat>
             <propstat><prop>\(token)</prop><status>HTTP/1.1 \(status) Result</status></propstat>
         </response>
         """
@@ -145,8 +145,10 @@ struct WebDAVReadUnitTests {
         #expect(file.ocId == "doc")
         #expect(file.lock)
         #expect(file.lockToken == "files_lock/a&b")
+        #expect(file.reportedLock?.token == file.lockToken)
         if depth == "1" {
             #expect(result.files.last?.lockToken == "second")
+            #expect(result.files.last?.reportedLock?.token == "second")
         }
     }
 
@@ -176,6 +178,49 @@ struct WebDAVReadUnitTests {
         #expect(result.body.contains(NKProperties.lockToken.rawValue) == !removeToken)
         let file = try #require(result.files.first)
         #expect(file.lockToken == (removeToken ? nil : "files_lock/a&b"))
+    }
+
+    @Test(arguments: [(200, 200), (200, 201), (201, 201)], ["0", "1"])
+    func explicitPropertiesPreserveListingValues(status: (lock: Int, details: Int), depth: String) async throws {
+        let properties = """
+        <n:lock-owner>user</n:lock-owner><n:lock-owner-type>2</n:lock-owner-type>
+        <getetag>"v1"</getetag>\(Self.token)
+        """
+        let response = Self.lockResponse(properties, status: status.details, lockStatus: status.lock)
+        let result = try await readLock(response, depth: depth)
+        let file = try #require(result.files.first)
+        #expect(file.ocId == "doc")
+        #expect(file.etag == "v1")
+        #expect(file.lock)
+        #expect(file.lockOwner == "user")
+        #expect(file.lockOwnerType == 2)
+        #expect(file.lockToken == "files_lock/a&b")
+
+        #expect(file.reportedLock?.locked == (status.lock == 200 ? true : nil))
+        #expect(file.reportedLock?.ocId == (status.lock == 200 ? "doc" : nil))
+        #expect(file.reportedLock?.owner == (status.details == 200 ? "user" : nil))
+        #expect(file.reportedLock?.ownerType == (status.details == 200 ? 2 : nil))
+        #expect(file.reportedLock?.etag == (status.details == 200 ? "\"v1\"" : nil))
+        #expect(file.reportedLock?.token == (status.details == 200 ? "files_lock/a&b" : nil))
+    }
+
+    @Test func distinguishesMissingLockFieldsFromDefaults() async throws {
+        let response = Self.lockResponse(Self.token)
+        let locked = try await readLock(response)
+        let lock = try #require(locked.files.first?.reportedLock)
+        #expect(lock.locked)
+        #expect(lock.ownerType == nil)
+        #expect(locked.files.first?.lockOwnerType == 0)
+
+        let user = try await readLock(Self.lockResponse("<n:lock-owner-type>0</n:lock-owner-type>"))
+        #expect(user.files.first?.reportedLock?.ownerType == 0)
+
+        let missing = try await readLock(response.replacingOccurrences(of: "<n:lock>1</n:lock>", with: ""))
+        #expect(missing.files.first?.lock == false)
+        #expect(missing.files.first?.reportedLock == nil)
+
+        let unlocked = try await readLock(response.replacingOccurrences(of: "<n:lock>1</n:lock>", with: "<n:lock>0</n:lock>"))
+        #expect(unlocked.files.first?.reportedLock?.locked == false)
     }
 
     @Test func readsTokenWithoutRequestingAnID() async throws {
