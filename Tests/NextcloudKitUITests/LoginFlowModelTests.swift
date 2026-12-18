@@ -71,6 +71,16 @@ struct LoginFlowModelTests {
         #expect(model.enteredServerAddress == "https://cloud.example.com")
     }
 
+    @Test func prefillsSingleEnforcedServer() async throws {
+        var configuration = LoginFlowConfiguration()
+        configuration.enforcedServers = [.init(name: "Example", url: URL(string: "https://cloud.example.com/nextcloud")!)]
+        configuration.initialServerAddress = "https://other.example.org"
+
+        let model = makeModel(configuration: configuration, recorder: Recorder())
+
+        #expect(model.enteredServerAddress == "https://cloud.example.com/nextcloud")
+    }
+
     @Test func emptyAddressDoesNothing() async throws {
         let model = makeModel(recorder: Recorder())
         model.enteredServerAddress = "   "

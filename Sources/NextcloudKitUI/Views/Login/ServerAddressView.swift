@@ -77,6 +77,10 @@ public struct ServerAddressView: View {
         configuration.foregroundColor ?? backgroundColor.readable
     }
 
+    private var isServerAddressEditable: Bool {
+        configuration.isServerAddressEditable && configuration.enforcedServers.count != 1
+    }
+
     // MARK: - Implementation
 
     public var body: some View {
@@ -170,10 +174,10 @@ public struct ServerAddressView: View {
 
                 // Container for the server address input and button.
                 HStack {
-                    if configuration.enforcedServers.isEmpty {
-                        serverAddressField
-                    } else {
+                    if configuration.enforcedServers.count > 1 {
                         enforcedServersPicker
+                    } else {
+                        serverAddressField
                     }
 
                     if model.isActive {
@@ -316,8 +320,8 @@ public struct ServerAddressView: View {
         .onSubmit {
             model.logIn()
         }
-        .disabled(configuration.isServerAddressEditable == false)
-        .opacity(configuration.isServerAddressEditable ? 1 : 0.5)
+        .disabled(isServerAddressEditable == false)
+        .opacity(isServerAddressEditable ? 1 : 0.5)
         .padding(.vertical, 5)
         .accessibilityIdentifier("serverAddress")
     }
