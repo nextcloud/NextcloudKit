@@ -44,8 +44,9 @@ import Alamofire
 //  Security Notes:
 //
 //  - Authorization headers are never inspected or decoded.
-//  - Only application-internal account identifiers are logged.
-//  - No credentials or sensitive authentication material are exposed.
+//  - The values of credential headers (see `credentialHeaderNames`) are replaced
+//    before the headers are logged, at every log level.
+//  - Request bodies are logged only at the verbose level.
 //
 //  NKMonitor is intended as an observational and diagnostic component and does not
 //  modify request execution or response handling.
@@ -55,8 +56,29 @@ final class NKMonitor: EventMonitor {
     internal let nkCommonInstance: NKCommon
     internal let queue = DispatchQueue(label: "com.nextcloud.NKMonitor", qos: .utility)
 
+    /// Lowercased names of the headers that carry credentials or session identifiers.
+    static let credentialHeaderNames: Set<String> = ["authorization", "proxy-authorization", "cookie", "set-cookie"]
+
+    /// Written to the log in place of the value of a credential header.
+    static let redactedValue = "<redacted>"
+
     init(nkCommonInstance: NKCommon) {
         self.nkCommonInstance = nkCommonInstance
+    }
+
+    /// Returns the headers ready to be logged: the value of every credential header is replaced by ``redactedValue``.
+    ///
+    /// Header names are compared without regard to case, as HTTP requires.
+    static func redactingCredentials(in headers: [AnyHashable: Any]) -> [String: String] {
+        var redacted: [String: String] = [:]
+
+        for (name, value) in headers {
+            let name = String(describing: name)
+
+            redacted[name] = credentialHeaderNames.contains(name.lowercased()) ? redactedValue : String(describing: value)
+        }
+
+        return redacted
     }
 
     func requestDidResume(_ request: Request) {
@@ -72,8 +94,8 @@ final class NKMonitor: EventMonitor {
                 // General-purpose log: full Request description
                 nkLog(info: "User: \(account) - Request started: \(request)")
             case .verbose:
-                // Full dump: headers + body
-                let headers = urlRequest.allHTTPHeaderFields?.description ?? "None"
+                // Full dump: headers (without credentials) + body
+                let headers = urlRequest.allHTTPHeaderFields.map { Self.redactingCredentials(in: $0).description } ?? "None"
                 let body = urlRequest.httpBody.flatMap { String(data: $0, encoding: .utf8) } ?? "None"
 
                 nkLog(debug: "User: \(account)")
@@ -134,7 +156,7 @@ final class NKMonitor: EventMonitor {
 
             case .verbose:
                 let debugDesc = String(describing: response)
-                let headerFields = String(describing: response.response?.allHeaderFields ?? [:])
+                let headerFields = Self.redactingCredentials(in: response.response?.allHeaderFields ?? [:]).description
                 let date = Date().formatted(using: "yyyy-MM-dd' 'HH:mm:ss")
 
                 nkLog(debug: "User: \(account)")
