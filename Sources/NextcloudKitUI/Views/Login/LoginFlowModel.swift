@@ -104,6 +104,8 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
                 return
             }
 
+            guard await validate(serverURL: serverURL) else { return }
+
             do {
                 let (endpoint, login, token) = try await NextcloudKit.shared.getLoginFlowV2(serverUrl: serverURL.absoluteString, options: options)
 
@@ -119,6 +121,32 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
                 endLogin(error)
             }
         }
+    }
+
+    ///
+    /// Let the host app check the server before its login page opens.
+    ///
+    /// - Returns: Whether the login continues.
+    ///
+    func validate(serverURL: URL) async -> Bool {
+        guard let validateServer = configuration.validateServer else { return true }
+
+        do {
+            try await validateServer(serverURL)
+        } catch is CancellationError {
+            cancel()
+            return false
+        } catch {
+            // The user may have cancelled while the host app was checking the server.
+            guard Task.isCancelled == false else { return false }
+
+            nkLog(error: "Login server validation failed: \(error)")
+            cancel()
+            present(error: error.localizedDescription)
+            return false
+        }
+
+        return Task.isCancelled == false
     }
 
     private func recover(from error: NKError, serverURL: URL) async {

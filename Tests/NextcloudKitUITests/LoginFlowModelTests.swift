@@ -23,6 +23,7 @@ struct LoginFlowModelTests {
     final class Recorder {
         var addedAccounts: [(host: URL, name: String, password: String)] = []
         var serverErrors: [(error: NKError, url: URL)] = []
+        var validatedURLs: [URL] = []
         var isActiveDuringAddAccount: Bool?
         var isAddingAccountDuringAddAccount: Bool?
         var isPresentingCodeScannerDuringAddAccount: Bool?
@@ -360,6 +361,48 @@ struct LoginFlowModelTests {
 
         #expect(model.isPresentingAlert)
         #expect(model.alertOffersSettings)
+    }
+
+    @Test func serverValidationContinuesWhenItPasses() async throws {
+        let recorder = Recorder()
+        var configuration = LoginFlowConfiguration()
+        configuration.validateServer = { recorder.validatedURLs.append($0) }
+
+        let model = makeModel(configuration: configuration, recorder: recorder)
+        let serverURL = try #require(URL(string: "https://cloud.example.com/"))
+
+        #expect(await model.validate(serverURL: serverURL))
+        #expect(recorder.validatedURLs == [serverURL])
+        #expect(model.isPresentingAlert == false)
+    }
+
+    @Test func serverValidationErrorEndsTheLoginWithItsMessage() async throws {
+        struct UnsupportedServer: LocalizedError {
+            var errorDescription: String? { "Talk is not installed." }
+        }
+
+        var configuration = LoginFlowConfiguration()
+        configuration.validateServer = { _ in throw UnsupportedServer() }
+
+        let model = makeModel(configuration: configuration, recorder: Recorder())
+        model.isActive = true
+
+        #expect(await model.validate(serverURL: try #require(URL(string: "https://cloud.example.com/"))) == false)
+        #expect(model.isActive == false)
+        #expect(model.isPresentingAlert)
+        #expect(model.errorMessage == "Talk is not installed.")
+    }
+
+    @Test func serverValidationCancellationEndsTheLoginSilently() async throws {
+        var configuration = LoginFlowConfiguration()
+        configuration.validateServer = { _ in throw CancellationError() }
+
+        let model = makeModel(configuration: configuration, recorder: Recorder())
+        model.isActive = true
+
+        #expect(await model.validate(serverURL: try #require(URL(string: "https://cloud.example.com/"))) == false)
+        #expect(model.isActive == false)
+        #expect(model.isPresentingAlert == false)
     }
 
     @Test func cancelWhileRecoveringStopsTheLogin() async throws {
