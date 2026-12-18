@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import AuthenticationServices
+import NextcloudKit
 import SwiftUI
 
 ///
@@ -35,6 +36,15 @@ public struct ServerAddressView: View {
     ///     - addAccount: see ``AddAccountHandler``.
     ///
     public init(backgroundColor: Binding<Color>, brandImage: Image, sharedAccounts: [SharedAccount], userAgent: String? = nil, configuration: LoginFlowConfiguration = LoginFlowConfiguration(), addAccount: @escaping AddAccountHandler) {
+        self.init(backgroundColor: backgroundColor, brandImage: brandImage, sharedAccounts: sharedAccounts, userAgent: userAgent, configuration: configuration) { host, name, password, _ in
+            try await addAccount(host, name, password)
+        }
+    }
+
+    ///
+    /// Create a new server address view whose account handler also gets an ``AddAccountContext``, e.g. with the client certificate to bind to the account.
+    ///
+    public init(backgroundColor: Binding<Color>, brandImage: Image, sharedAccounts: [SharedAccount], userAgent: String? = nil, configuration: LoginFlowConfiguration = LoginFlowConfiguration(), addAccount: @escaping AddAccountContextHandler) {
         self._backgroundColor = backgroundColor
         self.brandImage = brandImage
         let model = LoginFlowModel(userAgent: userAgent, configuration: configuration, addAccount: addAccount)
@@ -77,6 +87,10 @@ public struct ServerAddressView: View {
         configuration.foregroundColor ?? backgroundColor.readable
     }
 
+    private var isPresentingBrowserLoginPage: Bool {
+        model.isPresentingLoginPage && model.loginPagePresentation == .browser
+    }
+
     // MARK: - Implementation
 
     public var body: some View {
@@ -111,11 +125,26 @@ public struct ServerAddressView: View {
             } content: { providerSignUp in
                 ProviderSignUpView(model: providerSignUp)
             }
-            .task(id: model.isPresentingLoginPage) {
+            .fullScreenCover(item: $model.loginWebPage) {
+                model.loginWebPageDidClose()
+            } content: { page in
+                LoginWebPageView(model: model, page: page)
+            }
+            .sheet(item: $model.clientCertificateImport) {
+                model.clientCertificateImportDidClose()
+            } content: { request in
+                if let store = model.clientIdentityStore {
+                    ClientCertificateImportView(store: store, serverURL: request.host, reason: request.reason) { identity in
+                        model.clientCertificateImported(identity)
+                    }
+                }
+            }
+            .task(id: isPresentingBrowserLoginPage) {
                 // Clearing the flag cancels this task, which closes the browser sheet.
-                guard model.isPresentingLoginPage, let loginAddress = model.loginAddress else { return }
+                guard isPresentingBrowserLoginPage, let loginAddress = model.loginAddress else { return }
 
                 await model.presentLoginPage(loginAddress, using: webAuthenticationSession)
+                model.browserLoginPageDidClose()
             }
             .alert(String(localized: "Login Failed", bundle: .module, comment: "Alert title"), isPresented: $model.isPresentingAlert) {
                 if model.alertOffersSettings {
@@ -125,6 +154,14 @@ public struct ServerAddressView: View {
                         }
                     } label: {
                         Text("Open Settings", bundle: .module, comment: "Button label in the login error alert which opens the system settings of the app.")
+                    }
+                }
+
+                if model.alertClientCertificateImport != nil {
+                    Button {
+                        model.presentOfferedClientCertificateImport()
+                    } label: {
+                        Text("Use Client Certificate…", bundle: .module, comment: "Button label in the login error alert which imports a client certificate and tries again.")
                     }
                 }
 

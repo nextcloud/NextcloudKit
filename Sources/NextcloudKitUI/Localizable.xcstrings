@@ -2662,6 +2662,15 @@
         }
       }
     },
+    "Certificate Password" : {
+      "comment" : "Placeholder of the password field of a client certificate file."
+    },
+    "Choose File…" : {
+      "comment" : "Button label which opens the file picker for a client certificate."
+    },
+    "Client Certificate" : {
+      "comment" : "Title of the client certificate screens."
+    },
     "Continue" : {
       "comment" : "Button label to leave the onboarding screen.",
       "localizations" : {
@@ -6261,6 +6270,9 @@
         }
       }
     },
+    "Expires" : {
+      "comment" : "Label of the expiry date of a client certificate."
+    },
     "Failed to update share." : {
       "comment" : "Shown when a share modification fails.",
       "localizations" : {
@@ -6863,6 +6875,12 @@
         }
       }
     },
+    "Import" : {
+      "comment" : "Button label which imports a client certificate file."
+    },
+    "Import Certificate…" : {
+      "comment" : "Button label which imports a client certificate."
+    },
     "Internal link" : {
       "comment" : "Title for a link that works only for people who already have access.",
       "localizations" : {
@@ -7346,6 +7364,12 @@
           }
         }
       }
+    },
+    "Issued by" : {
+      "comment" : "Label of the issuer of a client certificate."
+    },
+    "Issued to" : {
+      "comment" : "Label of the subject of a client certificate."
     },
     "Link token" : {
       "comment" : "Placeholder of the editable public-link token field.",
@@ -8940,6 +8964,9 @@
         }
       }
     },
+    "Only %@ receives this certificate. It stays on this device and doesn't move to a new one." : {
+      "comment" : "Explanation that a client certificate is presented only to one server and isn't transferred to a new device. The placeholder is the server's host name."
+    },
     "Open Settings" : {
       "comment" : "Button label in the login error alert which opens the system settings of the app.",
       "localizations" : {
@@ -10196,6 +10223,12 @@
         }
       }
     },
+    "Remove Certificate" : {
+      "comment" : "Button label which removes the client certificate of an account."
+    },
+    "Remove Certificate?" : {
+      "comment" : "Title of the confirmation before removing the client certificate of an account."
+    },
     "Remove password" : {
       "comment" : "Destructive action that removes the password from a share.",
       "localizations" : {
@@ -10320,6 +10353,9 @@
           }
         }
       }
+    },
+    "Replace Certificate…" : {
+      "comment" : "Button label which imports a client certificate in place of the current one."
     },
     "Retry" : {
       "comment" : "Button that retries loading the unified share list after an error.",
@@ -13640,6 +13676,12 @@
         }
       }
     },
+    "Some servers require a certificate file from your administrator. Import one only if you were given it." : {
+      "comment" : "Explanation of client certificates when an account has none."
+    },
+    "The .p12 or .pfx file from your administrator. You'll also need the file's password." : {
+      "comment" : "Explanation of the file a client certificate is imported from."
+    },
     "The address of your Nextcloud web interface when you open it in your browser." : {
       "comment" : "Label below the server address field in the login view.",
       "localizations" : {
@@ -14448,6 +14490,18 @@
         }
       }
     },
+    "The server may refuse this account without it. To use it again, you need the certificate file and its password." : {
+      "comment" : "Message of the confirmation before removing the client certificate of an account."
+    },
+    "The server refused access. It may need a client certificate." : {
+      "comment" : "Login error message when the server refused access, which may mean it wants a client certificate."
+    },
+    "This account's certificate isn't on this device, for example after moving to a new one." : {
+      "comment" : "Explanation for a client certificate that is bound to an account but gone from the keychain."
+    },
+    "This certificate has expired. Ask your administrator for a new one." : {
+      "comment" : "Warning shown for an expired client certificate."
+    },
     "This change will replace the individual permission settings of all recipients in this share." : {
       "comment" : "Explanation shown before propagating top-level permission changes to every recipient.",
       "localizations" : {
@@ -15000,6 +15054,12 @@
           }
         }
       }
+    },
+    "Use" : {
+      "comment" : "Button label which confirms an imported client certificate."
+    },
+    "Use Client Certificate…" : {
+      "comment" : "Button label in the login error alert which imports a client certificate and tries again."
     }
   },
   "version" : "1.0"

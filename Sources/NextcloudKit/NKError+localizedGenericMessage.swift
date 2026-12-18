@@ -25,6 +25,12 @@ public extension NKError {
         case .secureConnection:
             return NSLocalizedString("A secure connection to the server couldn't be established.", bundle: .module, comment: "Error message for TLS and certificate failures.")
 
+        case .clientCertificateRequired:
+            return NSLocalizedString("The server requires a client certificate.", bundle: .module, comment: "Error message when the server asks for a TLS client certificate and none was sent.")
+
+        case .clientCertificateRejected:
+            return NSLocalizedString("The server didn't accept the client certificate.", bundle: .module, comment: "Error message when the server refuses the TLS client certificate that was sent.")
+
         case .unauthorized:
             return NSLocalizedString("Login was unsuccessful. Please try again.", bundle: .module, comment: "Error message when the server rejects the account's credentials.")
 
