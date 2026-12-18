@@ -16,7 +16,11 @@ struct WebDAVReadUnitTests {
             ("/nextcloud%20install", "/nextcloud%2520install", "/nextcloud%2520install"),
             ("/café", "/caf%C3%A9", "/caf%c3%a9"),
             ("/\u{0301}name", "/%CC%81name", "/\u{0301}name"),
-            ("/nextcloud", "/nextcloud", "/%6Eextcloud")
+            ("/nextcloud", "/nextcloud", "/%6Eextcloud"),
+            ("/instance//nextcloud", "/instance//nextcloud", "/instance//nextcloud"),
+            ("/instance//nextcloud", "/instance/nextcloud", "/instance/nextcloud"),
+            ("/instance//nextcloud%20install", "/instance//nextcloud%2520install", "/instance//nextcloud%20install"),
+            ("/instance//nextcloud%20install", "/instance/nextcloud%2520install", "/instance/nextcloud%20install")
         ],
         [true, false]
     )
@@ -55,7 +59,8 @@ struct WebDAVReadUnitTests {
         """
         TestURLProtocol.setReply(status: 207, data: Data(xml.utf8), forHost: host)
         defer { TestURLProtocol.reset(forHost: host) }
-        let requestedPath = webroot.configuredPath + folderPath
+        let requestedWebroot = try #require(webroot.requestPrefix.removingPercentEncoding)
+        let requestedPath = requestedWebroot + folderPath
         let expectedURL = origin + webroot.requestPrefix + encodedFolderPath
 
         let result = await kit.readFileOrFolderAsync(
@@ -70,7 +75,7 @@ struct WebDAVReadUnitTests {
         let target = try #require(result.files?.first)
         if listRoot {
             #expect(target.fileName == kit.nkCommonInstance.rootFileName)
-            #expect(target.path == webroot.configuredPath + filesPath)
+            #expect(target.path == requestedWebroot + filesPath)
         }
         let child = try #require(result.files?.last)
         #expect(child.fileName == "child%.txt")
@@ -190,6 +195,7 @@ struct WebDAVReadUnitTests {
         ("/nextcloud%20install", "/nextcloud%2520install", "/nextcloud%20install"),
         ("/my cloud/", "/my cloud", "/my cloud"),
         ("/my%20cloud/", "/my%20cloud", "/my%20cloud"),
+        ("/instance//nextcloud", "/instance//nextcloud", "/instance//nextcloud"),
         ("/my cloud//here", "/my cloud/here", "/my cloud/here"),
         ("/sub/./cloud", "/sub/cloud", "/sub/cloud"),
         ("/sub/../cloud", "/cloud", "/cloud"),
