@@ -89,6 +89,193 @@ struct WebDAVReadUnitTests {
         #expect(repeated.responseData?.request?.url?.absoluteString == expectedURL)
     }
 
+    private func readLock(
+        _ responses: String,
+        depth: String = "0",
+        options: NKRequestOptions = NKRequestOptions(),
+        requestBody: Data? = nil,
+        status: Int = 207
+    ) async throws -> (files: [NKFile], body: String, error: NKError) {
+        let host = "lock-\(UUID().uuidString.lowercased()).invalid"
+        let account = UUID().uuidString
+        let origin = "https://\(host)"
+        let kit = makeKit(account: account, baseURL: origin)
+        let xml = """
+        <multistatus xmlns="DAV:" xmlns:o="http://owncloud.org/ns" xmlns:n="http://nextcloud.org/ns">
+            \(responses)
+        </multistatus>
+        """
+        TestURLProtocol.setReply(status: status, data: Data(xml.utf8), forHost: host)
+        defer { TestURLProtocol.reset(forHost: host) }
+        let result = await kit.readFileOrFolderAsync(
+            serverUrlFileName: origin + "/remote.php/dav/files/backend user/doc",
+            depth: depth,
+            requestBody: requestBody,
+            account: account,
+            options: options
+        )
+        let request = try #require(result.responseData?.request)
+        #expect(request.httpMethod == "PROPFIND")
+        #expect(request.value(forHTTPHeaderField: "Depth") == depth)
+        return (result.files ?? [], String(decoding: try #require(request.httpBody), as: UTF8.self), result.error)
+    }
+
+    private static func lockResponse(
+        _ properties: String,
+        name: String = "doc",
+        id: String? = nil,
+        lock: String = "<n:lock>1</n:lock>",
+        status: Int = 200,
+        lockStatus: Int = 200
+    ) -> String {
+        let identity = id ?? "<o:id>\(name)</o:id>"
+        return """
+        <response>
+            <href>/remote.php/dav/files/backend%20user/\(name)</href>
+            <propstat><prop>\(identity)\(lock)</prop><status>HTTP/1.1 \(lockStatus) OK</status></propstat>
+            <propstat><prop>\(properties)</prop><status>HTTP/1.1 \(status) Result</status></propstat>
+        </response>
+        """
+    }
+
+    private static let token = "<n:lock-token>files_lock/a&amp;b</n:lock-token>"
+
+    @Test(arguments: ["0", "1"])
+    func readsLockTokensByDefault(depth: String) async throws {
+        let child = Self.lockResponse("<n:lock-token>second</n:lock-token>", name: "doc/child")
+        let properties = """
+        <n:lock-owner>user</n:lock-owner><n:lock-owner-type>2</n:lock-owner-type>
+        <getetag>"v1"</getetag>\(Self.token)
+        """
+        let response = Self.lockResponse(properties) + (depth == "1" ? child : "")
+        let result = try await readLock(response, depth: depth)
+        #expect(result.error == .success)
+        #expect(result.body.contains("<lock-token xmlns=\"http://nextcloud.org/ns\"/>"))
+        #expect(result.body.contains(NKProperties.id.rawValue))
+        #expect(result.body.contains(NKProperties.getetag.rawValue))
+        let file = try #require(result.files.first)
+        #expect(file.ocId == "doc")
+        #expect(file.etag == "v1")
+        #expect(file.lock)
+        #expect(file.lockOwner == "user")
+        #expect(file.lockOwnerType == 2)
+        #expect(file.lockToken == "files_lock/a&b")
+        #expect(file.explicitLockProperties == [.id, .getetag, .lock, .lockowner, .lockownertype, .lockToken])
+        if depth == "1" {
+            #expect(result.files.last?.lockToken == "second")
+            #expect(result.files.last?.explicitLockProperties.contains(.lockToken) == true)
+        }
+    }
+
+    @Test(arguments: [
+        lockResponse(""),
+        lockResponse("<n:lock-token/>"),
+        lockResponse(token + token),
+        lockResponse("<n:lock-token xmlns:n=\"urn:other\">secret</n:lock-token>"),
+        lockResponse(token, status: 404)
+    ])
+    func ignoresMissingOrUnavailableLockTokens(_ xml: String) async throws {
+        let result = try await readLock(xml)
+        let file = try #require(result.files.first)
+        #expect(file.lockToken == nil)
+        #expect(!file.explicitLockProperties.contains(.lockToken))
+    }
+
+    @Test(arguments: [
+        (NKProperties.id, lockResponse(token, id: "")),
+        (.id, lockResponse(token, id: "<o:id>doc</o:id><o:id>doc</o:id>")),
+        (.lock, lockResponse("", lock: "<n:lock/>", lockStatus: 404)),
+        (.lock, lockResponse("", lock: "<n:lock/><n:lock/>")),
+        (.lockownertype, lockResponse("<n:lock-owner-type>0</n:lock-owner-type><n:lock-owner-type>2</n:lock-owner-type>"))
+    ])
+    func missingOrDuplicatePropertiesAreNotExplicit(property: NKProperties, response: String) async throws {
+        let result = try await readLock(response)
+        let file = try #require(result.files.first)
+        #expect(!file.explicitLockProperties.contains(property))
+    }
+
+    @Test func truncatedResponseDiscardsThePartialListing() async throws {
+        let result = try await readLock(Self.lockResponse(Self.token) + "<response>")
+        #expect(result.files.isEmpty)
+    }
+
+    @Test(arguments: [true, false])
+    func tokenRequestKeepsTheSelectedProperties(removeToken: Bool) async throws {
+        let options = NKRequestOptions(
+            createProperties: [.id, .getetag, .lockToken],
+            removeProperties: removeToken ? [.getetag, .lockToken] : [.getetag]
+        )
+        let response = Self.lockResponse(removeToken ? "" : Self.token)
+        let result = try await readLock(response, options: NKRequestOptions(copying: options))
+        #expect(result.body.contains(NKProperties.id.rawValue))
+        #expect(!result.body.contains("getetag"))
+        #expect(result.body.contains(NKProperties.lockToken.rawValue) == !removeToken)
+        let file = try #require(result.files.first)
+        #expect(file.lockToken == (removeToken ? nil : "files_lock/a&b"))
+    }
+
+    @Test func distinguishesMissingLockFieldsFromDefaults() async throws {
+        let response = Self.lockResponse(Self.token)
+        let locked = try await readLock(response)
+        let file = try #require(locked.files.first)
+        #expect(file.lock)
+        #expect(!file.explicitLockProperties.contains(.lockownertype))
+        #expect(file.lockOwnerType == 0)
+
+        let user = try await readLock(Self.lockResponse("<n:lock-owner-type>0</n:lock-owner-type>"))
+        #expect(user.files.first?.lockOwnerType == 0)
+        #expect(user.files.first?.explicitLockProperties.contains(.lockownertype) == true)
+
+        let missing = try await readLock(Self.lockResponse("<getetag>v1</getetag>", lock: ""))
+        #expect(missing.files.first?.lock == false)
+        #expect(missing.files.first?.explicitLockProperties == [.id, .getetag])
+
+        let unlocked = try await readLock(Self.lockResponse(Self.token, lock: "<n:lock>0</n:lock>"))
+        #expect(unlocked.files.first?.lock == false)
+        #expect(unlocked.files.first?.explicitLockProperties.contains(.lock) == true)
+    }
+
+    @Test(arguments: ["0", "1"])
+    func emptyLockExplicitlyReportsAnUnlockedFile(depth: String) async throws {
+        let result = try await readLock(Self.lockResponse("", lock: "<n:lock/>"), depth: depth)
+        let file = try #require(result.files.first)
+        #expect(!file.lock)
+        #expect(file.explicitLockProperties == [.id, .lock])
+    }
+
+    @Test func readsTokenWithoutRequestingAnID() async throws {
+        let response = Self.lockResponse(Self.token, id: "", lock: "")
+        let result = try await readLock(response, options: NKRequestOptions(createProperties: [.lockToken]))
+        #expect(!result.body.contains(NKProperties.id.rawValue))
+        #expect(result.body.contains(NKProperties.lockToken.rawValue))
+        #expect(result.files.first?.lockToken == "files_lock/a&b")
+        #expect(result.files.first?.explicitLockProperties == [.lockToken])
+    }
+
+    @Test(arguments: [nil, [.id, .lockToken]] as [[NKProperties]?])
+    func listingsIncludeLockTokens(properties: [NKProperties]?) {
+        let xml = NKDataFileXML(nkCommonInstance: NextcloudKit.shared.nkCommonInstance)
+        for body in [
+            xml.requestBodyTrash,
+            xml.getRequestBodyFileListingFavorites(createProperties: properties),
+            xml.getRequestBodyFileListingTag(tagId: "42", createProperties: properties),
+            xml.getRequestBodySearchFileName(createProperties: properties),
+            xml.getRequestBodySearchFileId(createProperties: properties),
+            xml.getRequestBodySearchMedia(createProperties: properties)
+        ] {
+            #expect(body.contains(NKProperties.id.rawValue))
+            #expect(body.contains(NKProperties.lockToken.rawValue))
+        }
+    }
+
+    @Test func lockReadRespectsCustomRequestAndServerErrors() async throws {
+        let body = "<d:propfind xmlns:d=\"DAV:\"><d:allprop/></d:propfind>"
+        let result = try await readLock(Self.lockResponse(Self.token), requestBody: Data(body.utf8), status: 503)
+        #expect(result.body == body)
+        #expect(result.error.errorCode == 503)
+        #expect(result.files.isEmpty)
+    }
+
     private static let trashPath = "/my%20cloud/remote.php/dav/trashbin/backend%20user/trash/"
 
     private static func trashResponse(_ href: String, type: String = "", status: String = "200 OK") -> String {

@@ -59,6 +59,44 @@ final class FilesLockUnitTests: XCTestCase {
         assertRequest(method: "UNLOCK")
     }
 
+    func test_tokenUnlockNeverUsesTheUserOverride() async throws {
+        let capabilities = NKCapabilities.Capabilities()
+        capabilities.filesLockTypes = true
+        await NKCapabilities.shared.setCapabilities(for: account, capabilities: capabilities)
+        let token = "<opaquelocktoken:files_lock/original>"
+        let options = NKRequestOptions(customHeader: [
+            "lock-token": token,
+            "X-User-Lock": "1",
+            "X-User-Lock-Type": "2"
+        ])
+
+        for status in [204, 500] {
+            TestURLProtocol.reset()
+            TestURLProtocol.setReply(status: status, data: Data())
+            do {
+                let result = try await makeKit().lockUnlockFile(
+                    serverUrlFileName: fileURL.absoluteString,
+                    type: .token,
+                    shouldLock: false,
+                    account: account,
+                    options: options
+                )
+                XCTAssertEqual(status, 204)
+                XCTAssertNil(result)
+            } catch {
+                XCTAssertEqual(status, 500)
+                XCTAssertEqual((error as? NKError)?.errorCode, status)
+            }
+            let request = try XCTUnwrap(TestURLProtocol.requests.first)
+            XCTAssertEqual(TestURLProtocol.requests.count, 1)
+            XCTAssertEqual(request.httpMethod, "UNLOCK")
+            XCTAssertEqual(request.url, fileURL)
+            XCTAssertEqual(request.value(forHTTPHeaderField: "Lock-Token"), token)
+            XCTAssertNil(request.value(forHTTPHeaderField: "X-User-Lock"))
+            XCTAssertNil(request.value(forHTTPHeaderField: "X-User-Lock-Type"))
+        }
+    }
+
     func test_lockUnlockFileResult_withMissingETag_returnsNilValues() async throws {
         TestURLProtocol.setReply(status: 200, data: unlockData())
 

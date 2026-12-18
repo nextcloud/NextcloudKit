@@ -45,6 +45,10 @@ public struct NKFile: Sendable {
     public var lockOwnerDisplayName: String
     public var lockTime: Date?
     public var lockTimeOut: Date?
+    /// A server-reported lock token. Its presence does not prove local ownership.
+    public var lockToken: String?
+    /// The file ID, ETag and lock fields read from successful DAV properties, including an empty lock element for an unlocked file.
+    public var explicitLockProperties: Set<NKProperties> = []
     public var path: String
     public var permissions: String
     public var quotaUsedBytes: Int64
