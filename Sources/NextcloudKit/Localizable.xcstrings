@@ -40,6 +40,12 @@
             "value" : "„%@“ on keelatud nimi."
           }
         },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\"%@\" یک نام ممنوع است."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -123,6 +129,12 @@
     "\".%@\" is a forbidden file extension." : {
       "comment" : "Error message when the server forbids a file extension. %@ is the extension.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\".%@\" امتداد ملف محظور."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -151,6 +163,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "„.%@“ on keelatud faililaiend."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\".%@\" یک پسوند پرونده ممنوع است."
           }
         },
         "fr" : {
@@ -236,6 +254,12 @@
     "A file or folder with this name already exists." : {
       "comment" : "Error message when a file or folder with the same name already exists.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يوجد بالفعل ملف أو مجلد بهذا الاسم."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -264,6 +288,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Selle nimega fail või kaust on juba olemas."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "پرونده یا پوشه‌ای با این نام از قبل وجود دارد."
           }
         },
         "fr" : {
@@ -349,6 +379,12 @@
     "A secure connection to the server couldn't be established." : {
       "comment" : "Error message for TLS and certificate failures.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعذّر إنشاء اتصال آمن بالخادم."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -385,6 +421,12 @@
             "value" : "Turvalise ühenduse loomine serveriga ei õnnestunud."
           }
         },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "برقراری اتصال امن با سرور ممکن نبود."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -412,7 +454,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Er kon geen beveiligde verbinding met de server worden gemaakt."
+            "value" : "Kan geen beveiligde verbinding met de server maken."
           }
         },
         "pt_BR" : {
@@ -474,6 +516,12 @@
     "Can't reach the server. Check the address or try again later." : {
       "comment" : "Error message when the server cannot be reached.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعذّر الوصول إلى الخادم. تحقق من العنوان أو أعد المحاولة لاحقًا."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -508,6 +556,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "See server pole leitav. Kontrolli, kas aadress on ikka õige või proovi hiljem uuesti."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دسترسی به سرور ممکن نیست. نشانی را بررسی کنید یا بعداً دوباره تلاش کنید."
           }
         },
         "fr" : {
@@ -1818,7 +1872,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bestandsnaam kan niet leeg zijn."
+            "value" : "Bestandsnaam mag niet leeg zijn."
           }
         },
         "nn_NO" : {
@@ -1970,6 +2024,12 @@
     "Login was unsuccessful. Please try again." : {
       "comment" : "Error message when the server rejects the account's credentials.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم ينجح تسجيل الدخول. يرجى إعادة المحاولة."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1998,6 +2058,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sisselogimine ei õnnestunud. Palun proovi uuesti."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ورود ناموفق بود. لطفاً دوباره تلاش کنید."
           }
         },
         "fr" : {
@@ -2083,6 +2149,12 @@
     "Name contains an invalid character: \"%@\"." : {
       "comment" : "Error message when a name contains a forbidden character. %@ is the character.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يحتوي الاسم على حرف غير صالح: \"%@\"."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2111,6 +2183,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nimes leidub keelatud tähemärke: „%@“."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نام شامل یک نویسه نامعتبر است: \"%@\"."
           }
         },
         "fr" : {
@@ -2196,6 +2274,12 @@
     "Name must not contain spaces at the beginning or end." : {
       "comment" : "Error message when a name starts or ends with a space.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يجب ألا يحتوي الاسم على مسافات في بدايته أو نهايته."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2224,6 +2308,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nime alguses või lõpus ei tohi olla tühikuid."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نام نباید در ابتدا یا انتها فاصله داشته باشد."
           }
         },
         "fr" : {
@@ -3051,6 +3141,12 @@
     "The file is locked. Try again later." : {
       "comment" : "Error message when the file is locked on the server.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الملف مقفل. أعد المحاولة لاحقًا."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3085,6 +3181,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fail on lukustatud. Proovi hiljem uuesti."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "پرونده قفل است. بعداً دوباره تلاش کنید."
           }
         },
         "fr" : {
@@ -3176,6 +3278,12 @@
     "The file is too large for the server." : {
       "comment" : "Error message when the server rejects a file because of its size.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الملف كبير جدًا بالنسبة للخادم."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3210,6 +3318,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "See fail on serveri jaoks liiga suur."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "پرونده برای سرور بیش از حد بزرگ است."
           }
         },
         "fr" : {
@@ -3301,6 +3415,12 @@
     "The file or folder could not be found on the server." : {
       "comment" : "Error message when the requested file, folder or share does not exist on the server.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعذّر العثور على الملف أو المجلد على الخادم."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3329,6 +3449,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Seda faili või kausta ei õnnestunud serverist leida."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "پرونده یا پوشه روی سرور یافت نشد."
           }
         },
         "fr" : {
@@ -3414,6 +3540,12 @@
     "The operation could not be completed because of a server conflict. Please refresh and try again." : {
       "comment" : "Error message when the request conflicts with the current state on the server.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعذّر إكمال العملية بسبب تعارض على الخادم. يرجى التحديث وإعادة المحاولة."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3444,6 +3576,12 @@
             "value" : "Tegevuse lõpetamine ei õnnestunud serveris oleva vastuolu tõttu. Palun laadi leht uuesti ja proovi veel kord."
           }
         },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "به دلیل تعارض در سرور، عملیات کامل نشد. لطفاً صفحه را تازه‌سازی کنید و دوباره تلاش کنید."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3471,7 +3609,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De bewerking kon niet worden voltooid door een conflict op de server. Vernieuw en probeer het opnieuw."
+            "value" : "De bewerking kan niet worden voltooid door een conflict op de server. Vernieuw en probeer het opnieuw."
           }
         },
         "pt_BR" : {
@@ -3569,6 +3707,12 @@
             "value" : "Päring on katkestatud."
           }
         },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "درخواست لغو شد."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3658,6 +3802,12 @@
     "The server is temporarily unavailable. Try again later." : {
       "comment" : "Error message when the server is unavailable, e.g. in maintenance mode.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الخادم غير متاح مؤقتًا. أعد المحاولة لاحقًا."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3692,6 +3842,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Server pole ajutiselt saadaval. Proovi hiljem uuesti."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سرور موقتاً در دسترس نیست. بعداً دوباره تلاش کنید."
           }
         },
         "fr" : {
@@ -3783,6 +3939,12 @@
     "The server ran into a problem. Try again later." : {
       "comment" : "Error message for internal server errors.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "واجه الخادم مشكلة. أعد المحاولة لاحقًا."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3817,6 +3979,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Serveris tekkis viga. Proovi hiljem uuesti."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سرور با مشکلی مواجه شد. بعداً دوباره تلاش کنید."
           }
         },
         "fr" : {
@@ -3908,6 +4076,12 @@
     "The server sent an unexpected response. Try again later." : {
       "comment" : "Error message when the server's response cannot be read.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أرسل الخادم استجابة غير متوقعة. أعد المحاولة لاحقًا."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3942,6 +4116,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Server saatis tagasi ootamatu vastuse. Proovi hiljem uuesti."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سرور پاسخ غیرمنتظره‌ای فرستاد. بعداً دوباره تلاش کنید."
           }
         },
         "fr" : {
@@ -4033,6 +4213,12 @@
     "The server took too long to respond. Try again later." : {
       "comment" : "Error message when a request to the server timed out.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "استغرق الخادم وقتًا طويلًا للاستجابة. أعد المحاولة لاحقًا."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4067,6 +4253,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Serveril kulus vastamiseks liiga kaua aega. Proovi hiljem uuesti."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "پاسخ سرور بیش از حد طول کشید. بعداً دوباره تلاش کنید."
           }
         },
         "fr" : {
@@ -4158,6 +4350,12 @@
     "The server's virus scan blocked this file." : {
       "comment" : "Error message when the server's antivirus app rejects an uploaded file.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حظر فحص الفيروسات على الخادم هذا الملف."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4186,6 +4384,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Serveripoolne viirusekontroll blokeeris selle faili."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اسکن ویروس سرور این پرونده را مسدود کرد."
           }
         },
         "fr" : {
@@ -4271,6 +4475,12 @@
     "There is not enough storage space left on the server." : {
       "comment" : "Error message when the account's storage quota is used up.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا توجد مساحة تخزين كافية متبقية على الخادم."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4305,6 +4515,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Serveris pole piisavalt vaba andmeruumi."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فضای ذخیره‌سازی کافی روی سرور باقی نمانده است."
           }
         },
         "fr" : {
@@ -4396,6 +4612,12 @@
     "There is not enough storage space left on this device." : {
       "comment" : "Error message when the device runs out of storage space.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا توجد مساحة تخزين كافية متبقية على هذا الجهاز."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4430,6 +4652,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Selles seadmes pole piisavalt vaba andmeruumi."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فضای ذخیره‌سازی کافی روی این دستگاه باقی نمانده است."
           }
         },
         "fr" : {
@@ -4557,6 +4785,12 @@
             "value" : "See nimi pole lubatud."
           }
         },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "این نام مجاز نیست."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4640,6 +4874,12 @@
     "Too many requests. Please wait a moment and try again." : {
       "comment" : "Error message when the server rate-limits the requests.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "طلبات كثيرة جدًا. يرجى الانتظار لحظة ثم إعادة المحاولة."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4674,6 +4914,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Liiga palju päringuid. Palun oota mõne hetke ja proovi uuesti."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "درخواست‌ها بیش از حد زیاد است. لطفاً کمی صبر کنید و دوباره تلاش کنید."
           }
         },
         "fr" : {
@@ -4801,6 +5047,12 @@
             "value" : "Jutukas"
           }
         },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مفصل"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4884,6 +5136,12 @@
     "You don't have permission to do this." : {
       "comment" : "Error message when the server forbids the action.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ليست لديك صلاحية للقيام بذلك."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4918,6 +5176,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sul pole selle tegevuse jaoks vajalikke õigusi."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "شما اجازه انجام این کار را ندارید."
           }
         },
         "fr" : {
@@ -5009,6 +5273,12 @@
     "You're offline. Please check your internet connection." : {
       "comment" : "Error message when the device has no internet connection.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أنت غير متصل. يرجى التحقق من اتصالك بالإنترنت."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5043,6 +5313,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sa ei ole hetkel võrgus. Palun kontrolli oma seadme internetiühenduse toimimist."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "شما آفلاین هستید. لطفاً اتصال اینترنت خود را بررسی کنید."
           }
         },
         "fr" : {

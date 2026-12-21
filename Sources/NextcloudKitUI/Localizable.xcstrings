@@ -52,6 +52,12 @@
             "value" : "%lld talde"
           }
         },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld گروه"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -175,6 +181,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld linki"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld لینک"
           }
         },
         "fr" : {
@@ -314,6 +326,12 @@
             "value" : "%lld pertsona"
           }
         },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld نفر"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -437,6 +455,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 grupp"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 گروه"
           }
         },
         "fr" : {
@@ -564,6 +588,12 @@
             "value" : "1 link"
           }
         },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 لینک"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -687,6 +717,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 isik"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 نفر"
           }
         },
         "fr" : {
@@ -820,6 +856,12 @@
             "value" : "Kasutajakontod"
           }
         },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حساب‌ها"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -949,6 +991,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kasutajakontod teistest rakendustest"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حساب‌های سایر برنامه‌ها"
           }
         },
         "fr" : {
@@ -1100,6 +1148,12 @@
             "value" : "Lisa silt"
           }
         },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "افزودن برچسب"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1145,7 +1199,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Label toevoegen"
+            "value" : "Een label toevoegen"
           }
         },
         "pl" : {
@@ -1342,7 +1396,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mensen toevoegen"
+            "value" : "Personen toevoegen"
           }
         },
         "pl" : {
@@ -1390,7 +1444,7 @@
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lägg till användare"
+            "value" : "Lägg till personer"
           }
         },
         "tr" : {
@@ -1727,6 +1781,12 @@
             "value" : "Kas rakendad õigusi kõikidele saajatele?"
           }
         },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مجوزها برای همه گیرندگان اعمال شود؟"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1852,6 +1912,12 @@
             "value" : "Rakenda kõigile"
           }
         },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اعمال برای همه"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1935,6 +2001,12 @@
     "Camera access is required to scan QR codes. Allow it in Settings." : {
       "comment" : "Error message when the app may not use the camera to scan a login QR code.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الوصول إلى الكاميرا مطلوب لمسح رموز QR. اسمح به في الإعدادات."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1957,6 +2029,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ligipääs kaamerale on vajalik QR-koodide skaneerimiseks. Saad selle lubada seadistustest."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "برای اسکن کدهای QR دسترسی به دوربین لازم است. آن را در تنظیمات مجاز کنید."
           }
         },
         "fr" : {
@@ -1998,7 +2076,7 @@
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kameraåtkomst krävs för att skanna QR-koder. Tillåt det i Inställningar."
+            "value" : "Kameraåtkomst krävs för att skanna QR-koder. Tillåt åtkomst i Inställningar."
           }
         },
         "tr" : {
@@ -4245,6 +4323,12 @@
     "Could not create share, try again later" : {
       "comment" : "Error message shown when a unified share cannot be created.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعذّر إنشاء المشاركة، حاول مرة أخرى لاحقًا"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4279,6 +4363,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jagamise lisamine ei õnnestunud. Palun proovi hiljem uuesti."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ایجاد اشتراک ممکن نشد، بعداً دوباره تلاش کنید"
           }
         },
         "fr" : {
@@ -4406,6 +4496,12 @@
             "value" : "Jagamiste laadimine ei õnnestunud"
           }
         },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بارگذاری اشتراک‌ها ممکن نشد"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4463,7 +4559,7 @@
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Det gick inte att läsa in delningar."
+            "value" : "Det gick inte att läsa in delningarna"
           }
         },
         "tr" : {
@@ -4529,6 +4625,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kohendatud link"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لینک سفارشی"
           }
         },
         "fr" : {
@@ -5620,6 +5722,12 @@
             "value" : "Kustuta saaja"
           }
         },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حذف گیرنده"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5743,6 +5851,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kas kustutad saaja?"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "گیرنده حذف شود؟"
           }
         },
         "fr" : {
@@ -6181,6 +6295,12 @@
             "value" : "Kas kustutad jagamise?"
           }
         },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اشتراک حذف شود؟"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6306,6 +6426,12 @@
             "value" : "Jagamise uuendamine ei õnnestunud."
           }
         },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "به‌روزرسانی اشتراک ناموفق بود."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6333,7 +6459,7 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bijwerken van deling mislukt."
+            "value" : "Kan de deling niet bijwerken."
           }
         },
         "pt_BR" : {
@@ -6417,6 +6543,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Taskulamp"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "چراغ‌قوه"
           }
         },
         "fr" : {
@@ -6781,6 +6913,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Peida saajad"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "پنهان کردن گیرندگان"
           }
         },
         "fr" : {
@@ -7265,6 +7403,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kutsutud osalejad"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "افراد دعوت‌شده"
           }
         },
         "fr" : {
@@ -8164,6 +8308,12 @@
             "value" : "Logi sisse QR-koodiga"
           }
         },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ورود با کد QR"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8235,6 +8385,12 @@
     "Logging in to this server is not allowed." : {
       "comment" : "Login error message when a QR code or sign-up points to a server other than the ones the app is limited to.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تسجيل الدخول إلى هذا الخادم غير مسموح به."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8257,6 +8413,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sisselogimine sellesse serverisse pole lubatud."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ورود به این سرور مجاز نیست."
           }
         },
         "fr" : {
@@ -8364,6 +8526,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sisselogimine ei õnnestunud"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ورود ناموفق بود"
           }
         },
         "fr" : {
@@ -8491,6 +8659,12 @@
             "value" : "Saajaid pole"
           }
         },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بدون گیرنده"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8574,6 +8748,12 @@
     "No server was found at this address." : {
       "comment" : "Login error message when the entered address does not point to a Nextcloud server.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم يُعثر على أي خادم على هذا العنوان."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8602,6 +8782,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sellelt aadressilt ei leidunud ühtegi serverit."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "هیچ سروری در این آدرس یافت نشد."
           }
         },
         "fr" : {
@@ -8717,6 +8903,12 @@
             "value" : "Pole veel jagatud"
           }
         },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "هنوز به اشتراک گذاشته نشده"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8768,7 +8960,7 @@
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inte delad ännu"
+            "value" : "Ännu inte delad"
           }
         },
         "tr" : {
@@ -8846,6 +9038,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ados"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تأیید"
           }
         },
         "fr" : {
@@ -10116,6 +10314,12 @@
             "value" : "Uuenda linki"
           }
         },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بازسازی لینک"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10239,6 +10443,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eemalda salaõna"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حذف رمز عبور"
           }
         },
         "fr" : {
@@ -11504,6 +11714,12 @@
             "value" : "Eskaneatu QR kodea"
           }
         },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اسکن کد QR"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11561,7 +11777,7 @@
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Skanna QR-kod"
+            "value" : "Skanna en QR-kod"
           }
         },
         "tr" : {
@@ -11615,6 +11831,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vali oma server"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "یک سرور انتخاب کنید"
           }
         },
         "fr" : {
@@ -12297,6 +12519,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Serveri aadress"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "آدرس سرور"
           }
         },
         "fr" : {
@@ -13023,6 +13251,12 @@
             "value" : "Jaga sisu: %@"
           }
         },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اشتراک‌گذاری \"%@\""
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13399,6 +13633,12 @@
             "value" : "Partekatu karpeta"
           }
         },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اشتراک‌گذاری پوشه"
+          }
+        },
         "fi_FI" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13560,6 +13800,12 @@
             "value" : "Näita saajaid"
           }
         },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نمایش گیرندگان"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13643,6 +13889,12 @@
     "The address of your Nextcloud web interface when you open it in your browser." : {
       "comment" : "Label below the server address field in the login view.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "عنوان واجهة الويب الخاصة بـ Nextcloud عند فتحها في متصفحك."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13677,6 +13929,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sinu Nextcloudi kasutajaliidese veebiaadress, kui sa avad ta veebibrauseris."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "آدرس رابط وب Nextcloud شما، هنگامی که آن را در مرورگر خود باز می‌کنید."
           }
         },
         "fr" : {
@@ -13792,6 +14050,12 @@
             "value" : "Kaamera pole saadaval."
           }
         },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دوربین در دسترس نیست."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13863,6 +14127,12 @@
     "The entered server address is invalid." : {
       "comment" : "This is an error message.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "عنوان الخادم المُدخَل غير صالح."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13897,6 +14167,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sisestatud serveriaadress on vigane."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "آدرس سرور واردشده نامعتبر است."
           }
         },
         "fr" : {
@@ -13982,6 +14258,12 @@
     "The link can be changed to be easy to remember, but do not set it to something that is easy to guess." : {
       "comment" : "Help text below the editable token of a custom public link.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يمكن تغيير الرابط ليسهل تذكّره، لكن لا تجعله شيئًا يسهل تخمينه."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14016,6 +14298,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Seda linki saad muuta kergesti meeldejäetavaks, aga palun ära muuda selliseks, mis oleks liiga lihtne."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "می‌توان لینک را طوری تغییر داد که به‌خاطر سپردن آن آسان باشد، اما آن را به چیزی که به‌راحتی قابل حدس است تنظیم نکنید."
           }
         },
         "fr" : {
@@ -14069,7 +14357,7 @@
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Du kan ändra länken så att den blir lätt att komma ihåg, men välj inte något som är lätt att gissa."
+            "value" : "Du kan ändra länken så att den blir lätt att komma ihåg, men välj något som inte är lätt att gissa."
           }
         },
         "tr" : {
@@ -14095,6 +14383,12 @@
     "The login code is missing the password." : {
       "comment" : "Error message when a login QR code has no password.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "رمز تسجيل الدخول لا يتضمن كلمة المرور."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14117,6 +14411,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sellest sisselogimiskoodist on puudu salasõna."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "رمز عبور در کد ورود وجود ندارد."
           }
         },
         "fr" : {
@@ -14184,6 +14484,12 @@
     "The login code is missing the server address." : {
       "comment" : "Error message when a login QR code has no server address.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "رمز تسجيل الدخول لا يتضمن عنوان الخادم."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14206,6 +14512,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sellest sisselogimiskoodist on puudu serveri aadress."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "آدرس سرور در کد ورود وجود ندارد."
           }
         },
         "fr" : {
@@ -14273,6 +14585,12 @@
     "The login code is missing the user name." : {
       "comment" : "Error message when a login QR code has no user name.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "رمز تسجيل الدخول لا يتضمن اسم المستخدم."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14295,6 +14613,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sellest sisselogimiskoodist on puudu kasutajanimi."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نام کاربری در کد ورود وجود ندارد."
           }
         },
         "fr" : {
@@ -14362,6 +14686,12 @@
     "The login timed out. Please try again." : {
       "comment" : "Error message when the user did not finish the login in the browser in time.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "انتهت مهلة تسجيل الدخول. يرجى المحاولة مرة أخرى."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14384,6 +14714,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sisselogimine aegus. Palun proovi uuesti."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مهلت ورود به پایان رسید. لطفاً دوباره تلاش کنید."
           }
         },
         "fr" : {
@@ -14451,6 +14787,12 @@
     "This change will replace the individual permission settings of all recipients in this share." : {
       "comment" : "Explanation shown before propagating top-level permission changes to every recipient.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سيستبدل هذا التغيير إعدادات الأذونات الفردية لجميع المستلمين في هذه المشاركة."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14485,6 +14827,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Selle muudatusega asendad kõikide jagamise saajate isiklikud õigused üldiste õigustega."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "این تغییر، تنظیمات مجوز جداگانه همه گیرندگان این اشتراک را جایگزین می‌کند."
           }
         },
         "fr" : {
@@ -14538,7 +14886,7 @@
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ändringen ersätter de individuella behörighetsinställningarna för alla mottagare av den här delningen."
+            "value" : "Ändringen ersätter de enskilda behörighetsinställningarna för alla mottagare av den här delningen."
           }
         },
         "tr" : {
@@ -14564,6 +14912,12 @@
     "This is not a valid login code." : {
       "comment" : "Error message when a scanned QR code is not a Nextcloud login code.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "هذا ليس رمز تسجيل دخول صالحًا."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14586,6 +14940,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "See pole korrektne sisselogimiskood."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "این یک کد ورود معتبر نیست."
           }
         },
         "fr" : {
@@ -14653,6 +15013,12 @@
     "This recipient will be removed from the share." : {
       "comment" : "Message of the recipient removal confirmation dialog.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ستتم إزالة هذا المستلم من المشاركة."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14687,6 +15053,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "See saaja eemaldatakse jagamisest."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "این گیرنده از اشتراک حذف خواهد شد."
           }
         },
         "fr" : {
@@ -14772,6 +15144,12 @@
     "This share is limited to \"%@\". You can only grant the same or fewer permissions." : {
       "comment" : "Explains that recipient permissions cannot exceed the share-wide preset; the placeholder is the preset name.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "هذه المشاركة مقتصرة على \"%1$@\". يمكنك منح الأذونات نفسها أو أقل منها فقط."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14806,6 +15184,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sellel jagamisel kehtib piirang (%1$@) ja sa võid jagada vaid samade või vähemate õigustega."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "این اشتراک به \"%1$@\" محدود است. فقط می‌توانید همان مجوزها یا مجوزهای کمتری اعطا کنید."
           }
         },
         "fr" : {
@@ -14885,6 +15269,12 @@
     "This share will be permanently removed." : {
       "comment" : "Message of the delete confirmation dialog.",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ستتم إزالة هذه المشاركة نهائيًا."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14919,6 +15309,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "See jagamine kustutatakse jäädavalt."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "این اشتراک به‌طور دائمی حذف خواهد شد."
           }
         },
         "fr" : {
