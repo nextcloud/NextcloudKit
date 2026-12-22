@@ -183,6 +183,12 @@
             "value" : "%lld linki"
           }
         },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld esteka"
+          }
+        },
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
@@ -457,6 +463,12 @@
             "value" : "1 grupp"
           }
         },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Talde 1"
+          }
+        },
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
@@ -588,6 +600,12 @@
             "value" : "1 link"
           }
         },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esteka 1"
+          }
+        },
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
@@ -717,6 +735,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 isik"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pertsona 1"
           }
         },
         "fa" : {
@@ -856,6 +880,12 @@
             "value" : "Kasutajakontod"
           }
         },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kontuak"
+          }
+        },
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
@@ -993,6 +1023,12 @@
             "value" : "Kasutajakontod teistest rakendustest"
           }
         },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beste aplikazio batzuetako kontuak"
+          }
+        },
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1109,7 +1145,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Schlagwort hinzufügen"
+            "value" : "Label hinzufügen"
           }
         },
         "el" : {
@@ -1146,6 +1182,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lisa silt"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gehitu etiketa bat"
           }
         },
         "fa" : {
@@ -1781,6 +1823,12 @@
             "value" : "Kas rakendad õigusi kõikidele saajatele?"
           }
         },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baimenak hartzaile guztiei aplikatu nahi dizkiezu?"
+          }
+        },
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1912,6 +1960,12 @@
             "value" : "Rakenda kõigile"
           }
         },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikatu guztiei"
+          }
+        },
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2029,6 +2083,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ligipääs kaamerale on vajalik QR-koodide skaneerimiseks. Saad selle lubada seadistustest."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kamerarako sarbidea behar da QR kodeak eskaneatzeko. Baimendu Ezarpenetan."
           }
         },
         "fa" : {
@@ -4365,6 +4425,12 @@
             "value" : "Jagamise lisamine ei õnnestunud. Palun proovi hiljem uuesti."
           }
         },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ezin izan da partekatzea sortu, saiatu berriro geroago"
+          }
+        },
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4496,6 +4562,12 @@
             "value" : "Jagamiste laadimine ei õnnestunud"
           }
         },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ezin izan dira partekatzeak kargatu"
+          }
+        },
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4625,6 +4697,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kohendatud link"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esteka pertsonalizatua"
           }
         },
         "fa" : {
@@ -5722,6 +5800,12 @@
             "value" : "Kustuta saaja"
           }
         },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ezabatu hartzailea"
+          }
+        },
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5851,6 +5935,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kas kustutad saaja?"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hartzailea ezabatu nahi duzu?"
           }
         },
         "fa" : {
@@ -6295,6 +6385,12 @@
             "value" : "Kas kustutad jagamise?"
           }
         },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partekatzea ezabatu nahi duzu?"
+          }
+        },
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6426,6 +6522,12 @@
             "value" : "Jagamise uuendamine ei õnnestunud."
           }
         },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ezin izan da partekatzea eguneratu."
+          }
+        },
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6543,6 +6645,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Taskulamp"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linterna"
           }
         },
         "fa" : {
@@ -6913,6 +7021,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Peida saajad"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ezkutatu hartzaileak"
           }
         },
         "fa" : {
@@ -7403,6 +7517,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kutsutud osalejad"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gonbidatutako pertsonak"
           }
         },
         "fa" : {
@@ -8308,6 +8428,12 @@
             "value" : "Logi sisse QR-koodiga"
           }
         },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hasi saioa QR kodearekin"
+          }
+        },
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8341,7 +8467,7 @@
         "pt_BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fazer login com o código QR"
+            "value" : "Fazer login com um código QR"
           }
         },
         "ru" : {
@@ -8413,6 +8539,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sisselogimine sellesse serverisse pole lubatud."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ez da onartzen zerbitzari honetan saioa hastea."
           }
         },
         "fa" : {
@@ -8526,6 +8658,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sisselogimine ei õnnestunud"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saio-hasierak huts egin du"
           }
         },
         "fa" : {
@@ -8659,6 +8797,12 @@
             "value" : "Saajaid pole"
           }
         },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hartzailerik ez"
+          }
+        },
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8784,6 +8928,12 @@
             "value" : "Sellelt aadressilt ei leidunud ühtegi serverit."
           }
         },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ez da zerbitzaririk aurkitu helbide honetan."
+          }
+        },
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8901,6 +9051,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pole veel jagatud"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oraindik partekatu gabe"
           }
         },
         "fa" : {
@@ -9187,6 +9343,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ava seadistused"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ireki Ezarpenak"
           }
         },
         "fa" : {
@@ -10314,6 +10476,12 @@
             "value" : "Uuenda linki"
           }
         },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Freskatu esteka"
+          }
+        },
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10443,6 +10611,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eemalda salaõna"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kendu pasahitza"
           }
         },
         "fa" : {
@@ -11833,6 +12007,12 @@
             "value" : "Vali oma server"
           }
         },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hautatu zerbitzari bat"
+          }
+        },
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12519,6 +12699,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Serveri aadress"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zerbitzariaren helbidea"
           }
         },
         "fa" : {
@@ -13251,6 +13437,12 @@
             "value" : "Jaga sisu: %@"
           }
         },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partekatu \"%@\""
+          }
+        },
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13800,6 +13992,12 @@
             "value" : "Näita saajaid"
           }
         },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erakutsi hartzaileak"
+          }
+        },
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13931,6 +14129,12 @@
             "value" : "Sinu Nextcloudi kasutajaliidese veebiaadress, kui sa avad ta veebibrauseris."
           }
         },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zure Nextcloud web-interfazearen helbidea, nabigatzailean irekitzen duzunean."
+          }
+        },
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14050,6 +14254,12 @@
             "value" : "Kaamera pole saadaval."
           }
         },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kamera ez dago erabilgarri."
+          }
+        },
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14167,6 +14377,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sisestatud serveriaadress on vigane."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sartutako zerbitzari-helbidea baliogabea da."
           }
         },
         "fa" : {
@@ -14300,6 +14516,12 @@
             "value" : "Seda linki saad muuta kergesti meeldejäetavaks, aga palun ära muuda selliseks, mis oleks liiga lihtne."
           }
         },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esteka aldatu daiteke gogoratzeko erraza izan dadin, baina ez ezarri asmatzen erraza den zerbait."
+          }
+        },
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14413,6 +14635,12 @@
             "value" : "Sellest sisselogimiskoodist on puudu salasõna."
           }
         },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saio-hasierako kodeak ez du pasahitzik."
+          }
+        },
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14512,6 +14740,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sellest sisselogimiskoodist on puudu serveri aadress."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saio-hasierako kodeak ez du zerbitzariaren helbiderik."
           }
         },
         "fa" : {
@@ -14615,6 +14849,12 @@
             "value" : "Sellest sisselogimiskoodist on puudu kasutajanimi."
           }
         },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saio-hasierako kodeak ez du erabiltzaile-izenik."
+          }
+        },
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14714,6 +14954,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sisselogimine aegus. Palun proovi uuesti."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saio-hasieraren denbora-muga gainditu da. Saiatu berriro."
           }
         },
         "fa" : {
@@ -14829,6 +15075,12 @@
             "value" : "Selle muudatusega asendad kõikide jagamise saajate isiklikud õigused üldiste õigustega."
           }
         },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aldaketa honek partekatze honetako hartzaile guztien banakako baimen-ezarpenak ordezkatuko ditu."
+          }
+        },
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14942,6 +15194,12 @@
             "value" : "See pole korrektne sisselogimiskood."
           }
         },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hau ez da baliozko saio-hasierako kodea."
+          }
+        },
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15053,6 +15311,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "See saaja eemaldatakse jagamisest."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hartzaile hau partekatzetik kenduko da."
           }
         },
         "fa" : {
@@ -15186,6 +15450,12 @@
             "value" : "Sellel jagamisel kehtib piirang (%1$@) ja sa võid jagada vaid samade või vähemate õigustega."
           }
         },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partekatze hau \"%1$@\" baimenetara mugatuta dago. Baimen berdinak edo gutxiago soilik eman ditzakezu."
+          }
+        },
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15309,6 +15579,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "See jagamine kustutatakse jäädavalt."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partekatze hau betiko kenduko da."
           }
         },
         "fa" : {
