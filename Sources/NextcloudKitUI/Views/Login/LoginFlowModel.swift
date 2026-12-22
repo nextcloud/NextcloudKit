@@ -26,7 +26,11 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
         self.userAgent = userAgent
         self.configuration = configuration
         self.addAccount = addAccount
-        self.enteredServerAddress = configuration.initialServerAddress ?? ""
+        if configuration.enforcedServers.count == 1 {
+            self.enteredServerAddress = configuration.enforcedServers[0].url.absoluteString
+        } else {
+            self.enteredServerAddress = configuration.initialServerAddress ?? ""
+        }
     }
 
     // MARK: - State observed by the view
