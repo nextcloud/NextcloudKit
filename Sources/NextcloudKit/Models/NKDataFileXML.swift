@@ -15,6 +15,20 @@ private func isSingleDAVPathComponent(_ name: String) -> Bool {
     !name.utf8.contains(UInt8(ascii: "/")) && name != "." && name != ".."
 }
 
+/// Splits an escaped DAV path without collapsing separators in the parent.
+private func splitDAVPath(_ href: String) -> (parent: String, nameComponent: String) {
+    let slash = UInt8(ascii: "/")
+    guard let lastNameByte = href.utf8.lastIndex(where: { $0 != slash }) else { return ("/", "") }
+    let path = href.utf8[...lastNameByte]
+    guard let separator = path.lastIndex(of: slash) else {
+        return ("/", String(decoding: path, as: UTF8.self))
+    }
+    return (
+        String(decoding: path[...separator], as: UTF8.self),
+        String(decoding: path[path.index(after: separator)...], as: UTF8.self)
+    )
+}
+
 /// Decodes the last component of a DAV href into a file name.
 /// A file name is a single path component: when the decoded value is not one (it contains a slash,
 /// or is "." or ".."), the escaped component is returned instead.
@@ -323,16 +337,15 @@ public class NKDataFileXML: NSObject {
     static func davFileLocation(
         for href: String,
         origin: String,
-        webroot: (decoded: [String], acceptsRaw: Bool, literalPrefix: String?),
+        webroot: (decoded: [String], acceptsRaw: Bool),
         filesRoot: (components: [String], userId: String)
     ) -> (path: String, fileName: String, serverUrl: String, isFilesRoot: Bool) {
-        let fileNamePath = href.last == "/" ? String(href.dropLast()) : href
-        let parentPath = (fileNamePath as NSString).deletingLastPathComponent + "/"
+        let (parentPath, nameComponent) = splitDAVPath(href)
         let slash = UInt8(ascii: "/")
         let hasAbsoluteParent = parentPath.utf8.first == slash
-        let parentComponents = parentPath.utf8.split(separator: slash, omittingEmptySubsequences: false)
-            .dropFirst()
-            .map { String(decoding: $0, as: UTF8.self) }
+        // Ignore repeated separators for matching, but retain their positions in the response.
+        let parts = parentPath.utf8.split(separator: slash)
+        let parentComponents = parts.map { String(decoding: $0, as: UTF8.self) }
         let responseWebroot = parentComponents.prefix(webroot.decoded.count)
         let matchesRawWebroot = hasAbsoluteParent
             && webroot.acceptsRaw
@@ -340,13 +353,14 @@ public class NKDataFileXML: NSObject {
         let davComponents = parentComponents.dropFirst(webroot.decoded.count)
 
         let path: String
-        if matchesRawWebroot, let literalPrefix = webroot.literalPrefix {
-            let davPath = davComponents.joined(separator: "/")
+        if matchesRawWebroot, let lastPart = parts.prefix(webroot.decoded.count).last {
+            let literalPrefix = String(decoding: parentPath.utf8[..<lastPart.endIndex], as: UTF8.self)
+            let davPath = String(decoding: parentPath.utf8[lastPart.endIndex...], as: UTF8.self)
             path = davPath.removingPercentEncoding.map { literalPrefix + $0 } ?? ""
         } else {
             path = parentPath.removingPercentEncoding ?? ""
         }
-        let fileName = davFileName(fromComponent: (fileNamePath as NSString).lastPathComponent)
+        let fileName = davFileName(fromComponent: nameComponent)
 
         // Split before decoding so an encoded slash cannot stand in for a path separator.
         let isFilesRoot = hasAbsoluteParent
@@ -355,7 +369,7 @@ public class NKDataFileXML: NSObject {
                 matchesRawWebroot
                 || responseWebroot.elementsEqual(webroot.decoded, by: decodedDAVPathComponentMatches)
             )
-            && davComponents.dropLast().elementsEqual(filesRoot.components, by: decodedDAVPathComponentMatches)
+            && davComponents.elementsEqual(filesRoot.components, by: decodedDAVPathComponentMatches)
         // Strip the slash byte without removing a preceding Unicode character.
         let serverPath = isFilesRoot ? path + filesRoot.userId : String(decoding: path.utf8.dropLast(), as: UTF8.self)
         return (path, fileName, origin + serverPath, isFilesRoot)
@@ -383,8 +397,7 @@ public class NKDataFileXML: NSObject {
         }
 
         let requestPath = requestURL.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false)?.percentEncodedPath }
-        let requestedWebroot = requestPath?.split(separator: "/", omittingEmptySubsequences: false)
-            .dropFirst()
+        let requestedWebroot = requestPath?.split(separator: "/")
             .prefix(webrootComponents.count)
             .map(String.init)
         let requestOrigin = requestURL.flatMap { self.nkCommonInstance.getHostName(urlString: $0.absoluteString) }
@@ -395,8 +408,7 @@ public class NKDataFileXML: NSObject {
             && requestedWebroot?.elementsEqual(webrootComponents, by: decodedDAVPathComponentMatches) == true
         let webroot = (
             decoded: webrootComponents,
-            acceptsRaw: !hasLiteralPercent || acceptsLiteralWebroot,
-            literalPrefix: acceptsLiteralWebroot ? "/" + webrootComponents.joined(separator: "/") + "/" : nil
+            acceptsRaw: acceptsLiteralWebroot
         )
         let filesRoot = (components: filesRootComponents, userId: davUserId)
         let xml = XML.parse(xmlData)
@@ -848,6 +860,12 @@ public class NKDataFileXML: NSObject {
         guard let requestedPath = trashPathComponents(normalizedHref(requestURL.absoluteString), origin: origin)
         else { return nil }
         let parent = origin + "/" + requestedPath.joined(separator: "/") + "/"
+        // Restore repeated separators only when the validated href echoes the configured root.
+        let rawRoot = encodedRoot.removingPercentEncoding ?? encodedRoot
+        let preserveRoot = encodedRoot.contains("//") && collapsedRoot == canonicalRoot
+        let echoedRoots = preserveRoot ? [encodedRoot, rawRoot] : []
+        let suffix = requestedPath.dropFirst(parts.count).joined(separator: "/")
+        let echoedParent = origin + rawRoot + "/" + suffix + "/"
         var files: [NKTrash] = []
         var foundCollection = false
         for element in xml["d:multistatus", "d:response"] {
@@ -869,7 +887,9 @@ public class NKDataFileXML: NSObject {
             guard path.count == requestedPath.count + 1, let name = path.last else { return nil }
 
             var file = NKTrash()
-            file.filePath = parent
+            let prefix = href.utf8.first == UInt8(ascii: "/") ? "" : origin
+            let echoesRoot = echoedRoots.contains { href.utf8.starts(with: (prefix + $0 + "/").utf8) }
+            file.filePath = echoesRoot ? echoedParent : parent
             file.fileName = name
 
             if let getlastmodified = properties["d:getlastmodified"].text,
