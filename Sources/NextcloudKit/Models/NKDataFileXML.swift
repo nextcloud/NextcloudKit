@@ -456,6 +456,7 @@ public class NKDataFileXML: NSObject {
 
             if let getetag = properties["d:getetag"].text {
                 file.etag = getetag.replacingOccurrences(of: "\"", with: "")
+                file.explicitLockProperties.insert(.getetag)
             }
 
             if let getcontenttype = properties["d:getcontenttype"].text {
@@ -515,6 +516,7 @@ public class NKDataFileXML: NSObject {
 
             if let ocId = properties["oc:id"].text {
                 file.ocId = ocId
+                file.explicitLockProperties.insert(.id)
             }
 
             if let fileId = properties["oc:fileid"].text {
@@ -563,21 +565,30 @@ public class NKDataFileXML: NSObject {
                 file.richWorkspace = richWorkspace
             }
 
-            if let lock = properties["nc:lock"].int {
-                file.lock = lock > 0
+            let lock = properties["nc:lock"]
+            if lock.element != nil {
+                // files_lock sends an empty element for an unlocked file.
+                file.lock = (lock.int ?? 0) > 0
+                file.explicitLockProperties.insert(.lock)
             }
 
             if let lockOwner = properties["nc:lock-owner"].text {
                 file.lockOwner = lockOwner
+                file.explicitLockProperties.insert(.lockowner)
             }
             if let lockOwnerEditor = properties["nc:lock-owner-editor"].text {
                 file.lockOwnerEditor = lockOwnerEditor
             }
             if let lockOwnerType = properties["nc:lock-owner-type"].int {
                 file.lockOwnerType = lockOwnerType
+                file.explicitLockProperties.insert(.lockownertype)
             }
             if let lockOwnerDisplayName = properties["nc:lock-owner-displayname"].text {
                 file.lockOwnerDisplayName = lockOwnerDisplayName
+            }
+            if let token = properties["nc:lock-token"].text {
+                file.lockToken = token
+                file.explicitLockProperties.insert(.lockToken)
             }
             if let lockTime = properties["nc:lock-time"].int {
                 file.lockTime = Date(timeIntervalSince1970: TimeInterval(lockTime))

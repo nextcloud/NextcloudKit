@@ -47,6 +47,18 @@ public struct NKLock: Equatable, Sendable {
     ///
     public let token: String?
 
+    /// The angle-bracketed token for a WebDAV `Lock-Token` or `If` header.
+    public static func davTokenHeaderValue(_ token: String?) -> String? {
+        guard let token,
+              !token.isEmpty,
+              token != "opaquelocktoken:",
+              token.rangeOfCharacter(from: .controlCharacters.union(.whitespacesAndNewlines)) == nil,
+              !token.contains(where: { "<>()".contains($0) })
+        else { return nil }
+
+        return token.hasPrefix("opaquelocktoken:") ? "<\(token)>" : "<opaquelocktoken:\(token)>"
+    }
+
     ///
     /// Normalized resource ETag returned by the LOCK response.
     ///

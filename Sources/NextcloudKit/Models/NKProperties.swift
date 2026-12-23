@@ -6,7 +6,7 @@
 ///
 /// Definition of properties used for decoding in ``NKDataFileXML``.
 ///
-public enum NKProperties: String, CaseIterable {
+public enum NKProperties: String, CaseIterable, Sendable {
     /// DAV
     case displayname = "<d:displayname />"
 
@@ -50,6 +50,7 @@ public enum NKProperties: String, CaseIterable {
     case lockownertype = "<lock-owner-type xmlns=\"http://nextcloud.org/ns\"/>"
     case locktime = "<lock-time xmlns=\"http://nextcloud.org/ns\"/>"
     case locktimeout = "<lock-timeout xmlns=\"http://nextcloud.org/ns\"/>"
+    case lockToken = "<lock-token xmlns=\"http://nextcloud.org/ns\"/>"
     case systemtags = "<system-tags xmlns=\"http://nextcloud.org/ns\"/>"
     case filemetadatasize = "<file-metadata-size xmlns=\"http://nextcloud.org/ns\"/>"
     case filemetadatagps = "<file-metadata-gps xmlns=\"http://nextcloud.org/ns\"/>"
