@@ -10,6 +10,12 @@
             "value" : "%lld مجموعات"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld grups"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -147,6 +153,12 @@
             "value" : "%lld روابط"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld enllaços"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -282,6 +294,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld أشخاص"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld persones"
           }
         },
         "cs_CZ" : {
@@ -427,6 +445,12 @@
             "value" : "مجموعة واحدة"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 grup"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -562,6 +586,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "رابط واحد"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 enllaç"
           }
         },
         "da" : {
@@ -701,6 +731,12 @@
             "value" : "شخص واحد"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 persona"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -838,6 +874,12 @@
             "value" : "الحسابات"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comptes"
+          }
+        },
         "cs_CZ" : {
           "stringUnit" : {
             "state" : "translated",
@@ -904,6 +946,12 @@
             "value" : "Cuntais"
           }
         },
+        "hi_IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "खाते"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
@@ -920,6 +968,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Бүртгэлүүд"
+          }
+        },
+        "ms_MY" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Akaun"
           }
         },
         "nl" : {
@@ -985,6 +1039,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "حسابات من تطبيقات أخرى"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comptes d'altres aplicacions"
           }
         },
         "da" : {
@@ -1339,6 +1399,12 @@
             "value" : "Добавяне на хора"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afegeix persones"
+          }
+        },
         "cs_CZ" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1534,6 +1600,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "যে কেউ"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qualsevol persona"
           }
         },
         "cs_CZ" : {
@@ -1787,6 +1859,12 @@
             "value" : "تطبيق الصلاحيات على جميع المستلمين؟"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voleu aplicar els permisos a tots els destinataris?"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1924,6 +2002,12 @@
             "value" : "تطبيق على الجميع"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplica-ho a tothom"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2059,6 +2143,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "الوصول إلى الكاميرا مطلوب لمسح رموز QR. اسمح به في الإعدادات."
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cal accés a la càmera per a escanejar codis QR. Permeteu-lo a la Configuració."
           }
         },
         "da" : {
@@ -3043,6 +3133,12 @@
             "value" : "להמשך"
           }
         },
+        "hi_IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "जारी रखें"
+          }
+        },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3155,6 +3251,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "पुढे"
+          }
+        },
+        "ms_MY" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teruskan"
           }
         },
         "nb_NO" : {
@@ -4389,6 +4491,12 @@
             "value" : "تعذّر إنشاء المشاركة، حاول مرة أخرى لاحقًا"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No s'ha pogut crear l'element compartit; torneu-ho a provar més tard"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4526,6 +4634,12 @@
             "value" : "تعذّر تحميل المشاركات"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No s'han pogut carregar els elements compartits"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4661,6 +4775,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "رابط مخصص"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enllaç personalitzat"
           }
         },
         "da" : {
@@ -5764,6 +5884,12 @@
             "value" : "حذف المستلم"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suprimeix el destinatari"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5899,6 +6025,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "حذف المستلم؟"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voleu suprimir el destinatari?"
           }
         },
         "da" : {
@@ -6349,6 +6481,12 @@
             "value" : "حذف المشاركة؟"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voleu suprimir l'element compartit?"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6484,6 +6622,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "تعذّر تحديث المشاركة."
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No s'ha pogut actualitzar l'element compartit."
           }
         },
         "da" : {
@@ -6623,6 +6767,12 @@
             "value" : "المصباح"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Llanterna"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6728,6 +6878,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "للأشخاص الذين لديهم حق الوصول مسبقًا"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per a persones que ja hi tenen accés"
           }
         },
         "cs_CZ" : {
@@ -6985,6 +7141,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "إخفاء المستلمين"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amaga els destinataris"
           }
         },
         "da" : {
@@ -7483,6 +7645,12 @@
             "value" : "الأشخاص المدعوون"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Persones convidades"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7630,6 +7798,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Токен за връзка"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Testimoni de l'enllaç"
           }
         },
         "cs_CZ" : {
@@ -8099,6 +8273,12 @@
             "value" : "כניסה"
           }
         },
+        "hi_IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "लॉग इन करें"
+          }
+        },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8404,6 +8584,12 @@
             "value" : "تسجيل الدخول برمز QR"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicia la sessió amb un codi QR"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8517,6 +8703,12 @@
             "value" : "تسجيل الدخول إلى هذا الخادم غير مسموح به."
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No es permet iniciar la sessió en aquest servidor."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8622,6 +8814,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "فشل تسجيل الدخول"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No s'ha pogut iniciar la sessió"
           }
         },
         "da" : {
@@ -8761,6 +8959,12 @@
             "value" : "لا يوجد مستلمون"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hi ha cap destinatari"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8898,6 +9102,12 @@
             "value" : "لم يُعثر على أي خادم على هذا العنوان."
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No s'ha trobat cap servidor en aquesta adreça."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9015,6 +9225,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "لم تتم المشاركة بعد"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encara no s'ha compartit"
           }
         },
         "da" : {
@@ -9146,6 +9362,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "موافق"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "D'acord"
           }
         },
         "cs_CZ" : {
@@ -9301,6 +9523,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "فتح الإعدادات"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obre la Configuració"
           }
         },
         "cs_CZ" : {
@@ -10440,6 +10668,12 @@
             "value" : "تحديث الرابط"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualitza l'enllaç"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10575,6 +10809,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "إزالة كلمة المرور"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina la contrasenya"
           }
         },
         "da" : {
@@ -10954,6 +11194,12 @@
             "value" : "ניסיון חוזר"
           }
         },
+        "hi_IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पुनः प्रयास करें"
+          }
+        },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11048,6 +11294,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "–î–∞—Ö–∏–Ω –æ—Ä–æ–ª–¥–æ—Ö"
+          }
+        },
+        "ms_MY" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuba semula"
           }
         },
         "nb_NO" : {
@@ -11846,6 +12098,12 @@
             "value" : "مسح رمز QR"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escaneja un codi QR"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11981,6 +12239,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "اختر خادمًا"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seleccioneu un servidor"
           }
         },
         "da" : {
@@ -12665,6 +12929,12 @@
             "value" : "عنوان الخادم"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adreça del servidor"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13072,6 +13342,12 @@
             "value" : "הגדרות"
           }
         },
+        "hi_IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सेटिंग्स"
+          }
+        },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13401,6 +13677,12 @@
             "value" : "مشاركة \"%@\""
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comparteix «%@»"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13542,6 +13824,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Споделяне на файл"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comparteix el fitxer"
           }
         },
         "cs_CZ" : {
@@ -13777,6 +14065,12 @@
             "value" : "Споделяне на папка"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comparteix la carpeta"
+          }
+        },
         "cs_CZ" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13956,6 +14250,12 @@
             "value" : "إظهار المستلمين"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra els destinataris"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14091,6 +14391,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "عنوان واجهة الويب الخاصة بـ Nextcloud عند فتحها في متصفحك."
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'adreça de la interfície web del Nextcloud quan l'obriu al navegador."
           }
         },
         "da" : {
@@ -14230,6 +14536,12 @@
             "value" : "الكاميرا غير متاحة."
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La càmera no està disponible."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14341,6 +14653,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "عنوان الخادم المُدخَل غير صالح."
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'adreça del servidor introduïda no és vàlida."
           }
         },
         "da" : {
@@ -14480,6 +14798,12 @@
             "value" : "يمكن تغيير الرابط ليسهل تذكّره، لكن لا تجعله شيئًا يسهل تخمينه."
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podeu canviar l'enllaç perquè sigui fàcil de recordar, però no hi poseu res que sigui fàcil d'endevinar."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14611,6 +14935,12 @@
             "value" : "رمز تسجيل الدخول لا يتضمن كلمة المرور."
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falta la contrasenya al codi d'inici de sessió."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14716,6 +15046,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "رمز تسجيل الدخول لا يتضمن عنوان الخادم."
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falta l'adreça del servidor al codi d'inici de sessió."
           }
         },
         "da" : {
@@ -14825,6 +15161,12 @@
             "value" : "رمز تسجيل الدخول لا يتضمن اسم المستخدم."
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falta el nom d'usuari al codi d'inici de sessió."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14932,6 +15274,12 @@
             "value" : "انتهت مهلة تسجيل الدخول. يرجى المحاولة مرة أخرى."
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S'ha esgotat el temps per a iniciar la sessió. Torneu-ho a provar."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15037,6 +15385,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "سيستبدل هذا التغيير إعدادات الأذونات الفردية لجميع المستلمين في هذه المشاركة."
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aquest canvi substituirà els paràmetres de permisos individuals de tots els destinataris d'aquest element compartit."
           }
         },
         "da" : {
@@ -15170,6 +15524,12 @@
             "value" : "هذا ليس رمز تسجيل دخول صالحًا."
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aquest codi d'inici de sessió no és vàlid."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15275,6 +15635,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ستتم إزالة هذا المستلم من المشاركة."
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aquest destinatari s'eliminarà de l'element compartit."
           }
         },
         "da" : {
@@ -15414,6 +15780,12 @@
             "value" : "هذه المشاركة مقتصرة على \"%1$@\". يمكنك منح الأذونات نفسها أو أقل منها فقط."
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aquest element compartit està limitat a «%1$@». Només podeu concedir els mateixos permisos o menys."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15543,6 +15915,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ستتم إزالة هذه المشاركة نهائيًا."
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aquest element compartit s'eliminarà definitivament."
           }
         },
         "da" : {

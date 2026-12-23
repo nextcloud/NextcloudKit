@@ -10,6 +10,12 @@
             "value" : "\"%@\" اسم محظور."
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» és un nom prohibit."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -38,6 +44,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "„%@“ on keelatud nimi."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\"%@\" izen debekatua da."
           }
         },
         "fa" : {
@@ -135,6 +147,12 @@
             "value" : "\".%@\" امتداد ملف محظور."
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«.%@» és una extensió de fitxer prohibida."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -163,6 +181,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "„.%@“ on keelatud faililaiend."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\".%@\" fitxategi-luzapen debekatua da."
           }
         },
         "fa" : {
@@ -260,6 +284,12 @@
             "value" : "يوجد بالفعل ملف أو مجلد بهذا الاسم."
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ja existeix un fitxer o una carpeta amb aquest nom."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -288,6 +318,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Selle nimega fail või kaust on juba olemas."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Badago izen hau duen fitxategi edo karpeta bat."
           }
         },
         "fa" : {
@@ -385,6 +421,12 @@
             "value" : "تعذّر إنشاء اتصال آمن بالخادم."
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No s'ha pogut establir una connexió segura amb el servidor."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -419,6 +461,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Turvalise ühenduse loomine serveriga ei õnnestunud."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ezin izan da zerbitzariarekin konexio segururik ezarri."
           }
         },
         "fa" : {
@@ -522,6 +570,12 @@
             "value" : "تعذّر الوصول إلى الخادم. تحقق من العنوان أو أعد المحاولة لاحقًا."
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No es pot accedir al servidor. Comproveu l'adreça o torneu-ho a provar més tard."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -556,6 +610,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "See server pole leitav. Kontrolli, kas aadress on ikka õige või proovi hiljem uuesti."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ezin da zerbitzarira iritsi. Egiaztatu helbidea edo saiatu berriro geroago."
           }
         },
         "fa" : {
@@ -1228,6 +1288,12 @@
             "value" : "מושבת"
           }
         },
+        "hi_IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अक्षम"
+          }
+        },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1334,6 +1400,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "идэвхигүй"
+          }
+        },
+        "ms_MY" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dinyahdayakan"
           }
         },
         "nb_NO" : {
@@ -2030,6 +2102,12 @@
             "value" : "لم ينجح تسجيل الدخول. يرجى إعادة المحاولة."
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No s'ha pogut iniciar la sessió. Torneu-ho a provar."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2058,6 +2136,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sisselogimine ei õnnestunud. Palun proovi uuesti."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saio-hasierak huts egin du. Saiatu berriro."
           }
         },
         "fa" : {
@@ -2155,6 +2239,12 @@
             "value" : "يحتوي الاسم على حرف غير صالح: \"%@\"."
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El nom conté un caràcter no vàlid: «%@»."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2183,6 +2273,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nimes leidub keelatud tähemärke: „%@“."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Izenak karaktere baliogabe bat dauka: \"%@\"."
           }
         },
         "fa" : {
@@ -2280,6 +2376,12 @@
             "value" : "يجب ألا يحتوي الاسم على مسافات في بدايته أو نهايته."
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El nom no pot contenir espais al principi ni al final."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2308,6 +2410,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nime alguses või lõpus ei tohi olla tühikuid."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Izenak ez du zuriunerik izan behar hasieran edo amaieran."
           }
         },
         "fa" : {
@@ -3147,6 +3255,12 @@
             "value" : "الملف مقفل. أعد المحاولة لاحقًا."
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El fitxer està blocat. Torneu-ho a provar més tard."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3181,6 +3295,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fail on lukustatud. Proovi hiljem uuesti."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fitxategia blokeatuta dago. Saiatu berriro geroago."
           }
         },
         "fa" : {
@@ -3284,6 +3404,12 @@
             "value" : "الملف كبير جدًا بالنسبة للخادم."
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El fitxer és massa gran per al servidor."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3318,6 +3444,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "See fail on serveri jaoks liiga suur."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fitxategia handiegia da zerbitzariarentzat."
           }
         },
         "fa" : {
@@ -3421,6 +3553,12 @@
             "value" : "تعذّر العثور على الملف أو المجلد على الخادم."
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No s'ha trobat el fitxer o la carpeta al servidor."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3449,6 +3587,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Seda faili või kausta ei õnnestunud serverist leida."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ezin izan da fitxategia edo karpeta zerbitzarian aurkitu."
           }
         },
         "fa" : {
@@ -3546,6 +3690,12 @@
             "value" : "تعذّر إكمال العملية بسبب تعارض على الخادم. يرجى التحديث وإعادة المحاولة."
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No s'ha pogut completar l'operació a causa d'un conflicte al servidor. Actualitzeu i torneu-ho a provar."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3574,6 +3724,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tegevuse lõpetamine ei õnnestunud serveris oleva vastuolu tõttu. Palun laadi leht uuesti ja proovi veel kord."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ezin izan da eragiketa osatu zerbitzariko gatazka baten ondorioz. Freskatu eta saiatu berriro."
           }
         },
         "fa" : {
@@ -3671,6 +3827,12 @@
             "value" : "تم إلغاء الطلب."
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S'ha cancel·lat la petició."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3705,6 +3867,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Päring on katkestatud."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eskaera bertan behera utzi da."
           }
         },
         "fa" : {
@@ -3808,6 +3976,12 @@
             "value" : "الخادم غير متاح مؤقتًا. أعد المحاولة لاحقًا."
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El servidor no està disponible temporalment. Torneu-ho a provar més tard."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3842,6 +4016,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Server pole ajutiselt saadaval. Proovi hiljem uuesti."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zerbitzaria aldi baterako ez dago erabilgarri. Saiatu berriro geroago."
           }
         },
         "fa" : {
@@ -3945,6 +4125,12 @@
             "value" : "واجه الخادم مشكلة. أعد المحاولة لاحقًا."
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El servidor ha tingut un problema. Torneu-ho a provar més tard."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3979,6 +4165,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Serveris tekkis viga. Proovi hiljem uuesti."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zerbitzariak arazo bat izan du. Saiatu berriro geroago."
           }
         },
         "fa" : {
@@ -4082,6 +4274,12 @@
             "value" : "أرسل الخادم استجابة غير متوقعة. أعد المحاولة لاحقًا."
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El servidor ha enviat una resposta inesperada. Torneu-ho a provar més tard."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4116,6 +4314,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Server saatis tagasi ootamatu vastuse. Proovi hiljem uuesti."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zerbitzariak ustekabeko erantzun bat bidali du. Saiatu berriro geroago."
           }
         },
         "fa" : {
@@ -4219,6 +4423,12 @@
             "value" : "استغرق الخادم وقتًا طويلًا للاستجابة. أعد المحاولة لاحقًا."
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El servidor ha tardat massa a respondre. Torneu-ho a provar més tard."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4253,6 +4463,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Serveril kulus vastamiseks liiga kaua aega. Proovi hiljem uuesti."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zerbitzariak gehiegi behar izan du erantzuteko. Saiatu berriro geroago."
           }
         },
         "fa" : {
@@ -4356,6 +4572,12 @@
             "value" : "حظر فحص الفيروسات على الخادم هذا الملف."
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'anàlisi de virus del servidor ha blocat aquest fitxer."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4384,6 +4606,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Serveripoolne viirusekontroll blokeeris selle faili."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zerbitzariaren birus-eskaneatzeak fitxategi hau blokeatu du."
           }
         },
         "fa" : {
@@ -4481,6 +4709,12 @@
             "value" : "لا توجد مساحة تخزين كافية متبقية على الخادم."
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No queda prou espai d'emmagatzematge al servidor."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4515,6 +4749,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Serveris pole piisavalt vaba andmeruumi."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ez dago biltegiratze-leku nahikorik zerbitzarian."
           }
         },
         "fa" : {
@@ -4618,6 +4858,12 @@
             "value" : "لا توجد مساحة تخزين كافية متبقية على هذا الجهاز."
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No queda prou espai d'emmagatzematge en aquest dispositiu."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4652,6 +4898,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Selles seadmes pole piisavalt vaba andmeruumi."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ez dago biltegiratze-leku nahikorik gailu honetan."
           }
         },
         "fa" : {
@@ -4755,6 +5007,12 @@
             "value" : "هذا الاسم غير مسموح به."
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aquest nom no està permès."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4783,6 +5041,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "See nimi pole lubatud."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Izen hau ez dago baimenduta."
           }
         },
         "fa" : {
@@ -4880,6 +5144,12 @@
             "value" : "طلبات كثيرة جدًا. يرجى الانتظار لحظة ثم إعادة المحاولة."
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hi ha massa peticions. Espereu un moment i torneu-ho a provar."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4914,6 +5184,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Liiga palju päringuid. Palun oota mõne hetke ja proovi uuesti."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eskaera gehiegi. Itxaron une batez eta saiatu berriro."
           }
         },
         "fa" : {
@@ -5017,6 +5293,12 @@
             "value" : "مفصّل"
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detallat"
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5045,6 +5327,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jutukas"
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xehatua"
           }
         },
         "fa" : {
@@ -5142,6 +5430,12 @@
             "value" : "ليست لديك صلاحية للقيام بذلك."
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No teniu permís per a fer això."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5176,6 +5470,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sul pole selle tegevuse jaoks vajalikke õigusi."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ez duzu hau egiteko baimenik."
           }
         },
         "fa" : {
@@ -5279,6 +5579,12 @@
             "value" : "أنت غير متصل. يرجى التحقق من اتصالك بالإنترنت."
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No teniu connexió. Comproveu la connexió a Internet."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5313,6 +5619,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sa ei ole hetkel võrgus. Palun kontrolli oma seadme internetiühenduse toimimist."
+          }
+        },
+        "eu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lineaz kanpo zaude. Egiaztatu zure Interneteko konexioa."
           }
         },
         "fa" : {
