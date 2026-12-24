@@ -7304,6 +7304,12 @@
             "value" : "Вътрешна връзка"
           }
         },
+        "bs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interna veza"
+          }
+        },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7314,6 +7320,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Interní odkaz"
+          }
+        },
+        "cy_GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dolen fewnol"
           }
         },
         "da" : {
@@ -7358,13 +7370,103 @@
             "value" : "Enlace interno"
           }
         },
+        "es_419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enlace interno"
+          }
+        },
+        "es_AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enlace interno"
+          }
+        },
+        "es_CL" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enlace interno"
+          }
+        },
+        "es_CO" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enlace interno"
+          }
+        },
+        "es_CR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enlace interno"
+          }
+        },
+        "es_DO" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enlace interno"
+          }
+        },
         "es_EC" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enlace interno"
           }
         },
+        "es_GT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enlace interno"
+          }
+        },
+        "es_HN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enlace interno"
+          }
+        },
         "es_MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enlace interno"
+          }
+        },
+        "es_NI" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enlace interno"
+          }
+        },
+        "es_PA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enlace interno"
+          }
+        },
+        "es_PE" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enlace interno"
+          }
+        },
+        "es_PR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enlace interno"
+          }
+        },
+        "es_PY" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enlace interno"
+          }
+        },
+        "es_SV" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enlace interno"
+          }
+        },
+        "es_UY" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enlace interno"
@@ -7466,6 +7568,12 @@
             "value" : "내부 링크"
           }
         },
+        "lb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interne Link"
+          }
+        },
         "lo" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7560,6 +7668,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Notranja povezava"
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lidhje e brendshme"
           }
         },
         "sr" : {
