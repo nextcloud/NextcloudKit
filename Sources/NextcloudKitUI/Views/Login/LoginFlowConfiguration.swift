@@ -118,5 +118,17 @@ public struct LoginFlowConfiguration: Sendable {
     ///
     public var onServerError: ServerErrorHandler?
 
+    ///
+    /// Offers importing a client certificate when the server asks for one, or refuses access in a way that may mean it.
+    /// Needs a client identity store set up in `NextcloudKit.shared`.
+    ///
+    public var offersClientCertificateImport = false
+
+    ///
+    /// Decides whether to trust a server certificate the system doesn't, given its trust and host.
+    /// Used by the in-app login page shown instead of the browser when a client certificate is needed.
+    ///
+    public var serverTrustEvaluator: (@Sendable (SecTrust, String) -> Bool)?
+
     public init() {}
 }

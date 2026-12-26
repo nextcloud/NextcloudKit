@@ -8,13 +8,16 @@ import UIKit
 @preconcurrency import WebKit
 
 ///
-/// Loads the sign-up page of a provider and reports the login callback URL the sign-up ends on.
+/// Loads a sign-up or login page in a non-persistent web view and reports the login callback URL the page ends on.
 ///
-/// A web view instead of a browser session, because the sign-up page only hands over credentials to page loads with the OCS API header.
+/// A web view instead of a browser session where the page needs what a browser session can't give: provider sign-up pages only hand over
+/// credentials to page loads with the OCS API header, and login pages of servers that require a client certificate need the imported one.
 ///
 @MainActor
 @Observable
-final class ProviderSignUpModel: NSObject, Identifiable, WKNavigationDelegate {
+final class WebLoginModel: NSObject, Identifiable, WKNavigationDelegate {
+    typealias ChallengeHandler = @MainActor (URLAuthenticationChallenge) -> (URLSession.AuthChallengeDisposition, URLCredential?)
+
     ///
     /// What happens to a page load the web view is about to start.
     ///
@@ -50,6 +53,8 @@ final class ProviderSignUpModel: NSObject, Identifiable, WKNavigationDelegate {
     private(set) var pageColor: Color?
 
     @ObservationIgnored private let callbackScheme: String
+    @ObservationIgnored private let sendsAPIHeader: Bool
+    @ObservationIgnored private let challengeHandler: ChallengeHandler?
     @ObservationIgnored private let onCallback: @MainActor (URL) -> Void
     @ObservationIgnored private var observations: [NSKeyValueObservation] = []
     @ObservationIgnored private var reissuedURLs: Set<URL> = []
@@ -60,18 +65,27 @@ final class ProviderSignUpModel: NSObject, Identifiable, WKNavigationDelegate {
 
     ///
     /// - Parameters:
-    ///     - url: The sign-up page.
+    ///     - url: The sign-up or login page.
     ///     - callbackScheme: The scheme of the login callback URL, without `://`.
-    ///     - userAgent: An optional user agent for the page loads.
+    ///     - userAgent: The user agent for the page loads. Safari's when `nil`, which identity providers expect.
+    ///     - sendsAPIHeader: Whether main frame page loads carry the OCS API header, which provider sign-up pages need.
+    ///     - challengeHandler: Answers authentication challenges, e.g. for client certificates. Default handling when `nil`.
     ///     - onCallback: Called once with the login callback URL.
     ///
-    init(url: URL, callbackScheme: String, userAgent: String?, onCallback: @escaping @MainActor (URL) -> Void) {
+    init(url: URL, callbackScheme: String, userAgent: String?, sendsAPIHeader: Bool = true, challengeHandler: ChallengeHandler? = nil, onCallback: @escaping @MainActor (URL) -> Void) {
         self.url = url
         self.callbackScheme = callbackScheme.lowercased()
+        self.sendsAPIHeader = sendsAPIHeader
+        self.challengeHandler = challengeHandler
         self.onCallback = onCallback
 
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .nonPersistent()
+
+        if userAgent == nil {
+            configuration.applicationNameForUserAgent = Self.safariApplicationName
+        }
+
         webView = WKWebView(frame: .zero, configuration: configuration)
 
         webView.customUserAgent = userAgent
@@ -103,16 +117,33 @@ final class ProviderSignUpModel: NSObject, Identifiable, WKNavigationDelegate {
         guard hasStarted == false else { return }
 
         hasStarted = true
-        webView.load(Self.request(for: Self.uncachedURL(url)))
+        webView.load(initialRequest)
     }
 
     ///
-    /// Load the page that failed again, or the sign-up page when none was requested yet.
+    /// Load the page that failed again, or the first page when none was requested yet.
     ///
     func retry() {
         errorMessage = nil
         reissuedURLs.removeAll()
-        webView.load(Self.request(for: requestedURL ?? Self.uncachedURL(url)))
+        webView.load(requestedURL.map { request(for: $0) } ?? initialRequest)
+    }
+
+    private var initialRequest: URLRequest {
+        request(for: sendsAPIHeader ? Self.uncachedURL(url) : url)
+    }
+
+    private func request(for url: URL) -> URLRequest {
+        sendsAPIHeader ? Self.request(for: url) : URLRequest(url: url, timeoutInterval: 20)
+    }
+
+    ///
+    /// Appended to WebKit's user agent, it reads like Safari's.
+    ///
+    static var safariApplicationName: String {
+        let version = UIDevice.current.systemVersion.split(separator: ".").prefix(2).joined(separator: ".")
+
+        return "Version/\(version) Mobile/15E148 Safari/604.1"
     }
 
     ///
@@ -151,7 +182,7 @@ final class ProviderSignUpModel: NSObject, Identifiable, WKNavigationDelegate {
 
         if isMainFrame, request.httpMethod == "GET" {
             // Redirects and links lose the header, so such page loads are started again with it, once per page.
-            if request.value(forHTTPHeaderField: Self.apiHeader) == nil, reissuedURLs.insert(url).inserted {
+            if sendsAPIHeader, request.value(forHTTPHeaderField: Self.apiHeader) == nil, reissuedURLs.insert(url).inserted {
                 return .reissue(Self.request(for: url))
             }
 
@@ -247,6 +278,16 @@ final class ProviderSignUpModel: NSObject, Identifiable, WKNavigationDelegate {
 
         decisionHandler(.cancel)
         showLoadError(error)
+    }
+
+    func webView(_ webView: WKWebView, didReceive challenge: URLAuthenticationChallenge, completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
+        guard let challengeHandler else {
+            completionHandler(.performDefaultHandling, nil)
+            return
+        }
+
+        let (disposition, credential) = challengeHandler(challenge)
+        completionHandler(disposition, credential)
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
