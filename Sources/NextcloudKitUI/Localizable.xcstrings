@@ -7520,6 +7520,12 @@
             "value" : "קישור פנימי"
           }
         },
+        "hi_IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आंतरिक लिंक"
+          }
+        },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7530,6 +7536,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Belső hivatkozás"
+          }
+        },
+        "ia" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ligamine interne"
           }
         },
         "id" : {
@@ -7602,6 +7614,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Дотоод холбоос"
+          }
+        },
+        "ms_MY" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pautan dalaman"
           }
         },
         "nb_NO" : {
