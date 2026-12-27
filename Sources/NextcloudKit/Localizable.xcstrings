@@ -989,6 +989,12 @@
             "value" : "Makubaliano/maafikiano"
           }
         },
+        "th_TH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กะทัดรัด"
+          }
+        },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3200,6 +3206,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hitilafu fulani imetokea. Tafadhali jaribu tena."
+          }
+        },
+        "th_TH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เกิดข้อผิดพลาดบางอย่าง โปรดลองอีกครั้ง"
           }
         },
         "tr" : {

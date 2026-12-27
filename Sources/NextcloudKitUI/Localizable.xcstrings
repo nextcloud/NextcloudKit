@@ -124,6 +124,12 @@
             "value" : "%lld grupper"
           }
         },
+        "th_TH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld กลุ่ม"
+          }
+        },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -414,6 +420,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld personer"
+          }
+        },
+        "th_TH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld คน"
           }
         },
         "tr" : {
@@ -1816,6 +1828,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mtu yeyote"
+          }
+        },
+        "th_TH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทุกคน"
           }
         },
         "tr" : {
@@ -3714,6 +3732,12 @@
             "value" : "நகலெடுக்கப்பட்டது"
           }
         },
+        "th_TH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คัดลอกแล้ว"
+          }
+        },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4430,6 +4454,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nakili kiungo cha umma"
+          }
+        },
+        "th_TH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คัดลอกลิงก์สาธารณะ"
           }
         },
         "tr" : {
@@ -5188,6 +5218,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ruhusa maalum"
+          }
+        },
+        "th_TH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สิทธิ์แบบกำหนดเอง"
           }
         },
         "tr" : {
@@ -6426,6 +6462,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Futa kushiriki"
+          }
+        },
+        "th_TH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลบการแชร์"
           }
         },
         "tr" : {
@@ -9628,6 +9670,12 @@
             "value" : "OK"
           }
         },
+        "th_TH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตกลง"
+          }
+        },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10280,6 +10328,12 @@
             "value" : "au"
           }
         },
+        "th_TH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หรือ"
+          }
+        },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10739,6 +10793,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Washiriki"
+          }
+        },
+        "th_TH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ผู้เข้าร่วม"
           }
         },
         "tr" : {
@@ -11528,6 +11588,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jaribu tena"
+          }
+        },
+        "th_TH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลองอีกครั้ง"
           }
         },
         "tr" : {
@@ -12342,6 +12408,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Skanna en QR-kod"
+          }
+        },
+        "th_TH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สแกนคิวอาร์โค้ด"
           }
         },
         "tr" : {
