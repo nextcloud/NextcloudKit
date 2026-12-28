@@ -382,7 +382,7 @@ public final class NKClientIdentityStore: @unchecked Sendable {
     // MARK: - Queries
 
     ///
-    /// The identity bound to the account, ``NKClientIdentity/isMissing`` when it's gone from the keychain.
+    /// The identity bound to the account.
     ///
     public func identity(forAccount account: String) -> NKClientIdentity? {
         lock.lock()
@@ -390,11 +390,7 @@ public final class NKClientIdentityStore: @unchecked Sendable {
 
         guard let binding = try? loadBindings().accounts[account] else { return nil }
 
-        do {
-            return try loadIdentity(fingerprint: binding.fingerprint) ?? .missing(fingerprint: binding.fingerprint)
-        } catch {
-            return nil
-        }
+        return try? loadIdentity(fingerprint: binding.fingerprint)
     }
 
     ///

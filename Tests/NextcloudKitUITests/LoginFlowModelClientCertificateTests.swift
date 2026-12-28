@@ -50,7 +50,7 @@ struct LoginFlowModelClientCertificateTests {
     }
 
     private func identity(_ fingerprint: String) -> NKClientIdentity {
-        NKClientIdentity(fingerprint: fingerprint, subject: "Jane Doe", issuer: "Test CA", notValidAfter: nil, hasIntermediates: false, isMissing: false)
+        NKClientIdentity(fingerprint: fingerprint, subject: "Jane Doe", issuer: "Test CA", notValidAfter: nil, hasIntermediates: false)
     }
 
     /// "John Roe" from `ClientCertificateRoot.p12`, imported into the store.

@@ -14250,9 +14250,6 @@
     "The server refused access. It may need a client certificate." : {
       "comment" : "Login error message when the server refused access, which may mean it wants a client certificate."
     },
-    "This account's certificate isn't on this device, for example after moving to a new one." : {
-      "comment" : "Explanation for a client certificate that is bound to an account but gone from the keychain."
-    },
     "This certificate has expired. Ask your administrator for a new one." : {
       "comment" : "Warning shown for an expired client certificate."
     },

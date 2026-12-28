@@ -43,7 +43,6 @@ struct NKClientIdentityStoreTests {
         #expect(identity.issuer == "Test Intermediate CA A")
         #expect(identity.hasIntermediates)
         #expect(identity.isExpired == false)
-        #expect(identity.isMissing == false)
         #expect(store.identity(fingerprint: identity.fingerprint) == identity)
     }
 
@@ -378,14 +377,14 @@ struct NKClientIdentityStoreTests {
         #expect(store.identity(forAccount: "a")?.fingerprint == john.fingerprint)
     }
 
-    @Test func missingIdentityIsReported() throws {
+    @Test func identityGoneFromTheKeychainIsNone() throws {
         let (store, _) = ClientCertificateFixtures.makeStore()
         let jane = try importJane(into: store)
 
         try store.bind(jane.fingerprint, account: "a", serverURL: cloud)
         try store.keychain.deleteIdentity(label: store.label(for: jane.fingerprint))
 
-        #expect(store.identity(forAccount: "a")?.isMissing == true)
+        #expect(store.identity(forAccount: "a") == nil)
         #expect(presented(store, host: "cloud.example.com", account: "a") == nil)
     }
 

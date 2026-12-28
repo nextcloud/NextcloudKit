@@ -26,9 +26,6 @@ public struct NKClientIdentity: Sendable, Hashable, Identifiable {
     /// Whether intermediate certificates are stored and sent along with the certificate.
     public let hasIntermediates: Bool
 
-    /// Bound to an account but gone from the keychain, e.g. after restoring a backup onto another device. Needs a re-import.
-    public let isMissing: Bool
-
     public var id: String {
         fingerprint
     }
@@ -39,13 +36,12 @@ public struct NKClientIdentity: Sendable, Hashable, Identifiable {
         return notValidAfter < Date()
     }
 
-    init(fingerprint: String, subject: String?, issuer: String?, notValidAfter: Date?, hasIntermediates: Bool, isMissing: Bool) {
+    init(fingerprint: String, subject: String?, issuer: String?, notValidAfter: Date?, hasIntermediates: Bool) {
         self.fingerprint = fingerprint
         self.subject = subject
         self.issuer = issuer
         self.notValidAfter = notValidAfter
         self.hasIntermediates = hasIntermediates
-        self.isMissing = isMissing
     }
 
     init(certificate: SecCertificate, hasIntermediates: Bool) {
@@ -61,12 +57,7 @@ public struct NKClientIdentity: Sendable, Hashable, Identifiable {
                   subject: SecCertificateCopySubjectSummary(certificate) as String?,
                   issuer: reader.flatMap { NKCertificateDERReader.summary(ofName: $0.issuer) },
                   notValidAfter: notValidAfter,
-                  hasIntermediates: hasIntermediates,
-                  isMissing: false)
-    }
-
-    static func missing(fingerprint: String) -> NKClientIdentity {
-        NKClientIdentity(fingerprint: fingerprint, subject: nil, issuer: nil, notValidAfter: nil, hasIntermediates: false, isMissing: true)
+                  hasIntermediates: hasIntermediates)
     }
 
     static func fingerprint(of certificate: SecCertificate) -> String {

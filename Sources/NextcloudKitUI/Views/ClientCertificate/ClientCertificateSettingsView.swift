@@ -41,18 +41,7 @@ public struct ClientCertificateSettingsView: View {
 
     public var body: some View {
         Form {
-            if let identity, identity.isMissing {
-                Section {
-                    Label {
-                        Text("This account's certificate isn't on this device, for example after moving to a new one.", bundle: .module, comment: "Explanation for a client certificate that is bound to an account but gone from the keychain.")
-                    } icon: {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .foregroundStyle(.orange)
-                    }
-
-                    importButton(String(localized: "Import Certificate…", bundle: .module, comment: "Button label which imports a client certificate."))
-                }
-            } else if let identity {
+            if let identity {
                 Section {
                     ClientCertificateSummary(identity: identity)
                 } footer: {
