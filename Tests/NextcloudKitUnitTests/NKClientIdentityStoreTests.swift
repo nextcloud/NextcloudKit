@@ -291,7 +291,9 @@ struct NKClientIdentityStoreTests {
         try store.bind(john.fingerprint, account: "b", serverURL: cloud)
 
         #expect(presented(store, host: "cloud.example.com", distinguishedNames: [rootB]) == john.fingerprint)
+        #expect(store.identity(for: cloud)?.fingerprint == john.fingerprint)
         #expect(presented(store, host: "cloud.example.com", distinguishedNames: [unknown]) == jane.fingerprint)
+        #expect(store.identity(for: cloud)?.fingerprint == jane.fingerprint)
         #expect(presented(store, host: "cloud.example.com", account: "a", distinguishedNames: [rootB]) == jane.fingerprint)
     }
 

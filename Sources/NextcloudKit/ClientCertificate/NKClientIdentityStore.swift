@@ -43,6 +43,9 @@ public final class NKClientIdentityStore: @unchecked Sendable {
     private let now: @Sendable () -> Date
     private let lock = NSRecursiveLock()
     private var allowedHosts: [String: Set<NKClientCertificateHost>] = [:]
+
+    /// The certificate authorities each host named at its last challenge in this process.
+    private var acceptedAuthorities: [NKClientCertificateHost: [Data]] = [:]
     private var inMemoryGeneration = 0
 
     ///
@@ -385,10 +388,10 @@ public final class NKClientIdentityStore: @unchecked Sendable {
     }
 
     ///
-    /// The identity a challenge from this server's host would be answered with, ignoring the certificate authorities the server names.
+    /// The identity a challenge from this server's host would be answered with, going by the certificate authorities it named last.
     ///
     public func identity(for url: URL, account: String? = nil) -> NKClientIdentity? {
-        guard let host = NKClientCertificateHost(url: url), case .identity(let identity, let intermediates, _) = resolution(for: host, distinguishedNames: [], account: account) else { return nil }
+        guard let host = NKClientCertificateHost(url: url), case .identity(let identity, let intermediates, _) = resolution(for: host, distinguishedNames: nil, account: account) else { return nil }
 
         var certificate: SecCertificate?
         SecIdentityCopyCertificate(identity, &certificate)
@@ -469,9 +472,15 @@ public final class NKClientIdentityStore: @unchecked Sendable {
         }
     }
 
-    func resolution(for host: NKClientCertificateHost, distinguishedNames: [Data], account: String?) -> Resolution {
+    ///
+    /// - Parameter distinguishedNames: The certificate authorities a challenge names, or `nil` for those the host named last.
+    ///
+    func resolution(for host: NKClientCertificateHost, distinguishedNames: [Data]?, account: String?) -> Resolution {
         lock.lock()
         defer { lock.unlock() }
+
+        let distinguishedNames = distinguishedNames ?? acceptedAuthorities[host] ?? []
+        acceptedAuthorities[host] = distinguishedNames
 
         let bindings: NKClientIdentityBindings
 
