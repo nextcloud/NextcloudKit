@@ -161,7 +161,7 @@ public final class NKClientIdentityStore: @unchecked Sendable {
             bindings.loginAttempts.append(.init(fingerprint: fingerprint, hosts: [], date: now()))
         }
 
-        try collectGarbage(&bindings)
+        try collectGarbage(bindings)
         didChange()
 
         return NKClientIdentity(certificate: imported.certificate, hasIntermediates: intermediates.isEmpty == false)
@@ -247,7 +247,7 @@ public final class NKClientIdentityStore: @unchecked Sendable {
         // shortcut: also drops a certificate kept for another account on this host, which then imports it again; keep the account with host bindings if that hurts.
         bindings.hosts[host.description] = nil
 
-        try collectGarbage(&bindings)
+        try collectGarbage(bindings)
         didChange()
     }
 
@@ -271,7 +271,7 @@ public final class NKClientIdentityStore: @unchecked Sendable {
 
         allowedHosts[account] = nil
 
-        try collectGarbage(&bindings)
+        try collectGarbage(bindings)
         didChange()
     }
 
@@ -314,7 +314,7 @@ public final class NKClientIdentityStore: @unchecked Sendable {
 
         bindings.loginAttempts[index].date = now()
 
-        try collectGarbage(&bindings)
+        try collectGarbage(bindings)
         didChange()
     }
 
@@ -336,6 +336,16 @@ public final class NKClientIdentityStore: @unchecked Sendable {
     }
 
     // MARK: - Removal
+
+    ///
+    /// Deletes the identities nothing is bound to any more, e.g. of a login that was never finished. Call it when the app starts.
+    ///
+    public func removeUnusedIdentities() throws(NKClientIdentityError) {
+        lock.lock()
+        defer { lock.unlock() }
+
+        try deleteIdentities(notIn: loadBindings())
+    }
 
     ///
     /// Deletes the identity and every binding to it.
@@ -572,11 +582,17 @@ public final class NKClientIdentityStore: @unchecked Sendable {
         return (identity, certificate, Self.decode(chain))
     }
 
+    ///
+    /// The bindings without expired login attempts.
+    ///
     func loadBindings() throws(NKClientIdentityError) -> NKClientIdentityBindings {
         guard let data = try keychain.data(service: bindingsService, account: Self.bindingsAccount) else { return NKClientIdentityBindings() }
 
         // An unreadable item must not look empty, or garbage collection would delete every identity.
-        guard let bindings = try? JSONDecoder().decode(NKClientIdentityBindings.self, from: data) else { throw .keychain(errSecDecode) }
+        guard var bindings = try? JSONDecoder().decode(NKClientIdentityBindings.self, from: data) else { throw .keychain(errSecDecode) }
+
+        let oldest = now().addingTimeInterval(-Self.loginAttemptLifetime)
+        bindings.loginAttempts.removeAll { $0.date < oldest }
 
         return bindings
     }
@@ -588,13 +604,14 @@ public final class NKClientIdentityStore: @unchecked Sendable {
     }
 
     ///
-    /// Saves the bindings without expired login attempts, then deletes the identities nothing is bound to.
+    /// Saves the bindings, then deletes the identities nothing is bound to.
     ///
-    private func collectGarbage(_ bindings: inout NKClientIdentityBindings) throws(NKClientIdentityError) {
-        bindings.removeLoginAttempts(olderThan: now().addingTimeInterval(-Self.loginAttemptLifetime))
-
+    private func collectGarbage(_ bindings: NKClientIdentityBindings) throws(NKClientIdentityError) {
         try saveBindings(bindings)
+        try deleteIdentities(notIn: bindings)
+    }
 
+    private func deleteIdentities(notIn bindings: NKClientIdentityBindings) throws(NKClientIdentityError) {
         let referenced = bindings.referencedFingerprints
 
         for label in try keychain.identityLabels(prefix: labelPrefix) {
@@ -667,10 +684,6 @@ struct NKClientIdentityBindings: Codable, Equatable, Sendable {
 
     var referencedFingerprints: Set<String> {
         Set(accounts.values.map(\.fingerprint) + hosts.values + loginAttempts.map(\.fingerprint))
-    }
-
-    mutating func removeLoginAttempts(olderThan date: Date) {
-        loginAttempts.removeAll { $0.date < date }
     }
 
     mutating func removeAll(fingerprint: String) {

@@ -197,10 +197,13 @@ struct NKClientIdentityStoreTests {
         #expect(presented(store, host: "poll.example.com") == nil)
 
         clock.advance(by: NKClientIdentityStore.loginAttemptLifetime + 1)
-        try importJohn(into: store)
 
         #expect(presented(store, host: "cloud.example.com") == nil)
         #expect(keychain.identityCount == 1)
+
+        try store.removeUnusedIdentities()
+
+        #expect(keychain.identityCount == 0)
     }
 
     @Test func accountIdentityComesFirstThenLoginAttempts() throws {
