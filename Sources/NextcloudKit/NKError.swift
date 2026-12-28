@@ -270,11 +270,14 @@ public struct NKError: Error, Equatable, Sendable {
     ///   - error: The source error.
     ///   - responseData: Optional raw response data associated with the error.
     public init(error: Error, responseData: Data? = nil) {
-        self.errorCode = error._code
+        let kind = Kind(error: error)
+
+        // CFNetwork reports a 403 after a client certificate was sent as -1206.
+        self.errorCode = kind == .forbidden ? 403 : error._code
         self.errorDescription = error.localizedDescription
         self.error = error
         self.responseData = responseData
-        self.kind = Kind(error: error)
+        self.kind = kind
         self.serverMessage = nil
     }
 
@@ -284,12 +287,7 @@ public struct NKError: Error, Equatable, Sendable {
     ///   - nsError: The source `NSError`.
     ///   - responseData: Optional raw response data associated with the error.
     public init(nsError: NSError, responseData: Data? = nil) {
-        self.errorCode = nsError.code
-        self.errorDescription = nsError.localizedDescription
-        self.error = nsError
-        self.responseData = responseData
-        self.kind = Kind(error: nsError)
-        self.serverMessage = nil
+        self.init(error: nsError, responseData: responseData)
     }
 
     /// Creates an `NKError` from an OCS JSON response.

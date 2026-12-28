@@ -18,6 +18,9 @@ final class MTLSTestServer: @unchecked Sendable {
 
         /// The 400 page nginx shows when `ssl_verify_client` is `optional` and no certificate was sent.
         case nginxNoCertificate
+
+        /// A 403, e.g. of the terms of service app.
+        case forbidden
     }
 
     private let listener: NWListener
@@ -186,6 +189,11 @@ final class MTLSTestServer: @unchecked Sendable {
             </html>
 
             """
+
+        case .forbidden:
+            status = "403 Forbidden"
+            contentType = "application/json"
+            body = "{}"
         }
 
         let head = "HTTP/1.1 \(status)\r\nContent-Type: \(contentType)\r\nContent-Length: \(body.utf8.count)\r\nConnection: close\r\n\r\n"

@@ -162,6 +162,40 @@ struct MTLSIntegrationTests {
         }
     }
 
+    /// CFNetwork hides the 403 after a certificate was sent, which must not hide the terms of service.
+    @Test func forbiddenAfterTheCertificateMarksTheTermsOfService() async throws {
+        let server = try await MTLSTestServer(requiresClientCertificate: true, trustedRoots: clientRoot, response: .forbidden)
+        let (store, _) = ClientCertificateFixtures.makeStore()
+        let delegate = MTLSTestTrustDelegate(roots: serverRoots)
+        let nextcloudKit = NextcloudKit()
+        let group = "test.\(UUID().uuidString)"
+        let account = "jane \(server.url.absoluteString)"
+        let capabilities = NKCapabilities.Capabilities()
+
+        capabilities.termsOfService = true
+        await NKCapabilities.shared.setCapabilities(for: account, capabilities: capabilities)
+
+        nextcloudKit.setup(groupIdentifier: group, delegate: delegate, clientIdentityStore: store)
+        nextcloudKit.appendSession(account: account, urlBase: server.url.absoluteString, user: "jane", userId: "jane", password: "secret", userAgent: "Test", groupIdentifier: group)
+
+        let identity = try store.importPKCS12(ClientCertificateFixtures.mtlsClient, password: ClientCertificateFixtures.password)
+
+        try nextcloudKit.bindClientIdentity(identity.fingerprint, account: account, serverURL: server.url, store: store)
+
+        let result = await nextcloudKit.getUserProfileAsync(account: account)
+
+        #expect(result.error.errorCode == 403)
+        #expect(result.error.kind == .forbidden)
+
+        let defaults = try #require(UserDefaults(suiteName: group))
+        let deadline = ContinuousClock.now + .seconds(10)
+
+        while defaults.stringArray(forKey: nextcloudKit.nkCommonInstance.groupDefaultsToS) != [account], ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+
+        #expect(defaults.stringArray(forKey: nextcloudKit.nkCommonInstance.groupDefaultsToS) == [account])
+    }
 
     /// Whether the server would accept the leaf without its intermediate, which would make the intermediate test pointless.
     private func leafAloneIsTrusted(identity: SecIdentity, roots: [SecCertificate]) -> Bool {

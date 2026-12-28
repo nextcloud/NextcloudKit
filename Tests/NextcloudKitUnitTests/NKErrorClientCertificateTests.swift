@@ -100,6 +100,7 @@ struct NKErrorClientCertificateTests {
         NKClientCertificateChallengeLog.shared.recordChallenge(host: host, presentedFingerprint: "a")
 
         #expect(urlError(NSURLErrorClientCertificateRequired).kind == .forbidden)
+        #expect(urlError(NSURLErrorClientCertificateRequired).errorCode == 403)
         #expect(urlError(NSURLErrorClientCertificateRejected).kind == .clientCertificateRejected)
     }
 

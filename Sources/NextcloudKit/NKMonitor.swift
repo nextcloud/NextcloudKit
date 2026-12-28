@@ -94,8 +94,8 @@ final class NKMonitor: EventMonitor {
         }
         let account = request.request?.allHTTPHeaderFields?[self.nkCommonInstance.headerAccount] ?? "unknown"
 
-        // Check for header and account error code tracking
-        if let statusCode = response.response?.statusCode,
+        // Check for header and account error code tracking. A 403 after a client certificate was sent comes without a response.
+        if let statusCode = response.response?.statusCode ?? (response.error.map(NKError.Kind.init(error:)) == .forbidden ? 403 : nil),
            let headerCheckInterceptor = request.request?.allHTTPHeaderFields?[nkCommonInstance.headerCheckInterceptor],
            headerCheckInterceptor.lowercased() == "true",
            let account = request.request?.allHTTPHeaderFields?[nkCommonInstance.headerAccount] {
