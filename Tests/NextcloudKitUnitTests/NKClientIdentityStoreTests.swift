@@ -280,7 +280,7 @@ struct NKClientIdentityStoreTests {
         #expect(presented(store, host: "cloud.example.com", distinguishedNames: [rootAName]) == john.fingerprint)
     }
 
-    @Test func certificateAuthoritiesBreakTies() throws {
+    @Test func certificateAuthoritiesChooseAmongOtherAccounts() throws {
         let (store, _) = ClientCertificateFixtures.makeStore()
         let jane = try importJane(into: store)
         let john = try importJohn(into: store)
@@ -288,10 +288,25 @@ struct NKClientIdentityStoreTests {
         let unknown = Data([0x30, 0x00])
 
         try store.bind(jane.fingerprint, account: "a", serverURL: cloud)
-        try store.setLoginAttempt(john.fingerprint, hosts: [cloud])
+        try store.bind(john.fingerprint, account: "b", serverURL: cloud)
 
-        #expect(presented(store, host: "cloud.example.com", account: "a", distinguishedNames: [rootB]) == john.fingerprint)
-        #expect(presented(store, host: "cloud.example.com", account: "a", distinguishedNames: [unknown]) == jane.fingerprint)
+        #expect(presented(store, host: "cloud.example.com", distinguishedNames: [rootB]) == john.fingerprint)
+        #expect(presented(store, host: "cloud.example.com", distinguishedNames: [unknown]) == jane.fingerprint)
+        #expect(presented(store, host: "cloud.example.com", account: "a", distinguishedNames: [rootB]) == jane.fingerprint)
+    }
+
+    @Test func newAccountPresentsTheCertificateImportedForItsLogin() throws {
+        let (store, _) = ClientCertificateFixtures.makeStore()
+        let john = try importJohn(into: store)
+        let rootB = try #require(NKCertificateDERReader(der: johnCertificate())).issuer
+
+        try store.bind(john.fingerprint, account: "a", serverURL: cloud)
+
+        let jane = try importJane(into: store)
+
+        try store.setLoginAttempt(jane.fingerprint, hosts: [cloud])
+
+        #expect(presented(store, host: "cloud.example.com", account: "new", distinguishedNames: [rootB]) == jane.fingerprint)
     }
 
     private func johnCertificate() throws -> Data {

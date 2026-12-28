@@ -414,8 +414,8 @@ public final class NKClientIdentityStore: @unchecked Sendable {
     ///
     /// Answers a client certificate challenge with the identity bound to its host and port, or with default handling when there is none.
     ///
-    /// The account's own identity comes first, then login attempts, host bindings and other accounts on the host.
-    /// The certificate authorities the server names break ties, except that a login presents the certificate imported for it. A locked keychain cancels the challenge rather than continuing without a certificate.
+    /// The account's own identity comes first, or else the one imported for a login, whatever certificate authorities the server names.
+    /// Those authorities choose among the host bindings and other accounts on the host. A locked keychain cancels the challenge rather than continuing without a certificate.
     ///
     public func resolve(_ challenge: URLAuthenticationChallenge, account: String?) -> (disposition: URLSession.AuthChallengeDisposition, credential: URLCredential?) {
         let space = challenge.protectionSpace
@@ -483,8 +483,10 @@ public final class NKClientIdentityStore: @unchecked Sendable {
 
         let candidates = bindings.candidates(for: host, account: account, allowedHosts: account.flatMap { allowedHosts[$0] } ?? [])
 
-        // A login goes with the certificate imported for it, whatever authorities the server names.
-        let chosenForLogin = account == nil ? bindings.loginAttempts.filter { $0.hosts.contains(host.description) }.max { $0.date < $1.date }?.fingerprint : nil
+        // The user picked these for the account or the login, so another account's certificate must not replace them.
+        let own = account.flatMap { bindings.accounts[$0]?.fingerprint }
+        let imported = bindings.loginAttempts.filter { $0.hosts.contains(host.description) }.max { $0.date < $1.date }?.fingerprint
+        let chosen = candidates.first { $0 == own || $0 == imported }
         var fallback: Resolution?
 
         for fingerprint in candidates {
@@ -505,7 +507,7 @@ public final class NKClientIdentityStore: @unchecked Sendable {
             let resolution = Resolution.identity(credential.identity, intermediates: credential.intermediates, fingerprint: fingerprint)
             let issuers = Self.issuerNames(of: credential.certificate, intermediates: credential.intermediates)
 
-            if fingerprint == chosenForLogin || distinguishedNames.isEmpty || issuers.contains(where: distinguishedNames.contains) {
+            if fingerprint == chosen || distinguishedNames.isEmpty || issuers.contains(where: distinguishedNames.contains) {
                 return resolution
             }
 
