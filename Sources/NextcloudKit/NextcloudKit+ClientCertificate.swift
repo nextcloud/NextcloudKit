@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Milen Pivchev
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import Alamofire
 import Foundation
 
 public extension NextcloudKit {
@@ -44,6 +45,21 @@ public extension NextcloudKit {
         }
 
         return result
+    }
+
+    ///
+    /// The session for requests without credentials about an account. It is the account's own when that has a client certificate,
+    /// as ``unauthorizedSession`` might present the one of another account on the server.
+    ///
+    internal func unauthorizedSession(presentingCertificateOf account: String?) -> Alamofire.Session {
+        #if os(iOS) || os(visionOS)
+        if let account, nkCommonInstance.clientIdentityStore?.identity(forAccount: account) != nil,
+           let session = nkCommonInstance.nksessions.session(forAccount: account) {
+            return session.sessionDataNoCache
+        }
+        #endif
+
+        return unauthorizedSession
     }
 }
 

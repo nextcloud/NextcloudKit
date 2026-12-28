@@ -121,6 +121,35 @@ struct MTLSIntegrationTests {
         #expect(error.kind == .clientCertificateRequired)
     }
 
+    @Test func accountsOnOneServerPresentTheirOwnCertificates() async throws {
+        let server = try await MTLSTestServer(requiresClientCertificate: true, trustedRoots: clientRoot)
+        let (store, _) = ClientCertificateFixtures.makeStore()
+        let delegate = MTLSTestTrustDelegate(roots: serverRoots)
+        let nextcloudKit = NextcloudKit()
+        let url = server.url.absoluteString
+
+        nextcloudKit.setup(groupIdentifier: "test.\(UUID().uuidString)", delegate: delegate, clientIdentityStore: store)
+
+        // The server refuses the first account's certificate.
+        for (account, pkcs12) in [("a \(url)", ClientCertificateFixtures.root), ("b \(url)", ClientCertificateFixtures.mtlsClient)] {
+            let identity = try store.importPKCS12(pkcs12, password: ClientCertificateFixtures.password)
+
+            nextcloudKit.appendSession(account: account, urlBase: url, user: account, userId: account, password: "secret", userAgent: "Test", groupIdentifier: "test")
+            try nextcloudKit.bindClientIdentity(identity.fingerprint, account: account, serverURL: server.url, store: store)
+        }
+
+        guard case .success = await nextcloudKit.getServerStatusAsync(serverUrl: url, account: "b \(url)").result else {
+            Issue.record("The second account's certificate was not presented")
+            return
+        }
+
+        guard case .failure = await nextcloudKit.getServerStatusAsync(serverUrl: url, account: "a \(url)").result else {
+            Issue.record("The first account's certificate was not presented")
+            return
+        }
+    }
+
+
     /// Whether the server would accept the leaf without its intermediate, which would make the intermediate test pointless.
     private func leafAloneIsTrusted(identity: SecIdentity, roots: [SecCertificate]) -> Bool {
         var certificate: SecCertificate?
