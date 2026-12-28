@@ -351,6 +351,54 @@ struct LoginFlowModelClientCertificateTests {
         #expect(recorder.contexts.last?.clientIdentityFingerprint == identity.fingerprint)
     }
 
+    @Test func loginPageShowsInTheAppOnlyForAHostWithACertificate() throws {
+        let store = makeStore()
+        let model = makeModel(store: store, recorder: Recorder())
+        let identity = try importJohn(into: store)
+
+        try store.setLoginAttempt(identity.fingerprint, hosts: [#require(URL(string: "https://cloud.example.com"))])
+
+        model.showLoginPage(try #require(URL(string: "https://other.example.com/login/v2/flow")))
+
+        #expect(model.loginPagePresentation == .browser)
+        #expect(model.loginWebPage == nil)
+
+        model.showLoginPage(try #require(URL(string: "https://cloud.example.com/login/v2/flow")))
+
+        #expect(model.loginPagePresentation == .webView)
+        #expect(model.loginWebPage != nil)
+    }
+
+    @Test(arguments: [LoginPagePresentation.browser, .webView])
+    func importWaitsForTheLoginPageToClose(presentation: LoginPagePresentation) throws {
+        let store = makeStore()
+        let model = makeModel(store: store, recorder: Recorder())
+        let server = try #require(URL(string: "https://cloud.example.com"))
+
+        if presentation == .webView {
+            try store.setLoginAttempt(importJohn(into: store).fingerprint, hosts: [server])
+        }
+
+        model.showLoginPage(server)
+
+        #expect(model.loginPagePresentation == presentation)
+
+        model.alertClientCertificateImport = ClientCertificateImportRequest(host: server, error: certificateRequired, retry: .start(server))
+        model.presentOfferedClientCertificateImport()
+
+        #expect(model.isPresentingLoginPage == false)
+        #expect(model.clientCertificateImport == nil)
+
+        if presentation == .webView {
+            model.loginWebPageDidClose()
+        } else {
+            model.browserLoginPageDidClose()
+        }
+
+        #expect(model.clientCertificateImport?.host == server)
+        #expect(model.isActive)
+    }
+
     @Test func loginPageChallengesAreAnsweredOnlyForLoginHosts() throws {
         let store = makeStore()
         let identity = try importJohn(into: store)

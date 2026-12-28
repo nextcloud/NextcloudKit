@@ -244,7 +244,7 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
     ///
     /// Show the login page in the app when a client certificate is bound to its host, which the browser couldn't present. Otherwise in the browser.
     ///
-    private func showLoginPage(_ url: URL) {
+    func showLoginPage(_ url: URL) {
         loginAddress = url
 
         if clientIdentityStore?.identity(for: url) != nil {
