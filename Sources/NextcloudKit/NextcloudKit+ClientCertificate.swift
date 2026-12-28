@@ -93,12 +93,12 @@ public extension NextcloudKit {
     /// Starts new connections everywhere when the store changed since the last check, in this or another process.
     ///
     internal func resetSessionsIfClientIdentitiesChanged() {
-        guard nkCommonInstance.clientIdentityStoreBox.updateGeneration() else { return }
+        nkCommonInstance.clientIdentityStoreBox.startOverIfChanged {
+            nkLog(info: "Client certificates changed, starting new connections")
 
-        nkLog(info: "Client certificates changed, starting new connections")
-
-        resetSessions()
-        resetUnauthorizedSession()
+            resetSessions()
+            resetUnauthorizedSession()
+        }
     }
 }
 

@@ -675,6 +675,9 @@ struct NKClientIdentityBindings: Codable, Equatable, Sendable {
 final class NKClientIdentityStoreBox: @unchecked Sendable {
     private let lock = NSLock()
     private var storage: NKClientIdentityStore?
+
+    /// Guards ``seenGeneration``, and is held while connections start over. Recursive, as starting over may look up a session.
+    private let generationLock = NSRecursiveLock()
     private var seenGeneration: Int?
 
     var store: NKClientIdentityStore? {
@@ -687,7 +690,10 @@ final class NKClientIdentityStoreBox: @unchecked Sendable {
     /// - Returns: Whether the store was set.
     ///
     func set(_ store: NKClientIdentityStore?) -> Bool {
-        lock.perform {
+        generationLock.lock()
+        defer { generationLock.unlock() }
+
+        return lock.perform {
             guard storage == nil, let store else { return false }
 
             storage = store
@@ -698,20 +704,16 @@ final class NKClientIdentityStoreBox: @unchecked Sendable {
     }
 
     ///
-    /// Records the store's current generation.
+    /// Runs `startOver` if the store changed since the last call. Concurrent calls wait for it, so none goes on with a connection from before the change.
     ///
-    /// - Returns: Whether it changed since the last call, so connections must start over.
-    ///
-    func updateGeneration() -> Bool {
-        lock.perform {
-            guard let storage else { return false }
+    func startOverIfChanged(_ startOver: () -> Void) {
+        generationLock.lock()
+        defer { generationLock.unlock() }
 
-            let generation = storage.generation
+        guard let generation = store?.generation, generation != seenGeneration else { return }
 
-            defer { seenGeneration = generation }
-
-            return seenGeneration != generation
-        }
+        seenGeneration = generation
+        startOver()
     }
 }
 
