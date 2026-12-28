@@ -319,7 +319,7 @@ public final class NKClientIdentityStore: @unchecked Sendable {
     }
 
     ///
-    /// Also presents the account's identity to these hosts in this process, e.g. to the document server of Collabora Online.
+    /// Also presents the account's identity to these hosts in this process, e.g. to the document server of Nextcloud Office.
     ///
     public func setAllowedHosts(_ urls: [URL], forAccount account: String) {
         lock.lock()
@@ -329,7 +329,7 @@ public final class NKClientIdentityStore: @unchecked Sendable {
     }
 
     ///
-    /// Also presents the account's identity to the editor at `link` and to the account's Collabora Online servers, which may be hosted elsewhere.
+    /// Also presents the account's identity to the editor at `link` and to the account's Nextcloud Office servers (Collabora only, see `richDocumentsServers`), which may be hosted elsewhere.
     ///
     public func allowEditorHosts(of link: URL, capabilities: NKCapabilities.Capabilities?, forAccount account: String) {
         setAllowedHosts([link] + (capabilities?.richDocumentsServers ?? []), forAccount: account)

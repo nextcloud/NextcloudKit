@@ -7,7 +7,7 @@ import Testing
 @testable import NextcloudKit
 
 ///
-/// Tests for decoding the Collabora Online servers of the richdocuments capabilities.
+/// Tests for decoding the Nextcloud Office servers of the richdocuments capabilities.
 ///
 @Suite("Rich documents capabilities")
 struct NKCapabilitiesRichDocumentsTests {

@@ -552,7 +552,7 @@ final public class NKCapabilities: Sendable {
         public var e2EEApiVersion: String                           = ""
         public var richDocumentsEnabled: Bool                       = false
         public var richDocumentsMimetypes: [String]                 = []
-        /// The Collabora Online servers that load the documents of the richdocuments app, from its public and internal WOPI URLs.
+        /// The Nextcloud Office servers, from the public and internal WOPI URLs. Collabora only: Euro-Office publishes no address.
         public var richDocumentsServers: [URL]                      = []
         public var activity: [String]                               = []
         public var notification: [String]                           = []
