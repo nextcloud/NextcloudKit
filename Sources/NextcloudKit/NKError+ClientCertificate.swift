@@ -34,19 +34,14 @@ extension NKError.Kind {
             self = state?.presentedIdentity == true ? .forbidden : .clientCertificateRequired
 
         case NSURLErrorSecureConnectionFailed, NSURLErrorNetworkConnectionLost:
-            guard let state else { return nil }
+            // One drop can be the network; a server refusing the certificate, or its absence, drops CFNetwork's retries too.
+            // CFNetwork retries only GET, so a process whose first request is another method recognizes the refusal at the next one.
+            guard let state, state.challengesSinceResponse > 1 else { return nil }
 
-            if state.presentedIdentity {
-                // Apache with TLS 1.3 drops the connection when it refuses a certificate; a host that once accepted it just lost the connection.
-                guard state.acceptedPresentedIdentity == false else { return nil }
+            // A host that once answered the same way just lost the connection.
+            guard (state.presentedIdentity ? state.acceptedPresentedIdentity : state.succeededWithoutIdentity) == false else { return nil }
 
-                self = .clientCertificateRejected
-            } else {
-                // One drop can be the network; a server refusing the missing certificate drops CFNetwork's retries too.
-                guard state.succeededWithoutIdentity == false, state.challengesSinceResponse > 1 else { return nil }
-
-                self = .clientCertificateRequired
-            }
+            self = state.presentedIdentity ? .clientCertificateRejected : .clientCertificateRequired
 
         default:
             return nil

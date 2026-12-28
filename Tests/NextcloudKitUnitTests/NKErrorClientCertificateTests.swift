@@ -103,7 +103,12 @@ struct NKErrorClientCertificateTests {
         #expect(urlError(NSURLErrorClientCertificateRejected).kind == .clientCertificateRejected)
     }
 
-    @Test func lostConnectionAfterSendingACertificateIsARejection() {
+    @Test func repeatedLossAfterSendingACertificateIsARejection() {
+        NKClientCertificateChallengeLog.shared.recordChallenge(host: host, presentedFingerprint: "a")
+
+        #expect(urlError(NSURLErrorNetworkConnectionLost).kind == .serverUnreachable)
+        #expect(urlError(NSURLErrorSecureConnectionFailed).kind == .secureConnection)
+
         NKClientCertificateChallengeLog.shared.recordChallenge(host: host, presentedFingerprint: "a")
 
         #expect(urlError(NSURLErrorNetworkConnectionLost).kind == .clientCertificateRejected)
@@ -112,11 +117,14 @@ struct NKErrorClientCertificateTests {
 
     @Test func hostThatAcceptedTheCertificateJustLostTheConnection() {
         NKClientCertificateChallengeLog.shared.recordChallenge(host: host, presentedFingerprint: "a")
+        NKClientCertificateChallengeLog.shared.recordChallenge(host: host, presentedFingerprint: "a")
         NKClientCertificateChallengeLog.shared.recordResponse(url: url, statusCode: 403)
 
         #expect(urlError(NSURLErrorNetworkConnectionLost).kind == .clientCertificateRejected)
 
         NKClientCertificateChallengeLog.shared.recordResponse(url: url, statusCode: 200)
+        NKClientCertificateChallengeLog.shared.recordChallenge(host: host, presentedFingerprint: "a")
+        NKClientCertificateChallengeLog.shared.recordChallenge(host: host, presentedFingerprint: "a")
 
         #expect(urlError(NSURLErrorNetworkConnectionLost).kind == .serverUnreachable)
         #expect(urlError(NSURLErrorSecureConnectionFailed).kind == .secureConnection)
@@ -126,6 +134,7 @@ struct NKErrorClientCertificateTests {
         NKClientCertificateChallengeLog.shared.recordChallenge(host: host, presentedFingerprint: "a")
         NKClientCertificateChallengeLog.shared.recordResponse(url: url, statusCode: 200)
         NKClientCertificateChallengeLog.shared.recordChallenge(host: host, presentedFingerprint: "a")
+        NKClientCertificateChallengeLog.shared.recordChallenge(host: host, presentedFingerprint: "b")
 
         #expect(urlError(NSURLErrorNetworkConnectionLost).kind == .serverUnreachable)
 

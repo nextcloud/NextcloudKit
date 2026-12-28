@@ -20,7 +20,7 @@ final class NKClientCertificateChallengeLog: @unchecked Sendable {
         /// Whether the host answered after the presented identity was sent, so it accepts that identity.
         var acceptedPresentedIdentity = false
 
-        /// Handshakes that asked for a certificate since the host last answered.
+        /// Handshakes that asked for a certificate since the host last answered or another identity was presented.
         var challengesSinceResponse = 0
 
         /// Whether an identity was presented at the host's last client certificate challenge.
@@ -39,6 +39,7 @@ final class NKClientCertificateChallengeLog: @unchecked Sendable {
             if state.presentedFingerprint != presentedFingerprint {
                 state.presentedFingerprint = presentedFingerprint
                 state.acceptedPresentedIdentity = false
+                state.challengesSinceResponse = 0
             }
 
             state.challengesSinceResponse += 1

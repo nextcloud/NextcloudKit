@@ -121,6 +121,19 @@ struct MTLSIntegrationTests {
         #expect(error.kind == .clientCertificateRequired)
     }
 
+    @Test func refusedCertificateIsReportedAtOnce() async throws {
+        let otherRoot = try ClientCertificateFixtures.identityAndRoots(of: ClientCertificateFixtures.root).roots
+        let server = try await MTLSTestServer(requiresClientCertificate: true, trustedRoots: otherRoot)
+        let result = try await status(of: server, pkcs12: ClientCertificateFixtures.mtlsClient)
+
+        guard case .failure(let error) = result else {
+            Issue.record("Expected failure, got \(result)")
+            return
+        }
+
+        #expect(error.kind == .clientCertificateRejected)
+    }
+
     @Test func accountsOnOneServerPresentTheirOwnCertificates() async throws {
         let server = try await MTLSTestServer(requiresClientCertificate: true, trustedRoots: clientRoot)
         let (store, _) = ClientCertificateFixtures.makeStore()
