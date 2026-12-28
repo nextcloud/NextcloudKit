@@ -348,21 +348,6 @@ public final class NKClientIdentityStore: @unchecked Sendable {
     }
 
     ///
-    /// Deletes the identity and every binding to it.
-    ///
-    public func remove(fingerprint: String) throws(NKClientIdentityError) {
-        lock.lock()
-        defer { lock.unlock() }
-
-        var bindings = try loadBindings()
-        bindings.removeAll(fingerprint: fingerprint)
-
-        try saveBindings(bindings)
-        try deleteIdentity(fingerprint: fingerprint)
-        didChange()
-    }
-
-    ///
     /// Deletes every identity and binding of the store, e.g. when the app is reset.
     ///
     public func removeAll() throws(NKClientIdentityError) {
@@ -680,12 +665,6 @@ struct NKClientIdentityBindings: Codable, Equatable, Sendable {
 
     var referencedFingerprints: Set<String> {
         Set(accounts.values.map(\.fingerprint) + hosts.values + loginAttempts.map(\.fingerprint))
-    }
-
-    mutating func removeAll(fingerprint: String) {
-        accounts = accounts.filter { $0.value.fingerprint != fingerprint }
-        hosts = hosts.filter { $0.value != fingerprint }
-        loginAttempts.removeAll { $0.fingerprint == fingerprint }
     }
 }
 
