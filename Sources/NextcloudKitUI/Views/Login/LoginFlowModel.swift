@@ -793,3 +793,14 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
         logIn()
     }
 }
+
+///
+/// Where the login page of the login flow is shown.
+///
+enum LoginPagePresentation: Hashable {
+    /// An ephemeral browser session, which can't present client certificates imported into the app.
+    case browser
+
+    /// A non-persistent web view in the app, which presents the client certificate bound to the login host.
+    case webView
+}

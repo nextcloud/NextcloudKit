@@ -44,3 +44,27 @@ struct WebLoginPage: View {
         }
     }
 }
+
+///
+/// The login page in the app, which presents the client certificate bound to its host. It closes once the login succeeded.
+///
+struct LoginWebPageView: View {
+    let model: LoginFlowModel
+    let page: WebLoginModel
+
+    var body: some View {
+        NavigationStack {
+            WebLoginPage(model: page, retryIdentifier: "retryLoginPage")
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button {
+                            model.cancel()
+                        } label: {
+                            Text("Cancel", bundle: .module, comment: "Button label")
+                        }
+                        .accessibilityIdentifier("cancelLoginPage")
+                    }
+                }
+        }
+    }
+}

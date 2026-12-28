@@ -43,3 +43,16 @@ struct ClientCertificateSummary: View {
         }
     }
 }
+
+///
+/// Explains which server receives a client certificate and that it stays on this device.
+///
+struct ClientCertificateScopeNote: View {
+    let serverURL: URL?
+
+    var body: some View {
+        if let host = serverURL?.host {
+            Text("Only \(host) receives this certificate. It stays on this device and doesn't move to a new one.", bundle: .module, comment: "Explanation that a client certificate is presented only to one server and isn't transferred to a new device. The placeholder is the server's host name.")
+        }
+    }
+}
