@@ -54,6 +54,7 @@ public struct LoginFlowConfiguration: Sendable {
     }
 
     public typealias ServerErrorHandler = @MainActor @Sendable (_ error: NKError, _ serverURL: URL) async -> Recovery
+    public typealias ServerValidationHandler = @MainActor @Sendable (_ serverURL: URL) async throws -> Void
     public typealias CancelHandler = @MainActor @Sendable () -> Void
 
     ///
@@ -117,6 +118,13 @@ public struct LoginFlowConfiguration: Sendable {
     /// Lets the host resolve a failed server check, e.g. with its own certificate trust prompt. Without it, the error is shown.
     ///
     public var onServerError: ServerErrorHandler?
+
+    ///
+    /// Lets the host app check the server before the login page opens, e.g. whether the server has an app installed that the host app needs.
+    /// The server address passed in always ends with a `/`.
+    /// Throw an error to stop the login and show its localized description, or a `CancellationError` to stop it without an alert.
+    ///
+    public var validateServer: ServerValidationHandler?
 
     public init() {}
 }

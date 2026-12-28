@@ -30,7 +30,7 @@ The Nextcloud apps show ``OnboardingView`` on the first launch, before ``ServerA
 
 ### Login
 
-Apps with branding, managed configuration or their own certificate handling pass a ``LoginFlowConfiguration`` to ``ServerAddressView``. The view stays busy until the ``AddAccountHandler`` returns and shows the error it throws. With ``LoginFlowConfiguration/providerSignUp`` and ``LoginFlowConfiguration/hostingInformation`` it also offers to sign up with a provider and to read about hosting a server.
+Apps with branding, managed configuration or their own certificate handling pass a ``LoginFlowConfiguration`` to ``ServerAddressView``. With ``LoginFlowConfiguration/validateServer`` they can refuse a server before its login page opens, e.g. one without an app installed that they need. The view stays busy until the ``AddAccountHandler`` returns and shows the error it throws. With ``LoginFlowConfiguration/providerSignUp`` and ``LoginFlowConfiguration/hostingInformation`` it also offers to sign up with a provider and to read about hosting a server.
 
 - ``ServerAddressView``
 - ``AddAccountHandler``
