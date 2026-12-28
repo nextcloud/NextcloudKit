@@ -601,4 +601,118 @@ public final class NKClientIdentityStore: @unchecked Sendable {
     }
 }
 
+///
+/// Which identity is presented to which host, stored as one keychain item.
+///
+struct NKClientIdentityBindings: Codable, Equatable, Sendable {
+    struct AccountBinding: Codable, Equatable, Sendable {
+        var fingerprint: String
+
+        /// `host:port`
+        var host: String
+    }
+
+    ///
+    /// An identity imported during a login, or not bound yet, presented to the hosts the login went through.
+    ///
+    struct LoginAttempt: Codable, Equatable, Sendable {
+        var fingerprint: String
+
+        /// `host:port`
+        var hosts: [String]
+        var date: Date
+    }
+
+    var accounts: [String: AccountBinding] = [:]
+
+    /// `host:port` to fingerprint, for identities of removed accounts.
+    var hosts: [String: String] = [:]
+
+    var loginAttempts: [LoginAttempt] = []
+
+    ///
+    /// The fingerprints to try for a challenge from the host, best first: the account's own, the latest login attempts, host bindings, then other accounts on that host.
+    ///
+    func candidates(for host: NKClientCertificateHost, account: String?, allowedHosts: Set<NKClientCertificateHost> = []) -> [String] {
+        let key = host.description
+        var result: [String] = []
+
+        if let account, let binding = accounts[account], binding.host == key || allowedHosts.contains(host) {
+            result.append(binding.fingerprint)
+        }
+
+        result += loginAttempts.filter { $0.hosts.contains(key) }.sorted { $0.date > $1.date }.map(\.fingerprint)
+
+        if let fingerprint = hosts[key] {
+            result.append(fingerprint)
+        }
+
+        result += accounts.filter { $0.key != account && $0.value.host == key }.sorted { $0.key < $1.key }.map(\.value.fingerprint)
+
+        var seen = Set<String>()
+
+        return result.filter { seen.insert($0).inserted }
+    }
+
+    var referencedFingerprints: Set<String> {
+        Set(accounts.values.map(\.fingerprint) + hosts.values + loginAttempts.map(\.fingerprint))
+    }
+
+    mutating func removeLoginAttempts(olderThan date: Date) {
+        loginAttempts.removeAll { $0.date < date }
+    }
+
+    mutating func removeAll(fingerprint: String) {
+        accounts = accounts.filter { $0.value.fingerprint != fingerprint }
+        hosts = hosts.filter { $0.value != fingerprint }
+        loginAttempts.removeAll { $0.fingerprint == fingerprint }
+    }
+}
+
+///
+/// Shares the client identity store among all copies of an ``NKCommon``, including copies taken before the store was set.
+///
+final class NKClientIdentityStoreBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var storage: NKClientIdentityStore?
+    private var seenGeneration: Int?
+
+    var store: NKClientIdentityStore? {
+        lock.perform { storage }
+    }
+
+    ///
+    /// Sets the store, unless one is set already, so a later setup without a store doesn't remove it.
+    ///
+    /// - Returns: Whether the store was set.
+    ///
+    func set(_ store: NKClientIdentityStore?) -> Bool {
+        lock.perform {
+            guard storage == nil, let store else { return false }
+
+            storage = store
+            seenGeneration = store.generation
+
+            return true
+        }
+    }
+
+    ///
+    /// Records the store's current generation.
+    ///
+    /// - Returns: Whether it changed since the last call, so connections must start over.
+    ///
+    func updateGeneration() -> Bool {
+        lock.perform {
+            guard let storage else { return false }
+
+            let generation = storage.generation
+
+            defer { seenGeneration = generation }
+
+            return seenGeneration != generation
+        }
+    }
+}
+
 #endif
