@@ -7604,7 +7604,7 @@
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tillämpa behörigheterna för alla mottagare?"
+            "value" : "Tillämpa behörigheterna på alla mottagare?"
           }
         },
         "sw" : {
@@ -32561,7 +32561,7 @@
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Skanna en QR-kod"
+            "value" : "Skanna QR-kod"
           }
         },
         "sw" : {
