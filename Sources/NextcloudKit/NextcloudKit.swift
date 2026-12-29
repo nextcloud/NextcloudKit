@@ -87,9 +87,6 @@ open class NextcloudKit: @unchecked Sendable {
 #if !os(watchOS)
         stopNetworkReachabilityObserver()
 #endif
-#if os(iOS) || os(visionOS)
-        CFNotificationCenterRemoveEveryObserver(CFNotificationCenterGetDarwinNotifyCenter(), Unmanaged.passUnretained(self).toOpaque())
-#endif
     }
 
     // MARK: - Session setup

@@ -59,7 +59,6 @@ struct NKClientIdentityStoreIsolationTests {
         #expect(app.identity(forAccount: "a") == john)
         #expect(app.generation == appGeneration)
         #expect(keychain.identityCount == 1)
-        #expect(app.changeNotificationName != test.changeNotificationName)
     }
 
     @Test func systemKeychainStoreKeepsItsItemNames() {
@@ -70,11 +69,9 @@ struct NKClientIdentityStoreIsolationTests {
         #expect(app.storage.labelPrefix == "com.nextcloud.mtls.identity.")
         #expect(app.storage.chainService == "com.nextcloud.mtls.chain")
         #expect(app.storage.bindingsService == "com.nextcloud.mtls.bindings")
-        #expect(app.changeNotificationName == "com.nextcloud.mtls.changed.test.app")
 
         #expect(test.storage.labelPrefix == "com.example.test.identity.")
         #expect(test.storage.chainService == "com.example.test.chain")
         #expect(test.storage.bindingsService == "com.example.test.bindings")
-        #expect(test.changeNotificationName == "com.example.test.changed.test.app")
     }
 }

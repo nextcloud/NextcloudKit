@@ -12,7 +12,7 @@ import Security
 ///
 /// An identity is presented only to the host and port it's bound to: through an account, a host binding, a login attempt
 /// or the account's allowed hosts. Other hosts never see it.
-/// Every change bumps ``generation`` in the app group and posts a Darwin notification, so all processes start new connections.
+/// Every change bumps ``generation`` in the app group, so all processes start new connections.
 ///
 public final class NKClientIdentityStore: @unchecked Sendable {
     static let defaultNamespace = "com.nextcloud.mtls"
@@ -28,7 +28,6 @@ public final class NKClientIdentityStore: @unchecked Sendable {
 
     let storage: NKClientIdentityStorage
     let pendingRemovals: NKPendingAccountRemovals
-    let changeNotificationName: String
     private let generationKey: String
     private let defaults: UserDefaults?
     private let now: @Sendable () -> Date
@@ -54,17 +53,15 @@ public final class NKClientIdentityStore: @unchecked Sendable {
     convenience init(keychain: NKClientIdentityKeychain, groupIdentifier: String?, namespace: String = defaultNamespace, now: @escaping @Sendable () -> Date = { Date() }) {
         self.init(keychain: keychain,
                   defaults: groupIdentifier.flatMap { UserDefaults(suiteName: $0) } ?? .standard,
-                  changeNotificationName: namespace + ".changed." + (groupIdentifier ?? "default"),
                   namespace: namespace,
                   now: now)
     }
 
     /// - Parameter defaults: Where ``generation`` is kept; in memory when `nil`.
-    private init(keychain: NKClientIdentityKeychain, defaults: UserDefaults?, changeNotificationName: String, namespace: String, now: @escaping @Sendable () -> Date) {
+    private init(keychain: NKClientIdentityKeychain, defaults: UserDefaults?, namespace: String, now: @escaping @Sendable () -> Date) {
         self.storage = NKClientIdentityStorage(keychain: keychain, namespace: namespace)
         self.pendingRemovals = NKPendingAccountRemovals(defaults: defaults, key: namespace + ".pendingRemovals")
         self.defaults = defaults
-        self.changeNotificationName = changeNotificationName
         self.generationKey = namespace + ".generation"
         self.now = now
     }
@@ -78,7 +75,6 @@ public final class NKClientIdentityStore: @unchecked Sendable {
         guard let groupIdentifier else {
             return NKClientIdentityStore(keychain: NKInMemoryClientIdentityKeychain(),
                                          defaults: nil,
-                                         changeNotificationName: namespace + ".changed." + UUID().uuidString,
                                          namespace: namespace,
                                          now: { Date() })
         }
@@ -131,8 +127,6 @@ public final class NKClientIdentityStore: @unchecked Sendable {
             inMemoryGeneration &+= 1
             lock.unlock()
         }
-
-        CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), CFNotificationName(changeNotificationName as CFString), nil, nil, true)
     }
 
     // MARK: - Import

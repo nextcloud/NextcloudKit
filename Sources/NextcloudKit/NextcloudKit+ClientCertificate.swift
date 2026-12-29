@@ -51,14 +51,6 @@ public extension NextcloudKit {
         nkCommonInstance.nksessions.setWillLookUpSession { [weak self] in
             self?.resetSessionsIfClientIdentitiesChanged()
         }
-
-        let observer = Unmanaged.passUnretained(self).toOpaque()
-
-        CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), observer, { _, observer, _, _, _ in
-            guard let observer else { return }
-
-            Unmanaged<NextcloudKit>.fromOpaque(observer).takeUnretainedValue().resetSessionsIfClientIdentitiesChanged()
-        }, clientIdentityStore.changeNotificationName as CFString, nil, .deliverImmediately)
     }
 
     ///
