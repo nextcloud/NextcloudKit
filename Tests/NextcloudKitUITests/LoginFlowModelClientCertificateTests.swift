@@ -348,11 +348,7 @@ struct LoginFlowModelClientCertificateTests {
         #expect(model.isPresentingLoginPage == false)
         #expect(model.clientCertificateImport == nil)
 
-        if isInApp {
-            model.loginWebPageDidClose()
-        } else {
-            model.browserLoginPageDidClose()
-        }
+        model.loginPageDidClose()
 
         #expect(model.clientCertificateImport?.host == server)
         #expect(model.isActive)

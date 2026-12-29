@@ -148,7 +148,7 @@ public struct ServerAddressView: View {
                 }
             }
             .fullScreenCover(item: $model.loginWebPage) {
-                model.loginWebPageDidClose()
+                model.loginPageDidClose()
             } content: { page in
                 WebLoginPage(model: page) {
                     model.cancel()
@@ -168,7 +168,7 @@ public struct ServerAddressView: View {
                 guard model.isPresentingLoginPage, let loginAddress = model.loginAddress else { return }
 
                 await model.presentLoginPage(loginAddress, using: webAuthenticationSession)
-                model.browserLoginPageDidClose()
+                model.loginPageDidClose()
             }
             .alert(String(localized: "Login Failed", bundle: .module, comment: "Alert title"), isPresented: $model.isPresentingAlert) {
                 if model.alertOffersSettings {

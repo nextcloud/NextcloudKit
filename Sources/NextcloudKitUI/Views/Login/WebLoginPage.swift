@@ -5,7 +5,7 @@
 import SwiftUI
 
 ///
-/// The login page of a server or the sign-up page of a provider. It closes once the page reached the login callback URL.
+/// The login page of a server or the sign-up page of a provider. It closes once the login or sign-up is done.
 ///
 struct WebLoginPage: View {
     let model: WebLoginModel

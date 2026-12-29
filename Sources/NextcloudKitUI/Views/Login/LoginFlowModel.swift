@@ -266,22 +266,9 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
     }
 
     ///
-    /// Continue once the login page in the app has closed: with an import, or by ending the login the user closed.
+    /// Continue once the login page has closed, with an import that was waiting for it.
     ///
-    func loginWebPageDidClose() {
-        if presentPendingClientCertificateImport() {
-            return
-        }
-
-        if loginTask != nil {
-            cancel()
-        }
-    }
-
-    ///
-    /// Continue once the browser has closed, with an import that was waiting for it.
-    ///
-    func browserLoginPageDidClose() {
+    func loginPageDidClose() {
         _ = presentPendingClientCertificateImport()
     }
 
