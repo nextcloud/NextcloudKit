@@ -20,7 +20,7 @@ import NextcloudKit
 NextcloudKit.shared.setup()
 ```
 
-Pass `groupIdentifier` when app extensions share the sessions through an app group.
+Pass `groupIdentifier` when app extensions share the sessions through an app group. Servers that ask for a client certificate need a different setup, see <doc:ClientCertificates>.
 
 ### Get credentials
 

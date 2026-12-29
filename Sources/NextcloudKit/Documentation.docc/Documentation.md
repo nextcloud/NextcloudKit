@@ -15,6 +15,7 @@ For a working example, open the demo app in `Examples/NextcloudKitDemo` of the [
 ### Essentials
 
 - <doc:GettingStarted>
+- <doc:ClientCertificates>
 - ``NextcloudKit/NextcloudKit``
 - ``NKSession``
 - ``NKError``
