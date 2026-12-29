@@ -96,18 +96,18 @@ public extension NKClientIdentityStore {
 /// Removed accounts whose binding is still to be removed, with whether to delete the identity. Kept outside the keychain, which may be what failed.
 ///
 final class NKPendingAccountRemovals: @unchecked Sendable {
-    private let defaults: UserDefaults?
+    private let defaults: UserDefaults
     private let key: String
     private let lock = NSLock()
     private var hasStartedFinishing = false
 
-    init(defaults: UserDefaults?, key: String) {
+    init(defaults: UserDefaults, key: String) {
         self.defaults = defaults
         self.key = key
     }
 
     var all: [String: Bool] {
-        defaults?.dictionary(forKey: key) as? [String: Bool] ?? [:]
+        defaults.dictionary(forKey: key) as? [String: Bool] ?? [:]
     }
 
     /// Records a removal to finish at the next launch, or clears it with `nil`.
@@ -120,7 +120,7 @@ final class NKPendingAccountRemovals: @unchecked Sendable {
         guard removals[account] != deleteIdentity else { return }
 
         removals[account] = deleteIdentity
-        defaults?.set(removals, forKey: key)
+        defaults.set(removals, forKey: key)
     }
 
     /// Whether this is the first call in this process.

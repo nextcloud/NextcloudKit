@@ -14,7 +14,7 @@ struct NKClientIdentityStoreIsolationTests {
     private let cloud = URL(string: "https://cloud.example.com")!
 
     @Test func inMemoryStoreWorksWithoutTheKeychain() throws {
-        let store = NKClientIdentityStore.inMemory(groupIdentifier: "test.\(UUID().uuidString)")
+        let store = NKClientIdentityStore.inMemory()
         let jane = try store.importPKCS12(ClientCertificateFixtures.intermediate, password: ClientCertificateFixtures.password)
 
         try store.bind(jane.fingerprint, account: "a", serverURL: cloud)
@@ -25,19 +25,6 @@ struct NKClientIdentityStoreIsolationTests {
         try store.removeAll()
 
         #expect(store.identity(forAccount: "a") == nil)
-    }
-
-    @Test func inMemoryStoresKeepTheirGenerationOutOfStandardDefaults() throws {
-        let key = "com.nextcloud.mtls.inmemory.generation"
-        let standardGeneration = UserDefaults.standard.integer(forKey: key)
-        let first = NKClientIdentityStore.inMemory()
-        let second = NKClientIdentityStore.inMemory()
-
-        try first.importPKCS12(ClientCertificateFixtures.intermediate, password: ClientCertificateFixtures.password)
-
-        #expect(first.generation == 1)
-        #expect(second.generation == 0)
-        #expect(UserDefaults.standard.integer(forKey: key) == standardGeneration)
     }
 
     @Test func namespacesKeepStoresInOneKeychainApart() throws {

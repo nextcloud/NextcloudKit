@@ -29,7 +29,7 @@ public final class NKClientIdentityStore: @unchecked Sendable {
     let storage: NKClientIdentityStorage
     let pendingRemovals: NKPendingAccountRemovals
     private let generationKey: String
-    private let defaults: UserDefaults?
+    private let defaults: UserDefaults
     private let now: @Sendable () -> Date
     private let lock = NSRecursiveLock()
     private var delegateStorage: NKClientCertificateDelegate?
@@ -37,7 +37,6 @@ public final class NKClientIdentityStore: @unchecked Sendable {
 
     /// The certificate authorities each host named at its last challenge in this process.
     private var acceptedAuthorities: [NKClientCertificateHost: [Data]] = [:]
-    private var inMemoryGeneration = 0
 
     ///
     /// - Parameters:
@@ -50,15 +49,9 @@ public final class NKClientIdentityStore: @unchecked Sendable {
         self.init(keychain: NKSystemClientIdentityKeychain(accessGroup: accessGroup), groupIdentifier: groupIdentifier, namespace: namespace)
     }
 
-    convenience init(keychain: NKClientIdentityKeychain, groupIdentifier: String?, namespace: String = defaultNamespace, now: @escaping @Sendable () -> Date = { Date() }) {
-        self.init(keychain: keychain,
-                  defaults: groupIdentifier.flatMap { UserDefaults(suiteName: $0) } ?? .standard,
-                  namespace: namespace,
-                  now: now)
-    }
+    init(keychain: NKClientIdentityKeychain, groupIdentifier: String?, namespace: String = defaultNamespace, now: @escaping @Sendable () -> Date = { Date() }) {
+        let defaults = groupIdentifier.flatMap { UserDefaults(suiteName: $0) } ?? .standard
 
-    /// - Parameter defaults: Where ``generation`` is kept; in memory when `nil`.
-    private init(keychain: NKClientIdentityKeychain, defaults: UserDefaults?, namespace: String, now: @escaping @Sendable () -> Date) {
         self.storage = NKClientIdentityStorage(keychain: keychain, namespace: namespace)
         self.pendingRemovals = NKPendingAccountRemovals(defaults: defaults, key: namespace + ".pendingRemovals")
         self.defaults = defaults
@@ -68,18 +61,8 @@ public final class NKClientIdentityStore: @unchecked Sendable {
 
     #if DEBUG
     /// A store whose identities and bindings live in memory, for tests of code that uses a store.
-    /// Without a group, so does its generation, and removals to finish later aren't recorded.
-    public static func inMemory(groupIdentifier: String? = nil) -> NKClientIdentityStore {
-        let namespace = defaultNamespace + ".inmemory"
-
-        guard let groupIdentifier else {
-            return NKClientIdentityStore(keychain: NKInMemoryClientIdentityKeychain(),
-                                         defaults: nil,
-                                         namespace: namespace,
-                                         now: { Date() })
-        }
-
-        return NKClientIdentityStore(keychain: NKInMemoryClientIdentityKeychain(), groupIdentifier: groupIdentifier, namespace: namespace)
+    public static func inMemory() -> NKClientIdentityStore {
+        NKClientIdentityStore(keychain: NKInMemoryClientIdentityKeychain(), groupIdentifier: "test.\(UUID().uuidString)")
     }
     #endif
 
@@ -109,24 +92,11 @@ public final class NKClientIdentityStore: @unchecked Sendable {
     /// Changes by +1 whenever identities or bindings change, in any process of the app group. An increased number indicates that the old sessions must be replaced.
     ///
     public var generation: Int {
-        if let defaults {
-            return defaults.integer(forKey: generationKey)
-        }
-
-        lock.lock()
-        defer { lock.unlock() }
-
-        return inMemoryGeneration
+        defaults.integer(forKey: generationKey)
     }
 
     private func didChange() {
-        if let defaults {
-            defaults.set(generation &+ 1, forKey: generationKey)
-        } else {
-            lock.lock()
-            inMemoryGeneration &+= 1
-            lock.unlock()
-        }
+        defaults.set(generation &+ 1, forKey: generationKey)
     }
 
     // MARK: - Import
