@@ -27,15 +27,6 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
     /// Presents client certificates during the login, and stores imported ones.
     let clientIdentityStore: NKClientIdentityStore?
 
-    convenience init(userAgent: String?,
-                     configuration: LoginFlowConfiguration = LoginFlowConfiguration(),
-                     clientIdentityStore: NKClientIdentityStore? = NextcloudKit.shared.nkCommonInstance.clientIdentityStore,
-                     addAccount: @escaping AddAccountHandler) {
-        self.init(userAgent: userAgent, configuration: configuration, clientIdentityStore: clientIdentityStore) { host, name, password, _ in
-            try await addAccount(host, name, password)
-        }
-    }
-
     init(userAgent: String?,
          configuration: LoginFlowConfiguration = LoginFlowConfiguration(),
          clientIdentityStore: NKClientIdentityStore? = NextcloudKit.shared.nkCommonInstance.clientIdentityStore,
