@@ -35,7 +35,7 @@ struct NKClientIdentityStoreRemovedAccountTests {
         store.accountRemoved("removed")
 
         #expect(keychain.identityCount == 0)
-        #expect(store.pendingRemovals.isEmpty)
+        #expect(store.pendingRemovals.all.isEmpty)
     }
 
     @Test("A signed-out account's certificate stays for its server")
@@ -55,7 +55,7 @@ struct NKClientIdentityStoreRemovedAccountTests {
         store.accountRemoved("removed")
 
         #expect(keychain.identityCount == 0)
-        #expect(store.pendingRemovals.isEmpty)
+        #expect(store.pendingRemovals.all.isEmpty)
     }
 
     @Test("A removal the app ended before finishing deletes the certificate at the next launch")
@@ -65,7 +65,7 @@ struct NKClientIdentityStoreRemovedAccountTests {
         store.finishAccountRemovals()
 
         #expect(keychain.identityCount == 0)
-        #expect(store.pendingRemovals.isEmpty)
+        #expect(store.pendingRemovals.all.isEmpty)
     }
 
     @Test("A removal the keychain refused is finished at the next launch, the way it was asked for")
@@ -81,7 +81,7 @@ struct NKClientIdentityStoreRemovedAccountTests {
 
         #expect(store.identity(forAccount: "removed") == nil)
         #expect(store.identity(for: server)?.fingerprint == fingerprint)
-        #expect(store.pendingRemovals.isEmpty)
+        #expect(store.pendingRemovals.all.isEmpty)
     }
 
     @Test("An account added again since keeps its certificate")
@@ -91,7 +91,7 @@ struct NKClientIdentityStoreRemovedAccountTests {
         store.finishAccountRemovals()
 
         #expect(store.identity(forAccount: "removed")?.fingerprint == fingerprint)
-        #expect(store.pendingRemovals.isEmpty)
+        #expect(store.pendingRemovals.all.isEmpty)
     }
 
     @Test("Removals are finished once per launch, as another window may be in the middle of a remote wipe")
@@ -110,7 +110,7 @@ struct NKClientIdentityStoreRemovedAccountTests {
         store.finishAccountRemovals()
 
         #expect(store.identity(forAccount: "removed")?.fingerprint == fingerprint)
-        #expect(store.pendingRemovals == ["removed": true])
+        #expect(store.pendingRemovals.all == ["removed": true])
     }
 
     @Test("A certificate whose account the app doesn't list is kept, as its database may have failed to open")

@@ -34,17 +34,16 @@ public final class NKClientIdentityStore: @unchecked Sendable {
     }
 
     let keychain: NKClientIdentityKeychain
+    let pendingRemovals: NKPendingAccountRemovals
     let changeNotificationName: String
     let labelPrefix: String
     let chainService: String
     let bindingsService: String
     private let generationKey: String
-    private let pendingRemovalsKey: String
     private let defaults: UserDefaults?
     private let now: @Sendable () -> Date
     private let lock = NSRecursiveLock()
     private var delegateStorage: NKClientCertificateDelegate?
-    private var hasFinishedAccountRemovals = false
     private var allowedHosts: [String: Set<NKClientCertificateHost>] = [:]
 
     /// The certificate authorities each host named at its last challenge in this process.
@@ -73,13 +72,13 @@ public final class NKClientIdentityStore: @unchecked Sendable {
     /// - Parameter defaults: Where ``generation`` is kept; in memory when `nil`.
     private init(keychain: NKClientIdentityKeychain, defaults: UserDefaults?, changeNotificationName: String, namespace: String, now: @escaping @Sendable () -> Date) {
         self.keychain = keychain
+        self.pendingRemovals = NKPendingAccountRemovals(defaults: defaults, key: namespace + ".pendingRemovals")
         self.defaults = defaults
         self.changeNotificationName = changeNotificationName
         self.labelPrefix = namespace + ".identity."
         self.chainService = namespace + ".chain"
         self.bindingsService = namespace + ".bindings"
         self.generationKey = namespace + ".generation"
-        self.pendingRemovalsKey = namespace + ".pendingRemovals"
         self.now = now
     }
 
@@ -364,121 +363,6 @@ public final class NKClientIdentityStore: @unchecked Sendable {
         defer { lock.unlock() }
 
         return (try? loadBindings())?.loginAttempts.contains { $0.fingerprint == fingerprint } ?? false
-    }
-
-    // MARK: - Removed accounts
-
-    ///
-    /// Removes the client certificate of an account the app removed. Call it for every account, also those without a certificate.
-    ///
-    /// When removing several accounts, take each off ``NKClientCertificateDelegate/allAccounts()`` before reporting the next, or they hand the certificate to each other.
-    ///
-    /// Accounts on the same server that relied on the certificate without one of their own keep it.
-    /// A removal that fails is finished by ``finishAccountRemovals()`` at the next launch.
-    ///
-    public func accountRemoved(_ account: String, identity removal: NKClientIdentityRemoval = .delete) {
-        switch removal {
-        case .delete:
-            removeBinding(ofRemovedAccount: account, deleteIdentity: true)
-
-        case .keepForServer:
-            removeBinding(ofRemovedAccount: account, deleteIdentity: false)
-
-        case .deferred:
-            setPendingRemoval(account: account, deleteIdentity: true)
-        }
-    }
-
-    ///
-    /// Finishes the removals of accounts that are gone, e.g. after the app ended during a remote wipe, and deletes the identities of unfinished logins.
-    ///
-    /// Call it when the app starts, once its accounts are loaded. Later calls do nothing, as another window may be in the middle of a remote wipe.
-    ///
-    public func finishAccountRemovals() {
-        guard let delegate, startFinishingAccountRemovals() else { return }
-
-        let accounts = Set(delegate.allAccounts().map(\.account))
-
-        for (account, deleteIdentity) in pendingRemovals {
-            if accounts.contains(account) {
-                // Added again since, with a binding of its own.
-                setPendingRemoval(account: account, deleteIdentity: nil)
-            } else {
-                removeBinding(ofRemovedAccount: account, deleteIdentity: deleteIdentity)
-            }
-        }
-
-        do {
-            // Only logged: a database that can't be read looks like an app without accounts.
-            for account in try loadBindings().accounts.keys where accounts.contains(account) == false {
-                nkLog(error: "The client certificate of \(account) is still stored, but the app has no such account")
-            }
-
-            try removeUnusedIdentities()
-        } catch {
-            nkLog(error: "Deleting unused client certificates failed: \(error)")
-        }
-    }
-
-    private func startFinishingAccountRemovals() -> Bool {
-        lock.lock()
-        defer { lock.unlock() }
-
-        defer { hasFinishedAccountRemovals = true }
-
-        return hasFinishedAccountRemovals == false
-    }
-
-    private func removeBinding(ofRemovedAccount account: String, deleteIdentity: Bool) {
-        do {
-            try handOverIdentity(ofRemovedAccount: account)
-            try unbind(account: account, deleteIdentity: deleteIdentity)
-            setPendingRemoval(account: account, deleteIdentity: nil)
-        } catch {
-            nkLog(error: "Removing the client certificate of \(account) failed: \(error)")
-            setPendingRemoval(account: account, deleteIdentity: deleteIdentity)
-        }
-    }
-
-    ///
-    /// Binds the identity of a removed account to the remaining accounts on its server that would be left without one.
-    ///
-    private func handOverIdentity(ofRemovedAccount account: String) throws(NKClientIdentityError) {
-        guard let delegate, let fingerprint = identity(forAccount: account)?.fingerprint else { return }
-
-        // The app may still list the removed account.
-        let others = delegate.allAccounts().filter { $0.account != account }
-        let hostsWithIdentity = Set(others.filter { identity(forAccount: $0.account) != nil }.compactMap { NKClientCertificateHost(url: $0.serverURL) })
-
-        for other in others {
-            guard let host = NKClientCertificateHost(url: other.serverURL),
-                  hostsWithIdentity.contains(host) == false,
-                  identity(for: other.serverURL, account: other.account)?.fingerprint == fingerprint else {
-                continue
-            }
-
-            try bind(fingerprint, account: other.account, serverURL: other.serverURL)
-        }
-    }
-
-    ///
-    /// Removed accounts whose binding is still to be removed, with whether to delete the identity. Kept outside the keychain, which may be what failed.
-    ///
-    var pendingRemovals: [String: Bool] {
-        defaults?.dictionary(forKey: pendingRemovalsKey) as? [String: Bool] ?? [:]
-    }
-
-    /// Records a removal to finish at the next launch, or clears it with `nil`.
-    private func setPendingRemoval(account: String, deleteIdentity: Bool?) {
-        lock.lock()
-        defer { lock.unlock() }
-
-        var removals = pendingRemovals
-
-        guard removals[account] != deleteIdentity else { return }
-
-        removals[account] = deleteIdentity
-        defaults?.set(removals, forKey: pendingRemovalsKey)
     }
 
     // MARK: - Removal
