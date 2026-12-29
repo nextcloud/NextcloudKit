@@ -136,17 +136,4 @@ struct NKCertificateDERReaderTests {
 
         #expect(NKCertificateDERReader.children(in: bytes, of: parent).isEmpty)
     }
-
-    @Test func splitStopsAtTrailingGarbage() throws {
-        let jane = try certificates(ClientCertificateFixtures.intermediate)
-        let john = try certificates(ClientCertificateFixtures.root).leaf
-        var chain = jane.leaf + john
-
-        #expect(NKCertificateDERReader.split(chain) == [jane.leaf, john])
-
-        chain.append(contentsOf: [0x30, 0x10, 0x00])
-
-        #expect(NKCertificateDERReader.split(chain) == [jane.leaf, john])
-        #expect(NKCertificateDERReader.split(Data()).isEmpty)
-    }
 }

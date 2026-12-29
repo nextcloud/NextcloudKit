@@ -78,22 +78,6 @@ struct NKCertificateDERReader {
         return values.first?.value
     }
 
-    ///
-    /// Splits concatenated DER certificates, as stored for a chain.
-    ///
-    static func split(_ data: Data) -> [Data] {
-        let bytes = [UInt8](data)
-        var result: [Data] = []
-        var offset = 0
-
-        while offset < bytes.count, let element = element(in: bytes, at: offset) {
-            result.append(Data(bytes[element.start..<element.end]))
-            offset = element.end
-        }
-
-        return result
-    }
-
     // MARK: - TLV
 
     struct Element {

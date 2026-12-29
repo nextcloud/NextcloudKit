@@ -82,11 +82,11 @@ struct NKClientIdentityStorage: Sendable {
     }
 
     private static func encode(_ certificates: [SecCertificate]) -> Data {
-        certificates.reduce(into: Data()) { $0.append(SecCertificateCopyData($1) as Data) }
+        (try? JSONEncoder().encode(certificates.map { SecCertificateCopyData($0) as Data })) ?? Data()
     }
 
     private static func decode(_ data: Data) -> [SecCertificate] {
-        NKCertificateDERReader.split(data).compactMap { SecCertificateCreateWithData(nil, $0 as CFData) }
+        ((try? JSONDecoder().decode([Data].self, from: data)) ?? []).compactMap { SecCertificateCreateWithData(nil, $0 as CFData) }
     }
 
     // MARK: - Bindings
