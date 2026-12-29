@@ -8,12 +8,13 @@ import Foundation
 
 ///
 /// What an app with client certificates tells NextcloudKit, which does the rest. Extensions need none.
+/// Apps with NextcloudKitUI adopt its `ClientCertificateBannerDelegate` instead, which also shows the problems.
 ///
 /// Pass it to ``NextcloudKit/setup(groupIdentifier:delegate:memoryCapacity:diskCapacity:removeAllCachedResponses:clientIdentityStore:clientCertificateDelegate:)``.
 ///
 public protocol NKClientCertificateDelegate: AnyObject, Sendable {
     ///
-    /// Every account stored in the app, with or without a certificate, named as in `appendSession(account:…)`. Called on any thread.
+    /// Every account stored in the app, with or without a certificate, named as in `appendSession(account:…)`. Called on any thread, also from within `appendSession`.
     ///
     func allAccounts() -> [(account: String, serverURL: URL)]
 

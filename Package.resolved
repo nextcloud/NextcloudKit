@@ -19,6 +19,15 @@
       }
     },
     {
+      "identity" : "lucidbanner",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/marinofaggiana/LucidBanner",
+      "state" : {
+        "revision" : "bd4656f6a62d1edf1920899dead74cbf7d794aad",
+        "version" : "0.9.4"
+      }
+    },
+    {
       "identity" : "mocker",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/WeTransfer/Mocker.git",

@@ -3847,6 +3847,9 @@
         }
       }
     },
+    "Access Refused" : {
+      "comment" : "Title of the banner shown when a server refuses access, which may be about a client certificate."
+    },
     "Accounts" : {
       "comment" : "Navigation title for the list of configured Nextcloud accounts.",
       "localizations" : {
@@ -5769,6 +5772,9 @@
           }
         }
       }
+    },
+    "Add Account" : {
+      "comment" : "Button label which opens the login for another account."
     },
     "Add people" : {
       "comment" : "Placeholder for searching and adding people or groups to a unified share.",
@@ -9618,6 +9624,15 @@
     },
     "Client Certificate" : {
       "comment" : "Title of the client certificate screens."
+    },
+    "Client Certificate Rejected" : {
+      "comment" : "Title of the banner shown when a server refuses the client certificate."
+    },
+    "Client Certificate Required" : {
+      "comment" : "Title of the banner shown when a server asks for a client certificate."
+    },
+    "Close" : {
+      "comment" : "Button label which closes a banner."
     },
     "Continue" : {
       "comment" : "Button label to leave the onboarding screen.",
@@ -17952,6 +17967,9 @@
         }
       }
     },
+    "Done" : {
+      "comment" : "Button label which closes the client certificate page."
+    },
     "Expires" : {
       "comment" : "Label of the expiry date of a client certificate."
     },
@@ -20518,6 +20536,9 @@
     },
     "Import Certificate…" : {
       "comment" : "Button label which imports a client certificate."
+    },
+    "Import the certificate from your administrator to keep using this account." : {
+      "comment" : "Message of the banner shown when a server asks for a client certificate."
     },
     "Internal link" : {
       "comment" : "Title for a link that works only for people who already have access.",
@@ -30113,6 +30134,12 @@
         }
       }
     },
+    "Remove Account" : {
+      "comment" : "Button label which removes an account from the app."
+    },
+    "Remove Account from This Device?" : {
+      "comment" : "Title of the confirmation before removing an account from the app."
+    },
     "Remove Certificate" : {
       "comment" : "Button label which removes the client certificate of an account."
     },
@@ -37811,6 +37838,9 @@
     "Some servers require a certificate file from your administrator. Import one only if you were given it." : {
       "comment" : "Explanation of client certificates when an account has none."
     },
+    "Switch Account" : {
+      "comment" : "Button label which opens the list of the other accounts."
+    },
     "The .p12 or .pfx file from your administrator. You'll also need the file's password." : {
       "comment" : "Explanation of the file a client certificate is imported from."
     },
@@ -39089,6 +39119,9 @@
           }
         }
       }
+    },
+    "The certificate may have expired or been revoked. Replace it with a new one from your administrator." : {
+      "comment" : "Message of the banner shown when a server refuses the client certificate."
     },
     "The entered server address is invalid." : {
       "comment" : "This is an error message.",
@@ -44837,6 +44870,12 @@
           }
         }
       }
+    },
+    "This server may need a client certificate. If your administrator gave you one, import it." : {
+      "comment" : "Message of the banner shown when a server refuses access to an account without a client certificate."
+    },
+    "This server may need a different client certificate. If your administrator gave you a new one, replace it." : {
+      "comment" : "Message of the banner shown when a server refuses access to an account with a client certificate."
     },
     "This share is limited to \"%@\". You can only grant the same or fewer permissions." : {
       "comment" : "Explains that recipient permissions cannot exceed the share-wide preset; the placeholder is the preset name.",
