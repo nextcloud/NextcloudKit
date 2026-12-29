@@ -182,6 +182,7 @@ struct FileResponseTests {
             </propstat>
             <propstat>
               <prop>
+                <resourcetype/>
                 <file:fileid>42</file:fileid>
                 <trash:trashbin-filename>document.txt</trash:trashbin-filename>
               </prop>
@@ -191,14 +192,15 @@ struct FileResponseTests {
         </multistatus>
         """
         let common = NKCommon()
+        let url = try #require(URL(string: "https://example.invalid/remote.php/dav/trashbin/user/trash/"))
         let files = await NKDataFileXML(nkCommonInstance: common).convertDataTrash(
             xmlData: Data(xml.utf8),
             nkSession: makeSession(common: common),
-            showHiddenFiles: true
+            requestURL: url
         )
 
-        #expect(files.count == 1)
-        let file = try #require(files.first)
+        #expect(files?.count == 1)
+        let file = try #require(files?.first)
         #expect(file.ocId == "00000042instance")
         #expect(file.fileId == "42")
         #expect(file.trashbinFileName == "document.txt")

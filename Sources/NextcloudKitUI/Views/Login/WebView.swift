@@ -45,7 +45,10 @@ public struct WebView: UIViewRepresentable {
         configuration.websiteDataStore = .nonPersistent()
 
         let webView = WKWebView(frame: CGRect.zero, configuration: configuration)
+#if DEBUG
+        // Safari's Web Inspector can read the login page, so it is only for development builds.
         webView.isInspectable = true
+#endif
 
         webView.customUserAgent = userAgent
 

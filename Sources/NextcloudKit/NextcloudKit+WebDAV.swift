@@ -1040,8 +1040,11 @@ public extension NextcloudKit {
 
     /// Lists the contents of the trash bin for a user on the Nextcloud server.
     ///
+    /// A valid empty collection returns an empty array. An invalid or incomplete DAV listing returns
+    /// no items and ``NKError/xmlError``.
+    ///
     /// - Parameters:
-    ///   - filename: Optional specific filename to filter the trash items.
+    ///   - filename: Optional path to a folder inside the trash bin.
     ///   - showHiddenFiles: Whether to include hidden files in the trash listing.
     ///   - account: The Nextcloud account performing the operation.
     ///   - options: Optional request configuration (headers, queue, version, etc.).
@@ -1089,10 +1092,14 @@ public extension NextcloudKit {
                 let error = NKError(error: error, afResponse: response, responseData: response.data)
                 options.queue.async { completion(account, nil, response, error) }
             case .success:
-                if let xmlData = response.data {
+                if let xmlData = response.data, let requestURL = response.request?.url {
                     Task {
-                        let items = await NKDataFileXML(nkCommonInstance: self.nkCommonInstance).convertDataTrash(xmlData: xmlData, nkSession: nkSession, showHiddenFiles: showHiddenFiles)
-                        options.queue.async { completion(account, items, response, .success) }
+                        let items = await NKDataFileXML(nkCommonInstance: self.nkCommonInstance).convertDataTrash(
+                            xmlData: xmlData,
+                            nkSession: nkSession,
+                            requestURL: requestURL
+                        )
+                        options.queue.async { completion(account, items, response, items == nil ? .xmlError : .success) }
                     }
                 } else {
                     options.queue.async { completion(account, nil, response, .xmlError) }
