@@ -35,7 +35,7 @@ struct MTLSIntegrationTests {
         if let pkcs12 {
             let identity = try store.importPKCS12(pkcs12, password: ClientCertificateFixtures.password)
 
-            try nextcloudKit.bindClientIdentity(identity.fingerprint, account: account, serverURL: serverURL, store: store)
+            try store.bind(identity.fingerprint, account: account, serverURL: serverURL)
         }
 
         return await nextcloudKit.getServerStatusAsync(serverUrl: server.url.absoluteString).result
@@ -148,7 +148,7 @@ struct MTLSIntegrationTests {
             let identity = try store.importPKCS12(pkcs12, password: ClientCertificateFixtures.password)
 
             nextcloudKit.appendSession(account: account, urlBase: url, user: account, userId: account, password: "secret", userAgent: "Test", groupIdentifier: "test")
-            try nextcloudKit.bindClientIdentity(identity.fingerprint, account: account, serverURL: server.url, store: store)
+            try store.bind(identity.fingerprint, account: account, serverURL: server.url)
         }
 
         guard case .success = await nextcloudKit.getServerStatusAsync(serverUrl: url, account: "b \(url)").result else {
@@ -180,7 +180,7 @@ struct MTLSIntegrationTests {
 
         let identity = try store.importPKCS12(ClientCertificateFixtures.mtlsClient, password: ClientCertificateFixtures.password)
 
-        try nextcloudKit.bindClientIdentity(identity.fingerprint, account: account, serverURL: server.url, store: store)
+        try store.bind(identity.fingerprint, account: account, serverURL: server.url)
 
         let result = await nextcloudKit.getUserProfileAsync(account: account)
 

@@ -162,7 +162,6 @@ public final class NKClientIdentityStore: @unchecked Sendable {
         }
 
         try collectGarbage(bindings)
-        didChange()
 
         return NKClientIdentity(certificate: imported.certificate, hasIntermediates: intermediates.isEmpty == false)
     }
@@ -248,7 +247,6 @@ public final class NKClientIdentityStore: @unchecked Sendable {
         bindings.hosts[host.description] = nil
 
         try collectGarbage(bindings)
-        didChange()
     }
 
     ///
@@ -272,7 +270,6 @@ public final class NKClientIdentityStore: @unchecked Sendable {
         allowedHosts[account] = nil
 
         try collectGarbage(bindings)
-        didChange()
     }
 
     ///
@@ -315,7 +312,6 @@ public final class NKClientIdentityStore: @unchecked Sendable {
         bindings.loginAttempts[index].date = now()
 
         try collectGarbage(bindings)
-        didChange()
     }
 
     ///
@@ -585,10 +581,11 @@ public final class NKClientIdentityStore: @unchecked Sendable {
     }
 
     ///
-    /// Saves the bindings, then deletes the identities nothing is bound to.
+    /// Saves the bindings, which starts sessions over, then deletes the identities nothing is bound to.
     ///
     private func collectGarbage(_ bindings: NKClientIdentityBindings) throws(NKClientIdentityError) {
         try saveBindings(bindings)
+        didChange()
         try deleteIdentities(notIn: bindings)
     }
 

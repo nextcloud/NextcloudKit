@@ -113,7 +113,7 @@ public struct ClientCertificateSettingsView: View {
         importedIdentity = nil
 
         do {
-            try NextcloudKit.shared.bindClientIdentity(imported.fingerprint, account: account, serverURL: serverURL, store: store)
+            try store.bind(imported.fingerprint, account: account, serverURL: serverURL)
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -132,8 +132,6 @@ public struct ClientCertificateSettingsView: View {
             errorMessage = error.localizedDescription
         }
 
-        NextcloudKit.shared.resetSessions(account: account)
-        NextcloudKit.shared.resetUnauthorizedSession()
         reload()
 
         if errorMessage == nil {
