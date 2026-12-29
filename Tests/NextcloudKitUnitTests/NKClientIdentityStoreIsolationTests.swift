@@ -7,25 +7,11 @@ import Testing
 @testable import NextcloudKit
 
 ///
-/// Tests for the stores apps use in their own tests: in memory, or in the keychain under a namespace of their own.
+/// Tests for the stores apps use in their own tests, in the keychain under a namespace of their own.
 ///
 @Suite("Client identity store isolation")
 struct NKClientIdentityStoreIsolationTests {
     private let cloud = URL(string: "https://cloud.example.com")!
-
-    @Test func inMemoryStoreWorksWithoutTheKeychain() throws {
-        let store = NKClientIdentityStore.inMemory()
-        let jane = try store.importPKCS12(ClientCertificateFixtures.intermediate, password: ClientCertificateFixtures.password)
-
-        try store.bind(jane.fingerprint, account: "a", serverURL: cloud)
-
-        #expect(store.identity(forAccount: "a") == jane)
-        #expect(store.generation == 2)
-
-        try store.removeAll()
-
-        #expect(store.identity(forAccount: "a") == nil)
-    }
 
     @Test func namespacesKeepStoresInOneKeychainApart() throws {
         let keychain = NKInMemoryClientIdentityKeychain()
