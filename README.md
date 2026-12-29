@@ -218,6 +218,7 @@ NextcloudKit covers the server side of [end-to-end encryption](https://github.co
 | Unified sharing | `UnifiedShareListView`, `UnifiedShareEditView`, `CreateUnifiedShareTrigger` | Lists a file's shares and their recipients; creates and edits shares for invited people or anyone with the link, with permission presets or custom permissions and the share options the server defines (passwords, dates, choices, text) |
 | Onboarding | `OnboardingView`, `OnboardingFeature` | First-run screen with the app icon, a title, a list of features and a Continue button; adapts to Dynamic Type and Reduce Motion |
 | Account menu | `AccountButtonView`, `Account` | Toolbar button with a popover to switch between accounts, add one and open the settings |
+| Client certificates | `ClientCertificateBannerDelegate`, `ClientCertificateSettingsView` | Banner for a missing or refused certificate, with import, account switch and account removal; certificate page for the account settings. See the [guide](Sources/NextcloudKit/Documentation.docc/ClientCertificates.md) |
 | Building blocks | `FormDetailView`, `WebView`, `Image.appIcon` | A label and value row for forms; a `WKWebView` with a custom user agent, no stored website data and Safari inspection; the app's own icon |
 
 Sources: [`Sources/NextcloudKitUI`](Sources/NextcloudKitUI).
