@@ -28,6 +28,7 @@ public struct AddAccountContext: Sendable {
     ///
     /// The client certificate the login presented to the server, if any.
     /// Bind it to the new account with `NKClientIdentityStore.bind(_:account:serverURL:)` once the account exists.
+    /// An imported certificate that isn't bound is deleted after a day.
     ///
     public let clientIdentityFingerprint: String?
 
@@ -45,7 +46,7 @@ public struct ServerAddressView: View {
     let configuration: LoginFlowConfiguration
 
     ///
-    /// Create a new server address view.
+    /// Create a new server address view, which doesn't offer importing a client certificate.
     ///
     /// - Parameters:
     ///     - backgroundColor: The main theme color the view should use. Foreground color will be adapted automatically based on this.
@@ -56,6 +57,9 @@ public struct ServerAddressView: View {
     ///     - addAccount: see ``AddAccountHandler``.
     ///
     public init(backgroundColor: Binding<Color>, brandImage: Image, sharedAccounts: [SharedAccount], userAgent: String? = nil, configuration: LoginFlowConfiguration = LoginFlowConfiguration(), addAccount: @escaping AddAccountHandler) {
+        var configuration = configuration
+        configuration.offersClientCertificateImport = false
+
         self.init(backgroundColor: backgroundColor, brandImage: brandImage, sharedAccounts: sharedAccounts, userAgent: userAgent, configuration: configuration) { host, name, password, _ in
             try await addAccount(host, name, password)
         }

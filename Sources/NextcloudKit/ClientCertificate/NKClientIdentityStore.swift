@@ -356,6 +356,16 @@ public final class NKClientIdentityStore: @unchecked Sendable {
         setAllowedHosts([link] + (capabilities?.richDocumentsServers ?? []), forAccount: account)
     }
 
+    ///
+    /// Whether the identity is only presented for a login, so it is deleted after a day unless it is bound to an account.
+    ///
+    package func isLoginAttempt(_ fingerprint: String) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+
+        return (try? loadBindings())?.loginAttempts.contains { $0.fingerprint == fingerprint } ?? false
+    }
+
     // MARK: - Removed accounts
 
     ///

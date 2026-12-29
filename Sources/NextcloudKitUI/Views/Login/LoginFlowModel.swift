@@ -346,6 +346,10 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
             do {
                 try await addAccount(host, name, password, context)
                 isPresentingCodeScanner = false
+
+                if let fingerprint = context.clientIdentityFingerprint, clientIdentityStore?.isLoginAttempt(fingerprint) == true {
+                    nkLog(error: "The app didn't bind the client certificate of the login to the new account, so it is deleted after a day")
+                }
             } catch let error as NKError where restartsLoginIfUnauthorized && error.kind == .unauthorized {
                 nkLog(error: "The server refused the credentials, starting the login: \(error.logDescription)")
 

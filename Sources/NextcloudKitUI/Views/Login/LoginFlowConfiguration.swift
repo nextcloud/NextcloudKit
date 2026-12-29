@@ -120,9 +120,9 @@ public struct LoginFlowConfiguration: Sendable {
 
     ///
     /// Offers importing a client certificate when the server asks for one, or refuses access in a way that may mean it.
-    /// Needs a client identity store set up in `NextcloudKit.shared`.
+    /// Off for ``AddAccountHandler``, which can't tell the app which certificate to bind to the account.
     ///
-    public var offersClientCertificateImport = false
+    var offersClientCertificateImport = true
 
     ///
     /// Decides whether to trust a server certificate the system doesn't, given its trust and host.

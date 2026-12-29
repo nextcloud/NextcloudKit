@@ -5,6 +5,7 @@
 import Foundation
 @testable import NextcloudKit
 @testable import NextcloudKitUI
+import SwiftUI
 import Testing
 
 ///
@@ -202,6 +203,16 @@ struct LoginFlowModelClientCertificateTests {
 
         #expect(model.clientCertificateImport == nil)
         #expect(model.canImportClientCertificate == false)
+    }
+
+    /// Without the context the app never learns which certificate to bind, so it would be deleted after a day.
+    @Test func onlyHandlersWithAContextOfferTheImport() {
+        let brandImage = Image(systemName: "cloud")
+        let withoutContext = ServerAddressView(backgroundColor: .constant(.blue), brandImage: brandImage, sharedAccounts: []) { _, _, _ in }
+        let withContext = ServerAddressView(backgroundColor: .constant(.blue), brandImage: brandImage, sharedAccounts: []) { _, _, _, _ in }
+
+        #expect(withoutContext.configuration.offersClientCertificateImport == false)
+        #expect(withContext.configuration.offersClientCertificateImport)
     }
 
     @Test func refusedAccessOffersImportAndRetries() async throws {
