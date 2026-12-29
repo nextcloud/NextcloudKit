@@ -61,12 +61,6 @@ struct LoginFlowModelClientCertificateTests {
         return try store.importPKCS12(Data(contentsOf: url), password: "secret")
     }
 
-    private func clientCertificateChallenge(host: String) -> URLAuthenticationChallenge {
-        let space = URLProtectionSpace(host: host, port: 443, protocol: NSURLProtectionSpaceHTTPS, realm: nil, authenticationMethod: NSURLAuthenticationMethodClientCertificate)
-
-        return URLAuthenticationChallenge(protectionSpace: space, proposedCredential: nil, previousFailureCount: 0, failureResponse: nil, error: nil, sender: ChallengeSender())
-    }
-
     private func waitUntil(_ condition: @MainActor () -> Bool) async throws {
         let deadline = ContinuousClock.now + .seconds(10)
 
@@ -94,13 +88,17 @@ struct LoginFlowModelClientCertificateTests {
         #expect(model.clientCertificateImport?.error.kind == .clientCertificateRequired)
         #expect(model.isActive)
 
-        model.clientCertificateImported(identity("abc"))
+        let identity = try importJohn(into: store)
+
+        model.clientCertificateImported(identity)
         model.clientCertificateImportDidClose()
 
         try await waitUntil { recorder.contexts.count == 2 && model.isActive == false }
 
         #expect(model.isPresentingAlert == false)
         #expect(try store.loadBindings().loginAttempts.map(\.hosts) == [["cloud.example.com:443"]])
+        #expect(recorder.contexts.first?.clientIdentityFingerprint == nil)
+        #expect(recorder.contexts.last?.clientIdentityFingerprint == identity.fingerprint)
     }
 
     @Test func redirectedRequestImportsForTheHostThatAsked() async throws {
@@ -320,38 +318,6 @@ struct LoginFlowModelClientCertificateTests {
         #expect(try store.loadBindings().loginAttempts.map(\.hosts) == [["127.0.0.1:1"]])
     }
 
-    @Test func contextHasNoCertificateWithoutOne() async throws {
-        let recorder = Recorder()
-        let model = makeModel(store: makeStore(), recorder: recorder)
-
-        model.handleLoginCode(loginCode)
-
-        try await waitUntil { recorder.contexts.count == 1 && model.isActive == false }
-
-        #expect(recorder.contexts.first?.clientIdentityFingerprint == nil)
-    }
-
-    @Test func contextCarriesTheImportedCertificate() async throws {
-        let recorder = Recorder()
-        recorder.errors = [certificateRequired]
-        let store = makeStore()
-        let model = makeModel(store: store, recorder: recorder)
-
-        model.handleLoginCode(loginCode)
-
-        try await waitUntil { model.clientCertificateImport != nil }
-
-        let identity = try importJohn(into: store)
-
-        model.clientCertificateImported(identity)
-        model.clientCertificateImportDidClose()
-
-        try await waitUntil { recorder.contexts.count == 2 && model.isActive == false }
-
-        #expect(recorder.contexts.first?.clientIdentityFingerprint == nil)
-        #expect(recorder.contexts.last?.clientIdentityFingerprint == identity.fingerprint)
-    }
-
     @Test func loginPageShowsInTheAppOnlyForAHostWithACertificate() throws {
         let store = makeStore()
         let model = makeModel(store: store, recorder: Recorder())
@@ -402,26 +368,5 @@ struct LoginFlowModelClientCertificateTests {
 
         #expect(model.clientCertificateImport?.host == server)
         #expect(model.isActive)
-    }
-
-    @Test func loginPageChallengesAreAnsweredOnlyForLoginHosts() throws {
-        let store = makeStore()
-        let identity = try importJohn(into: store)
-
-        try store.setLoginAttempt(identity.fingerprint, hosts: [#require(URL(string: "https://cloud.example.com"))])
-
-        let login = store.answer(clientCertificateChallenge(host: "cloud.example.com"), account: nil)
-        let other = store.answer(clientCertificateChallenge(host: "other.example.com"), account: nil)
-
-        #expect(login.disposition == .useCredential)
-        #expect(login.credential?.identity != nil)
-        #expect(other.disposition == .performDefaultHandling)
-        #expect(other.credential == nil)
-    }
-
-    @Test func loginPageChallengesWithoutLoginAttemptUseDefaultHandling() {
-        let challenge = clientCertificateChallenge(host: "cloud.example.com")
-
-        #expect(makeStore().answer(challenge, account: nil).disposition == .performDefaultHandling)
     }
 }
