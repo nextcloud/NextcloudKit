@@ -134,4 +134,52 @@ public extension NextcloudKit {
     }
 }
 
+///
+/// Shares the client identity store among all copies of an ``NKCommon``, including copies taken before the store was set.
+///
+final class NKClientIdentityStoreBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var storage: NKClientIdentityStore?
+
+    /// Guards ``seenGeneration``, and is held while connections start over. Recursive, as starting over may look up a session.
+    private let generationLock = NSRecursiveLock()
+    private var seenGeneration: Int?
+
+    var store: NKClientIdentityStore? {
+        lock.perform { storage }
+    }
+
+    ///
+    /// Sets the store, unless one is set already, so a later setup without a store doesn't remove it.
+    ///
+    /// - Returns: Whether the store was set.
+    ///
+    func set(_ store: NKClientIdentityStore?) -> Bool {
+        generationLock.lock()
+        defer { generationLock.unlock() }
+
+        return lock.perform {
+            guard storage == nil, let store else { return false }
+
+            storage = store
+            seenGeneration = store.generation
+
+            return true
+        }
+    }
+
+    ///
+    /// Runs `startOver` if the store changed since the last call. Concurrent calls wait for it, so none goes on with a connection from before the change.
+    ///
+    func startOverIfChanged(_ startOver: () -> Void) {
+        generationLock.lock()
+        defer { generationLock.unlock() }
+
+        guard let generation = store?.generation, generation != seenGeneration else { return }
+
+        seenGeneration = generation
+        startOver()
+    }
+}
+
 #endif
