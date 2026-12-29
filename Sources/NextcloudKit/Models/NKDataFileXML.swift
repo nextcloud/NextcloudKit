@@ -627,6 +627,10 @@ public class NKDataFileXML: NSObject {
             }
             // ----------
 
+            if let blurhash = properties["nc:metadata-blurhash"].text, !blurhash.isEmpty {
+                file.blurhash = blurhash
+            }
+
             if let livePhotoFile = properties["nc:metadata-files-live-photo"].text {
                 file.livePhotoFile = livePhotoFile
                 file.isFlaggedAsLivePhotoByServer = true
