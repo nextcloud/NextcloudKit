@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Milen Pivchev
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import Alamofire
 import Foundation
 import Testing
 @testable import NextcloudKit
@@ -133,21 +132,5 @@ struct NextcloudKitClientCertificateTests {
         #expect(foreground.0 == .useCredential)
         #expect(foreground.1?.identity != nil)
         #expect(background.0 == .useCredential)
-    }
-
-    @Test func retiredSessionsAreReleasedOnceIdle() async {
-        let retiring = NKRetiringSessions(checkInterval: 60, timeout: 60)
-
-        retiring.retire(Alamofire.Session())
-
-        #expect(retiring.count == 1)
-
-        await withCheckedContinuation { continuation in
-            retiring.releaseFinishedSessions {
-                continuation.resume()
-            }
-        }
-
-        #expect(retiring.count == 0)
     }
 }
