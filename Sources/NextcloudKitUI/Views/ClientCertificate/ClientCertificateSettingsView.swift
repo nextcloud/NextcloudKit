@@ -11,7 +11,7 @@ import SwiftUI
 /// Changes start new connections for the account. Push it onto a navigation stack.
 ///
 public struct ClientCertificateSettingsView: View {
-    let store: NKClientIdentityStore
+    let store = NextcloudKit.shared.nkCommonInstance.clientIdentityStore
     let account: String
     let serverURL: URL
     let onImport: (() -> Void)?
@@ -25,14 +25,12 @@ public struct ClientCertificateSettingsView: View {
 
     ///
     /// - Parameters:
-    ///   - store: Where the account's certificate is stored.
     ///   - account: The account whose certificate is shown.
     ///   - serverURL: The account's server, whose host and port receive the certificate.
     ///   - onImport: Runs after the user imported or replaced the certificate.
     ///   - onRemove: Runs after the user removed the certificate.
     ///
-    public init(store: NKClientIdentityStore, account: String, serverURL: URL, onImport: (() -> Void)? = nil, onRemove: (() -> Void)? = nil) {
-        self.store = store
+    public init(account: String, serverURL: URL, onImport: (() -> Void)? = nil, onRemove: (() -> Void)? = nil) {
         self.account = account
         self.serverURL = serverURL
         self.onImport = onImport
@@ -80,9 +78,11 @@ public struct ClientCertificateSettingsView: View {
         .onAppear(perform: reload)
         // Binds once the sheet is gone, so onImport can close this page too.
         .sheet(isPresented: $isPresentingImport, onDismiss: bindImported) {
-            ClientCertificateImportView(store: store, serverURL: serverURL) { imported in
-                importedIdentity = imported
-                isPresentingImport = false
+            if let store {
+                ClientCertificateImportView(store: store, serverURL: serverURL) { imported in
+                    importedIdentity = imported
+                    isPresentingImport = false
+                }
             }
         }
         .alert(String(localized: "Client Certificate", bundle: .module, comment: "Title of the client certificate screens."), isPresented: Binding { errorMessage != nil } set: { if $0 == false { errorMessage = nil } }) {
@@ -100,11 +100,12 @@ public struct ClientCertificateSettingsView: View {
         } label: {
             Text(verbatim: title)
         }
+        .disabled(store == nil)
         .accessibilityIdentifier("importClientCertificate")
     }
 
     private func reload() {
-        identity = store.identity(forAccount: account)
+        identity = store?.identity(forAccount: account)
     }
 
     private func bindImported() {
@@ -113,7 +114,7 @@ public struct ClientCertificateSettingsView: View {
         importedIdentity = nil
 
         do {
-            try store.bind(imported.fingerprint, account: account, serverURL: serverURL)
+            try store?.bind(imported.fingerprint, account: account, serverURL: serverURL)
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -128,7 +129,7 @@ public struct ClientCertificateSettingsView: View {
     private func remove() {
         do {
             // Not handed over to other accounts on the server, or two accounts could pass it back and forth and never delete it.
-            try store.unbind(account: account, deleteIdentity: true)
+            try store?.unbind(account: account, deleteIdentity: true)
         } catch {
             errorMessage = error.localizedDescription
         }
