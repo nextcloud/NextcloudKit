@@ -5,53 +5,12 @@
 import Alamofire
 import Foundation
 
-public extension NextcloudKit {
-    ///
-    /// Starts new connections and TLS handshakes for the account, or for every account when `nil`, e.g. after its client certificate changed.
-    ///
-    /// The Alamofire sessions are replaced; background sessions can't be and stay. Running requests finish on the previous sessions,
-    /// which ``dataSessionTasks(account:)`` still lists.
-    ///
-    func resetSessions(account: String? = nil) {
-        let accounts = account.map { [$0] } ?? nkCommonInstance.nksessions.all.map(\.account)
-        let nkCommonInstance = nkCommonInstance
-
-        for account in accounts {
-            nkCommonInstance.nksessions.update(account: account) { session in
-                NKRetiringSessions.shared.retire(session.sessionData, account: account)
-                NKRetiringSessions.shared.retire(session.sessionDataNoCache)
-
-                return NKSession(resetting: session, nkCommonInstance: nkCommonInstance)
-            }
-        }
-    }
-
-    ///
-    /// The unfinished tasks of the account's data session, including those still running on the sessions ``resetSessions(account:)`` replaced.
-    ///
-    /// shortcut: task identifiers are unique per session only, so a retired task can share one with a current task; tag tasks if cancels by identifier misfire.
-    ///
-    func dataSessionTasks(account: String) async -> (data: [URLSessionDataTask], upload: [URLSessionUploadTask], download: [URLSessionDownloadTask]) {
-        // Looked up first, as the lookup may reset and retire the current session.
-        let current = nkCommonInstance.nksessions.session(forAccount: account)?.sessionData
-        var result: (data: [URLSessionDataTask], upload: [URLSessionUploadTask], download: [URLSessionDownloadTask]) = ([], [], [])
-
-        for session in NKRetiringSessions.shared.sessions(account: account) + [current].compactMap({ $0 }) {
-            let tasks = await session.session.tasks
-
-            result.data += tasks.0
-            result.upload += tasks.1
-            result.download += tasks.2
-        }
-
-        return result
-    }
-
+extension NextcloudKit {
     ///
     /// The session for requests without credentials about an account. It is the account's own when that has a client certificate,
     /// as ``unauthorizedSession`` might present the one of another account on the server.
     ///
-    internal func unauthorizedSession(presentingCertificateOf account: String?) -> Alamofire.Session {
+    func unauthorizedSession(presentingCertificateOf account: String?) -> Alamofire.Session {
         #if os(iOS) || os(visionOS)
         if let account, nkCommonInstance.clientIdentityStore?.identity(forAccount: account) != nil,
            let session = nkCommonInstance.nksessions.session(forAccount: account) {

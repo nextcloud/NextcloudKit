@@ -186,6 +186,47 @@ open class NextcloudKit: @unchecked Sendable {
         }
     }
 
+    ///
+    /// Starts new connections and TLS handshakes for the account, or for every account when `nil`, e.g. after its client certificate changed.
+    ///
+    /// The Alamofire sessions are replaced; background sessions can't be and stay. Running requests finish on the previous sessions,
+    /// which ``dataSessionTasks(account:)`` still lists.
+    ///
+    public func resetSessions(account: String? = nil) {
+        let accounts = account.map { [$0] } ?? nkCommonInstance.nksessions.all.map(\.account)
+        let nkCommonInstance = nkCommonInstance
+
+        for account in accounts {
+            nkCommonInstance.nksessions.update(account: account) { session in
+                NKRetiringSessions.shared.retire(session.sessionData, account: account)
+                NKRetiringSessions.shared.retire(session.sessionDataNoCache)
+
+                return NKSession(resetting: session, nkCommonInstance: nkCommonInstance)
+            }
+        }
+    }
+
+    ///
+    /// The unfinished tasks of the account's data session, including those still running on the sessions ``resetSessions(account:)`` replaced.
+    ///
+    /// shortcut: task identifiers are unique per session only, so a retired task can share one with a current task; tag tasks if cancels by identifier misfire.
+    ///
+    public func dataSessionTasks(account: String) async -> (data: [URLSessionDataTask], upload: [URLSessionUploadTask], download: [URLSessionDownloadTask]) {
+        // Looked up first, as the lookup may reset and retire the current session.
+        let current = nkCommonInstance.nksessions.session(forAccount: account)?.sessionData
+        var result: (data: [URLSessionDataTask], upload: [URLSessionUploadTask], download: [URLSessionDownloadTask]) = ([], [], [])
+
+        for session in NKRetiringSessions.shared.sessions(account: account) + [current].compactMap({ $0 }) {
+            let tasks = await session.session.tasks
+
+            result.data += tasks.0
+            result.upload += tasks.1
+            result.download += tasks.2
+        }
+
+        return result
+    }
+
     public func deleteCookieStorageForAccount(_ account: String) {
         guard let nkSession = nkCommonInstance.nksessions.session(forAccount: account) else {
             return
