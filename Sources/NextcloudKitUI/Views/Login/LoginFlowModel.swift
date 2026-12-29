@@ -309,7 +309,7 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
         isAddingAccount = true
 
         // The certificate presented to the account's server, which the host binds to the account.
-        let context = AddAccountContext(clientIdentityFingerprint: clientIdentityStore?.identity(for: host)?.fingerprint)
+        let context = AddAccountContext(serverURL: host, clientIdentityStore: clientIdentityStore)
 
         let retry = LoginStep.complete(host: host, name: name, password: password, restartsLoginIfUnauthorized: restartsLoginIfUnauthorized)
 

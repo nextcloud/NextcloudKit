@@ -25,15 +25,32 @@ public typealias AddAccountContextHandler = @MainActor (_ host: URL, _ name: Str
 /// What the login knows about a new account besides its credentials.
 ///
 public struct AddAccountContext: Sendable {
-    ///
+    private let serverURL: URL
+    private let clientIdentityStore: NKClientIdentityStore?
+
     /// The client certificate the login presented to the server, if any.
-    /// Bind it to the new account with `NKClientIdentityStore.bind(_:account:serverURL:)` once the account exists.
+    let clientIdentityFingerprint: String?
+
+    ///
+    /// Remembers the client certificate that is presented to the server now. Only for accounts added without ``ServerAddressView``, which passes a context.
+    ///
+    public init(serverURL: URL, clientIdentityStore: NKClientIdentityStore? = NextcloudKit.shared.nkCommonInstance.clientIdentityStore) {
+        self.serverURL = serverURL
+        self.clientIdentityStore = clientIdentityStore
+        self.clientIdentityFingerprint = clientIdentityStore?.identity(for: serverURL)?.fingerprint
+    }
+
+    ///
+    /// Binds the client certificate the login presented to its account, if there was one. Call it once the account is stored.
+    ///
     /// An imported certificate that isn't bound is deleted after a day.
     ///
-    public let clientIdentityFingerprint: String?
+    /// - Parameter account: The account, named as in `appendSession(account:…)`.
+    ///
+    public func bindClientCertificate(to account: String) throws {
+        guard let clientIdentityFingerprint else { return }
 
-    public init(clientIdentityFingerprint: String? = nil) {
-        self.clientIdentityFingerprint = clientIdentityFingerprint
+        try clientIdentityStore?.bind(clientIdentityFingerprint, account: account, serverURL: serverURL)
     }
 }
 
@@ -162,6 +179,10 @@ public struct ServerAddressView: View {
                         model.clientCertificateImported(identity)
                     }
                 }
+            }
+            .onAppear {
+                // Without accounts no session does this, and the login could still present a removed account's certificate.
+                model.clientIdentityStore?.finishAccountRemovals()
             }
             .task(id: model.isPresentingLoginPage) {
                 // Clearing the flag cancels this task, which closes the browser sheet.

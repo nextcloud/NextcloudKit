@@ -101,6 +101,27 @@ struct LoginFlowModelClientCertificateTests {
         #expect(recorder.contexts.last?.clientIdentityFingerprint == identity.fingerprint)
     }
 
+    @Test func contextMovesTheCertificateFromTheLoginToTheAccount() throws {
+        let store = makeStore()
+        let serverURL = try #require(URL(string: "https://cloud.example.com"))
+        let loginURL = try #require(URL(string: "https://login.example.com/flow"))
+        let identity = try importJohn(into: store)
+
+        try store.setLoginAttempt(identity.fingerprint, hosts: [serverURL, loginURL])
+        try AddAccountContext(serverURL: serverURL, clientIdentityStore: store).bindClientCertificate(to: "jane")
+
+        #expect(store.identity(forAccount: "jane")?.fingerprint == identity.fingerprint)
+        #expect(store.identity(for: loginURL) == nil)
+    }
+
+    @Test func contextWithoutCertificateBindsNothing() throws {
+        let store = makeStore()
+
+        try AddAccountContext(serverURL: #require(URL(string: "https://cloud.example.com")), clientIdentityStore: store).bindClientCertificate(to: "jane")
+
+        #expect(store.identity(forAccount: "jane") == nil)
+    }
+
     @Test func redirectedRequestImportsForTheHostThatAsked() async throws {
         let recorder = Recorder()
         let redirectHost = "\(UUID().uuidString.lowercased()).example.com"
