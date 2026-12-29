@@ -79,7 +79,7 @@ struct NKSystemClientIdentityKeychain: NKClientIdentityKeychain {
             status = SecItemUpdate(query(kSecClassCertificate, [kSecValueRef: certificate]) as CFDictionary, [kSecAttrLabel: label] as CFDictionary)
         }
 
-        guard status == errSecSuccess else { throw NKClientIdentityError(keychainStatus: status) }
+        guard status == errSecSuccess else { throw .keychain(status) }
     }
 
     func identity(label: String) throws(NKClientIdentityError) -> SecIdentity? {
@@ -94,7 +94,7 @@ struct NKSystemClientIdentityKeychain: NKClientIdentityKeychain {
         case errSecItemNotFound:
             return nil
         default:
-            throw NKClientIdentityError(keychainStatus: status)
+            throw .keychain(status)
         }
     }
 
@@ -107,18 +107,18 @@ struct NKSystemClientIdentityKeychain: NKClientIdentityKeychain {
             return
         }
 
-        guard status == errSecSuccess else { throw NKClientIdentityError(keychainStatus: status) }
+        guard status == errSecSuccess else { throw .keychain(status) }
 
         let publicKeyHash = (result as? [CFString: Any])?[kSecAttrPublicKeyHash] as? Data
         let deleteStatus = SecItemDelete(query(kSecClassCertificate, [kSecAttrLabel: label]) as CFDictionary)
 
-        guard deleteStatus == errSecSuccess || deleteStatus == errSecItemNotFound else { throw NKClientIdentityError(keychainStatus: deleteStatus) }
+        guard deleteStatus == errSecSuccess || deleteStatus == errSecItemNotFound else { throw .keychain(deleteStatus) }
 
         guard let publicKeyHash, try certificateCount(publicKeyHash: publicKeyHash) == 0 else { return }
 
         let keyStatus = SecItemDelete(query(kSecClassKey, [kSecAttrApplicationLabel: publicKeyHash]) as CFDictionary)
 
-        guard keyStatus == errSecSuccess || keyStatus == errSecItemNotFound else { throw NKClientIdentityError(keychainStatus: keyStatus) }
+        guard keyStatus == errSecSuccess || keyStatus == errSecItemNotFound else { throw .keychain(keyStatus) }
     }
 
     private func certificateCount(publicKeyHash: Data) throws(NKClientIdentityError) -> Int {
@@ -132,7 +132,7 @@ struct NKSystemClientIdentityKeychain: NKClientIdentityKeychain {
         case errSecItemNotFound:
             return 0
         default:
-            throw NKClientIdentityError(keychainStatus: status)
+            throw .keychain(status)
         }
     }
 
@@ -149,7 +149,7 @@ struct NKSystemClientIdentityKeychain: NKClientIdentityKeychain {
         case errSecItemNotFound:
             return []
         default:
-            throw NKClientIdentityError(keychainStatus: status)
+            throw .keychain(status)
         }
     }
 
@@ -166,7 +166,7 @@ struct NKSystemClientIdentityKeychain: NKClientIdentityKeychain {
         case errSecItemNotFound:
             return nil
         default:
-            throw NKClientIdentityError(keychainStatus: status)
+            throw .keychain(status)
         }
     }
 
@@ -181,7 +181,7 @@ struct NKSystemClientIdentityKeychain: NKClientIdentityKeychain {
             status = SecItemAdd(add as CFDictionary, nil)
         }
 
-        guard status == errSecSuccess else { throw NKClientIdentityError(keychainStatus: status) }
+        guard status == errSecSuccess else { throw .keychain(status) }
     }
 
     func deleteData(service: String, account: String?) throws(NKClientIdentityError) {
@@ -190,7 +190,7 @@ struct NKSystemClientIdentityKeychain: NKClientIdentityKeychain {
 
         let status = SecItemDelete(query(kSecClassGenericPassword, attributes) as CFDictionary)
 
-        guard status == errSecSuccess || status == errSecItemNotFound else { throw NKClientIdentityError(keychainStatus: status) }
+        guard status == errSecSuccess || status == errSecItemNotFound else { throw .keychain(status) }
     }
 }
 
@@ -216,7 +216,7 @@ final class NKInMemoryClientIdentityKeychain: NKClientIdentityKeychain, @uncheck
 
     private func check() throws(NKClientIdentityError) {
         if let status = lock.perform({ failure }) {
-            throw NKClientIdentityError(keychainStatus: status)
+            throw .keychain(status)
         }
     }
 

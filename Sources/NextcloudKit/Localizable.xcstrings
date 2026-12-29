@@ -8337,9 +8337,6 @@
         }
       }
     },
-    "The app can't store certificates. Its keychain access is misconfigured." : {
-      "comment" : "Error message when the app lacks the keychain entitlement for client certificates."
-    },
     "The certificate can't be read while the device is locked." : {
       "comment" : "Error message when the keychain is not available yet."
     },

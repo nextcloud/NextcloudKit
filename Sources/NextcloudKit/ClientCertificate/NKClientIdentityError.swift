@@ -20,9 +20,6 @@ public enum NKClientIdentityError: Error, Equatable, Sendable, LocalizedError {
     /// The file needs a password. Files without one aren't supported.
     case passwordRequired
 
-    /// The keychain access group is missing from the app's entitlements.
-    case accessGroupMisconfigured
-
     /// The file contains no certificate with its private key.
     case noIdentity
 
@@ -44,16 +41,6 @@ public enum NKClientIdentityError: Error, Equatable, Sendable, LocalizedError {
             self = password.isEmpty ? .passwordRequired : .unsupportedFormat
 
         default:
-            self.init(keychainStatus: status)
-        }
-    }
-
-    init(keychainStatus status: OSStatus) {
-        switch status {
-        case errSecMissingEntitlement:
-            self = .accessGroupMisconfigured
-
-        default:
             self = .keychain(status)
         }
     }
@@ -73,9 +60,6 @@ public enum NKClientIdentityError: Error, Equatable, Sendable, LocalizedError {
 
         case .passwordRequired:
             return NSLocalizedString("The certificate file needs a password. Files without a password aren't supported.", bundle: .module, comment: "Error message when a client certificate file is imported without a password.")
-
-        case .accessGroupMisconfigured:
-            return NSLocalizedString("The app can't store certificates. Its keychain access is misconfigured.", bundle: .module, comment: "Error message when the app lacks the keychain entitlement for client certificates.")
 
         case .noIdentity:
             return NSLocalizedString("The file contains no certificate with a private key.", bundle: .module, comment: "Error message when a client certificate file has no identity.")

@@ -111,11 +111,10 @@ struct NKClientIdentityStoreTests {
     }
 
     @Test func errorMessagesAreDistinct() {
-        let errors: [NKClientIdentityError] = [.wrongPasswordOrUnsupportedFormat, .unsupportedFormat, .passwordRequired, .accessGroupMisconfigured, .noIdentity, .multipleIdentities, .keychain(errSecInteractionNotAllowed), .keychain(errSecIO)]
+        let errors: [NKClientIdentityError] = [.wrongPasswordOrUnsupportedFormat, .unsupportedFormat, .passwordRequired, .noIdentity, .multipleIdentities, .keychain(errSecInteractionNotAllowed), .keychain(errSecIO)]
         let messages = Set(errors.compactMap(\.errorDescription))
 
         #expect(messages.count == errors.count)
-        #expect(NKClientIdentityError(keychainStatus: errSecMissingEntitlement) == .accessGroupMisconfigured)
         #expect(NKClientIdentityError.keychain(errSecInteractionNotAllowed).isKeychainLocked)
     }
 
