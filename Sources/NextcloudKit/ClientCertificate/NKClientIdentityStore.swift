@@ -123,7 +123,7 @@ public final class NKClientIdentityStore: @unchecked Sendable {
             bindings.loginAttempts.append(.init(fingerprint: fingerprint, hosts: [], date: now()))
         }
 
-        try collectGarbage(bindings)
+        try saveAndRemoveUnusedIdentities(bindings)
 
         return stored.clientIdentity
     }
@@ -149,7 +149,7 @@ public final class NKClientIdentityStore: @unchecked Sendable {
         // shortcut: also drops a certificate kept for another account on this host, which then imports it again; keep the account with host bindings if that hurts.
         bindings.hosts[host.description] = nil
 
-        try collectGarbage(bindings)
+        try saveAndRemoveUnusedIdentities(bindings)
     }
 
     ///
@@ -172,7 +172,7 @@ public final class NKClientIdentityStore: @unchecked Sendable {
 
         allowedHosts[account] = nil
 
-        try collectGarbage(bindings)
+        try saveAndRemoveUnusedIdentities(bindings)
     }
 
     ///
@@ -214,7 +214,7 @@ public final class NKClientIdentityStore: @unchecked Sendable {
 
         bindings.loginAttempts[index].date = now()
 
-        try collectGarbage(bindings)
+        try saveAndRemoveUnusedIdentities(bindings)
     }
 
     ///
@@ -419,7 +419,7 @@ public final class NKClientIdentityStore: @unchecked Sendable {
     ///
     /// Saves the bindings, which starts sessions over, then deletes the identities nothing is bound to.
     ///
-    private func collectGarbage(_ bindings: NKClientIdentityBindings) throws(NKClientIdentityError) {
+    private func saveAndRemoveUnusedIdentities(_ bindings: NKClientIdentityBindings) throws(NKClientIdentityError) {
         try storage.saveBindings(bindings)
         didChange()
         try storage.deleteIdentities(notIn: bindings)

@@ -94,7 +94,7 @@ struct NKClientIdentityStorage: Sendable {
     func loadBindings() throws(NKClientIdentityError) -> NKClientIdentityBindings {
         guard let data = try keychain.data(service: bindingsService, account: Self.bindingsAccount) else { return NKClientIdentityBindings() }
 
-        // An unreadable item must not look empty, or garbage collection would delete every identity.
+        // An unreadable item must not look empty, or every identity would be removed as unused.
         guard let bindings = try? JSONDecoder().decode(NKClientIdentityBindings.self, from: data) else { throw .keychain(errSecDecode) }
 
         return bindings
