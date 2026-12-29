@@ -115,7 +115,7 @@ struct LoginFlowModelClientCertificateTests {
 
         try await waitUntil { model.clientCertificateImport != nil }
 
-        #expect(model.clientCertificateImport?.host.absoluteString == "https://\(redirectHost):8443")
+        #expect(model.clientCertificateImport?.host == failingURL)
 
         model.clientCertificateImported(identity("abc"))
         model.clientCertificateImportDidClose()
@@ -144,16 +144,6 @@ struct LoginFlowModelClientCertificateTests {
         #expect(model.clientCertificateImport == nil)
         #expect(model.errorMessage == certificateRequired.localizedGenericMessage)
         #expect(model.isActive == false)
-    }
-
-    @Test func refusingHostIgnoresThePathAndDefaultPorts() throws {
-        let entered = try #require(URL(string: "https://cloud.example.com/nextcloud"))
-        let samePort = NKError(nsError: NSError(domain: NSURLErrorDomain, code: NSURLErrorClientCertificateRequired, userInfo: [NSURLErrorFailingURLErrorKey: try #require(URL(string: "https://CLOUD.example.com:443/status.php"))]))
-        let otherScheme = NKError(nsError: NSError(domain: NSURLErrorDomain, code: NSURLErrorClientCertificateRequired, userInfo: [NSURLErrorFailingURLErrorKey: try #require(URL(string: "http://cloud.example.com/status.php"))]))
-
-        #expect(LoginFlowModel.refusingHost(of: samePort, requestedFor: entered) == entered)
-        #expect(LoginFlowModel.refusingHost(of: certificateRequired, requestedFor: entered) == entered)
-        #expect(LoginFlowModel.refusingHost(of: otherScheme, requestedFor: entered).absoluteString == "http://cloud.example.com")
     }
 
     @Test func scannerClosesBeforeTheImportShows() async throws {
@@ -226,7 +216,7 @@ struct LoginFlowModelClientCertificateTests {
         try await waitUntil { model.isPresentingAlert }
 
         #expect(refusal.kind == .forbidden)
-        #expect(model.alertClientCertificateImport?.host.absoluteString == "https://cloud.example.com")
+        #expect(model.alertClientCertificateImport?.host.host == "cloud.example.com")
         #expect(model.errorMessage == ClientCertificateImportRequest.refusedAccessMessage)
         #expect(model.clientCertificateImport == nil)
 

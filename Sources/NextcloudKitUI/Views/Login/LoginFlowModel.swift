@@ -406,7 +406,7 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
     private func clientCertificateOffer(for error: NKError, host: URL?, retry: LoginStep?) -> ClientCertificateImportRequest? {
         guard canImportClientCertificate, error.kind == .forbidden, error.hostRequestedClientCertificate, let host, let retry else { return nil }
 
-        return ClientCertificateImportRequest(host: Self.refusingHost(of: error, requestedFor: host), error: error, retry: retry)
+        return ClientCertificateImportRequest(host: error.failingURL ?? host, error: error, retry: retry)
     }
 
     ///
@@ -558,9 +558,10 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
     private func requestClientCertificate(for error: NKError, host: URL, retry: LoginStep) -> Bool {
         guard canImportClientCertificate, error.isClientCertificateError else { return false }
 
-        let refusingHost = Self.refusingHost(of: error, requestedFor: host)
+        // Another host than the requested one when the request was redirected.
+        let refusingHost = error.failingURL ?? host
 
-        if let hostRetriedWithImport, Self.isSameHost(hostRetriedWithImport, refusingHost) {
+        if let hostRetriedWithImport, NKClientCertificateHost(url: hostRetriedWithImport) == NKClientCertificateHost(url: refusingHost) {
             nkLog(error: "The server still asks for a client certificate after the import: \(error.logDescription)")
             self.hostRetriedWithImport = nil
 
@@ -571,46 +572,6 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
         requestClientCertificate(ClientCertificateImportRequest(host: refusingHost, error: error, retry: retry))
 
         return true
-    }
-
-    ///
-    /// The server that refused the request, which is another host or port than `url` when the request was redirected.
-    ///
-    nonisolated static func refusingHost(of error: NKError, requestedFor url: URL) -> URL {
-        guard let failingURL = error.failingURL, failingURL.host != nil, isSameHost(failingURL, url) == false,
-              var components = URLComponents(url: failingURL, resolvingAgainstBaseURL: false) else {
-            return url
-        }
-
-        components.user = nil
-        components.password = nil
-        components.path = ""
-        components.query = nil
-        components.fragment = nil
-
-        return components.url ?? url
-    }
-
-    ///
-    /// Whether both URLs reach the same host and port, which the store presents a certificate to.
-    ///
-    nonisolated static func isSameHost(_ lhs: URL, _ rhs: URL) -> Bool {
-        lhs.host?.lowercased() == rhs.host?.lowercased() && effectivePort(of: lhs) == effectivePort(of: rhs)
-    }
-
-    private nonisolated static func effectivePort(of url: URL) -> Int? {
-        if let port = url.port {
-            return port
-        }
-
-        switch url.scheme?.lowercased() {
-        case "http", "ws":
-            return 80
-        case "https", "wss":
-            return 443
-        default:
-            return nil
-        }
     }
 
     ///

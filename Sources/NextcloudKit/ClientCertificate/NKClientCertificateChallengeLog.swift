@@ -76,7 +76,7 @@ final class NKClientCertificateChallengeLog: @unchecked Sendable {
 ///
 /// The host and port client certificates are bound to. Subpath installs share their host's binding.
 ///
-struct NKClientCertificateHost: Hashable, Sendable, CustomStringConvertible {
+package struct NKClientCertificateHost: Hashable, Sendable, CustomStringConvertible {
     let host: String
     let port: Int
 
@@ -85,7 +85,7 @@ struct NKClientCertificateHost: Hashable, Sendable, CustomStringConvertible {
         self.port = port > 0 ? port : 443
     }
 
-    init?(url: URL) {
+    package init?(url: URL) {
         guard let host = url.host, host.isEmpty == false else { return nil }
 
         let scheme = url.scheme?.lowercased()
@@ -94,7 +94,7 @@ struct NKClientCertificateHost: Hashable, Sendable, CustomStringConvertible {
         self.init(host: host, port: url.port ?? defaultPort)
     }
 
-    var description: String {
+    package var description: String {
         "\(host):\(port)"
     }
 }
