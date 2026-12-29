@@ -44,6 +44,7 @@ public final class NKClientIdentityStore: @unchecked Sendable {
     ///   - groupIdentifier: The app group in which ``generation`` is shared with the extensions.
     ///   - namespace: Prefixes the store's keychain items and generation, so tests can use a store that never touches the app's own.
     ///     It must not start with another store's namespace followed by `.identity.`, or that store's ``removeAll()`` and cleanup delete its identities.
+    ///     It doesn't separate stores that import the same certificate into one access group.
     ///
     public convenience init(accessGroup: String?, groupIdentifier: String? = nil, namespace: String = "com.nextcloud.mtls") {
         self.init(keychain: NKSystemClientIdentityKeychain(accessGroup: accessGroup), groupIdentifier: groupIdentifier, namespace: namespace)

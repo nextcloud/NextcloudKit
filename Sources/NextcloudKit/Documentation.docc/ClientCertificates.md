@@ -23,7 +23,7 @@ NextcloudKit.shared.setup(groupIdentifier: "group.com.example.app",
 
 This replaces the setup call your app already has.
 
-With `accessGroup: nil` the certificates go to the first keychain access group in the entitlements. The app and all extensions must share that group; otherwise name one they do share. A group that other apps use too needs its own `namespace`, or the apps delete each other's certificates.
+With `accessGroup: nil` the certificates go to the first keychain access group in the entitlements. The app and all extensions must share that group; otherwise name one they do share. Don't use a group that another app uses too: the keychain keeps one copy of a certificate per group, so apps that import the same one take it from each other, even with different namespaces.
 
 Extensions pass `nil` as `clientCertificateDelegate`.
 
