@@ -70,13 +70,10 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
     /// State toggle for presenting the error alert.
     var isPresentingAlert = false
 
-    /// State toggle for presenting the login page, where ``loginPagePresentation`` says.
+    /// State toggle for presenting the login page in the browser.
     var isPresentingLoginPage = false
 
-    /// Where the login page is shown: in the browser, or in the app when a client certificate is bound to its host.
-    var loginPagePresentation: LoginPagePresentation = .browser
-
-    /// The login page shown in the app.
+    /// The login page shown in the app instead, when a client certificate is bound to its host.
     var loginWebPage: WebLoginModel?
 
     /// Asks the user to import a client certificate.
@@ -248,13 +245,10 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
         loginAddress = url
 
         if clientIdentityStore?.identity(for: url) != nil {
-            loginPagePresentation = .webView
             loginWebPage = makeLoginWebPage(url)
         } else {
-            loginPagePresentation = .browser
+            isPresentingLoginPage = true
         }
-
-        isPresentingLoginPage = true
     }
 
     private func makeLoginWebPage(_ url: URL) -> WebLoginModel {
@@ -274,7 +268,7 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
     }
 
     private func loginWebPageDidReachCallback(_ callbackURL: URL) {
-        guard isPresentingLoginPage, let credentials = try? parseLoginCallback(callbackURL, scheme: configuration.loginURLScheme) else { return }
+        guard loginWebPage != nil, let credentials = try? parseLoginCallback(callbackURL, scheme: configuration.loginURLScheme) else { return }
 
         loginTask?.cancel()
         complete(host: credentials.host, name: credentials.user, password: credentials.password)
@@ -288,7 +282,7 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
             return
         }
 
-        if isPresentingLoginPage {
+        if loginTask != nil {
             cancel()
         }
     }
@@ -578,12 +572,10 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
     /// Show the import sheet once nothing else is presented. The login stays busy meanwhile.
     ///
     private func requestClientCertificate(_ request: ClientCertificateImportRequest) {
-        let isPresentingBrowser = isPresentingLoginPage && loginPagePresentation == .browser
-
         loginTask = nil
         isActive = true
 
-        guard isPresentingCodeScanner || loginWebPage != nil || isPresentingBrowser else {
+        guard isPresentingCodeScanner || loginWebPage != nil || isPresentingLoginPage else {
             openClientCertificateImport = request
             clientCertificateImport = request
             return
@@ -753,15 +745,4 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
         // Username prefill on the login URL is disabled until https://github.com/nextcloud/server/issues/59874 is resolved.
         logIn()
     }
-}
-
-///
-/// Where the login page of the login flow is shown.
-///
-enum LoginPagePresentation: Hashable {
-    /// An ephemeral browser session, which can't present client certificates imported into the app.
-    case browser
-
-    /// A non-persistent web view in the app, which presents the client certificate bound to the login host.
-    case webView
 }

@@ -361,36 +361,40 @@ struct LoginFlowModelClientCertificateTests {
 
         model.showLoginPage(try #require(URL(string: "https://other.example.com/login/v2/flow")))
 
-        #expect(model.loginPagePresentation == .browser)
+        #expect(model.isPresentingLoginPage)
         #expect(model.loginWebPage == nil)
+
+        model.cancel()
 
         model.showLoginPage(try #require(URL(string: "https://cloud.example.com/login/v2/flow")))
 
-        #expect(model.loginPagePresentation == .webView)
+        #expect(model.isPresentingLoginPage == false)
         #expect(model.loginWebPage != nil)
     }
 
-    @Test(arguments: [LoginPagePresentation.browser, .webView])
-    func importWaitsForTheLoginPageToClose(presentation: LoginPagePresentation) throws {
+    @Test(arguments: [true, false])
+    func importWaitsForTheLoginPageToClose(isInApp: Bool) throws {
         let store = makeStore()
         let model = makeModel(store: store, recorder: Recorder())
         let server = try #require(URL(string: "https://cloud.example.com"))
 
-        if presentation == .webView {
+        if isInApp {
             try store.setLoginAttempt(importJohn(into: store).fingerprint, hosts: [server])
         }
 
         model.showLoginPage(server)
 
-        #expect(model.loginPagePresentation == presentation)
+        #expect((model.loginWebPage != nil) == isInApp)
+        #expect(model.isPresentingLoginPage != isInApp)
 
         model.alertClientCertificateImport = ClientCertificateImportRequest(host: server, error: certificateRequired, retry: .start(server))
         model.presentOfferedClientCertificateImport()
 
+        #expect(model.loginWebPage == nil)
         #expect(model.isPresentingLoginPage == false)
         #expect(model.clientCertificateImport == nil)
 
-        if presentation == .webView {
+        if isInApp {
             model.loginWebPageDidClose()
         } else {
             model.browserLoginPageDidClose()

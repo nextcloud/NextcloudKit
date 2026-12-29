@@ -111,10 +111,6 @@ public struct ServerAddressView: View {
         configuration.foregroundColor ?? backgroundColor.readable
     }
 
-    private var isPresentingBrowserLoginPage: Bool {
-        model.isPresentingLoginPage && model.loginPagePresentation == .browser
-    }
-
     // MARK: - Implementation
 
     public var body: some View {
@@ -167,9 +163,9 @@ public struct ServerAddressView: View {
                     }
                 }
             }
-            .task(id: isPresentingBrowserLoginPage) {
+            .task(id: model.isPresentingLoginPage) {
                 // Clearing the flag cancels this task, which closes the browser sheet.
-                guard isPresentingBrowserLoginPage, let loginAddress = model.loginAddress else { return }
+                guard model.isPresentingLoginPage, let loginAddress = model.loginAddress else { return }
 
                 await model.presentLoginPage(loginAddress, using: webAuthenticationSession)
                 model.browserLoginPageDidClose()
