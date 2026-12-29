@@ -113,6 +113,25 @@ public extension NextcloudKit {
             resetUnauthorizedSession()
         }
     }
+
+    ///
+    /// Tells the app about a failed status check that is, or may be, about the account's client certificate.
+    ///
+    /// Nextcloud never answers `status.php` with 403, so there it comes from a proxy, e.g. Cloudflare, which wants a certificate if it asked for one.
+    ///
+    internal func reportClientCertificateProblem(_ error: NKError, account: String?) {
+        guard let account,
+              let delegate = nkCommonInstance.clientIdentityStore?.delegate,
+              error.isClientCertificateError || (error.kind == .forbidden && error.hostRequestedClientCertificate) else {
+            return
+        }
+
+        nkLog(error: "Client certificate problem of \(account): \(error.logDescription)")
+
+        Task { @MainActor in
+            delegate.clientCertificateProblem(error, account: account)
+        }
+    }
 }
 
 #endif

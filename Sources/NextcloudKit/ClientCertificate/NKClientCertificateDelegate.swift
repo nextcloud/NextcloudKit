@@ -16,6 +16,13 @@ public protocol NKClientCertificateDelegate: AnyObject, Sendable {
     /// Every account stored in the app, with or without a certificate, named as in `appendSession(account:…)`. Called on any thread.
     ///
     func allAccounts() -> [(account: String, serverURL: URL)]
+
+    ///
+    /// The account's server asks for a client certificate, refuses the one it got, or answers the server status check with a 403 that may be about one.
+    ///
+    /// Called for every failing check, so show one message at a time. When `error.isClientCertificateError` is false, a firewall may be the cause.
+    ///
+    @MainActor func clientCertificateProblem(_ error: NKError, account: String)
 }
 
 #endif

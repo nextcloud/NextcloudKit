@@ -22,14 +22,19 @@ struct MTLSIntegrationTests {
     }
 
     /// Sets up NextcloudKit like an app, with the identity of `pkcs12` bound to an account on `boundURL`.
-    private func status(of server: MTLSTestServer, pkcs12: Data? = nil, boundURL: URL? = nil) async throws -> NextcloudKit.ServerInfoResult {
+    /// - Parameter requestsForAccount: Whether the status is requested for that account, or for a login.
+    private func status(of server: MTLSTestServer,
+                        pkcs12: Data? = nil,
+                        boundURL: URL? = nil,
+                        requestsForAccount: Bool = false,
+                        clientCertificateDelegate: NKClientCertificateDelegate? = nil) async throws -> NextcloudKit.ServerInfoResult {
         let (store, _) = ClientCertificateFixtures.makeStore()
         let delegate = MTLSTestTrustDelegate(roots: serverRoots)
         let nextcloudKit = NextcloudKit()
         let serverURL = boundURL ?? server.url
         let account = "jane \(serverURL.absoluteString)"
 
-        nextcloudKit.setup(groupIdentifier: "test.\(UUID().uuidString)", delegate: delegate, clientIdentityStore: store, clientCertificateDelegate: nil)
+        nextcloudKit.setup(groupIdentifier: "test.\(UUID().uuidString)", delegate: delegate, clientIdentityStore: store, clientCertificateDelegate: clientCertificateDelegate)
         nextcloudKit.appendSession(account: account, urlBase: serverURL.absoluteString, user: "jane", userId: "jane", password: "secret", userAgent: "Test", groupIdentifier: "test")
 
         if let pkcs12 {
@@ -38,7 +43,7 @@ struct MTLSIntegrationTests {
             try store.bind(identity.fingerprint, account: account, serverURL: serverURL)
         }
 
-        return await nextcloudKit.getServerStatusAsync(serverUrl: server.url.absoluteString).result
+        return await nextcloudKit.getServerStatusAsync(serverUrl: server.url.absoluteString, account: requestsForAccount ? account : nil).result
     }
 
     @Test func requiredCertificateIsPresented() async throws {
@@ -132,6 +137,61 @@ struct MTLSIntegrationTests {
         }
 
         #expect(error.kind == .clientCertificateRejected)
+    }
+
+    @Test func missingCertificateIsReportedToTheApp() async throws {
+        let server = try await MTLSTestServer(requiresClientCertificate: true, trustedRoots: clientRoot)
+        let delegate = TestClientCertificateDelegate()
+
+        _ = try await status(of: server, requestsForAccount: true, clientCertificateDelegate: delegate)
+
+        let problem = try #require(await firstProblem(of: delegate))
+
+        #expect(problem.error.kind == .clientCertificateRequired)
+        #expect(problem.account == "jane \(server.url.absoluteString)")
+    }
+
+    /// Nextcloud never answers `status.php` with 403, so a proxy that asked for a certificate may want another one.
+    @Test func forbiddenStatusIsReportedToTheAppIfACertificateWasAskedFor() async throws {
+        let server = try await MTLSTestServer(requiresClientCertificate: true, trustedRoots: clientRoot, response: .forbidden)
+        let delegate = TestClientCertificateDelegate()
+
+        _ = try await status(of: server, pkcs12: ClientCertificateFixtures.mtlsClient, requestsForAccount: true, clientCertificateDelegate: delegate)
+
+        #expect(await firstProblem(of: delegate)?.error.kind == .forbidden)
+    }
+
+    @Test func otherForbiddenStatusIsNotReportedToTheApp() async throws {
+        let server = try await MTLSTestServer(requiresClientCertificate: false, trustedRoots: clientRoot, response: .forbidden)
+        let delegate = TestClientCertificateDelegate()
+
+        guard case .failure(let error) = try await status(of: server, requestsForAccount: true, clientCertificateDelegate: delegate) else {
+            Issue.record("Expected failure")
+            return
+        }
+
+        #expect(error.kind == .forbidden)
+        #expect(await firstProblem(of: delegate, within: .milliseconds(300)) == nil)
+    }
+
+    /// The login offers the import itself.
+    @Test func missingCertificateDuringALoginIsNotReportedToTheApp() async throws {
+        let server = try await MTLSTestServer(requiresClientCertificate: true, trustedRoots: clientRoot)
+        let delegate = TestClientCertificateDelegate()
+
+        _ = try await status(of: server, clientCertificateDelegate: delegate)
+
+        #expect(await firstProblem(of: delegate, within: .milliseconds(300)) == nil)
+    }
+
+    private func firstProblem(of delegate: TestClientCertificateDelegate, within duration: Duration = .seconds(10)) async -> (error: NKError, account: String)? {
+        let deadline = ContinuousClock.now + duration
+
+        while await delegate.problems.isEmpty, ContinuousClock.now < deadline {
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+
+        return await delegate.problems.first
     }
 
     @Test func accountsOnOneServerPresentTheirOwnCertificates() async throws {

@@ -255,7 +255,7 @@ public extension NextcloudKit {
     ///
     /// Parameters:
     /// - serverUrl: The base URL of the Nextcloud server (e.g., https://cloud.example.com).
-    /// - account: The account whose client certificate is presented; `nil` during a login.
+    /// - account: The account whose client certificate is presented, and to which a problem with it is reported; `nil` during a login.
     /// - options: Optional request configuration (e.g., headers, queue, etc.).
     /// - taskHandler: Callback for the underlying URLSessionTask.
     /// - completion: Returns the raw response and a `ServerInfoResult` containing server status information or an error.
@@ -280,6 +280,11 @@ public extension NextcloudKit {
             switch response.result {
             case .failure(let error):
                 let error = NKError(error: error, afResponse: response, responseData: response.data)
+
+                #if os(iOS) || os(visionOS)
+                self.reportClientCertificateProblem(error, account: account)
+                #endif
+
                 return options.queue.async { completion(response, ServerInfoResult.failure(error)) }
             case .success(let jsonData):
                 let json = JSON(jsonData)
