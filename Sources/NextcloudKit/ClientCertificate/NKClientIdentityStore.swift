@@ -16,7 +16,6 @@ import Security
 ///
 public final class NKClientIdentityStore: @unchecked Sendable {
     static let defaultNamespace = "com.nextcloud.mtls"
-    static let bindingsAccount = "bindings"
 
     /// Login attempts, and imports never bound, are removed after this.
     static let loginAttemptLifetime: TimeInterval = 24 * 60 * 60
@@ -27,12 +26,9 @@ public final class NKClientIdentityStore: @unchecked Sendable {
         case locked
     }
 
-    let keychain: NKClientIdentityKeychain
+    let storage: NKClientIdentityStorage
     let pendingRemovals: NKPendingAccountRemovals
     let changeNotificationName: String
-    let labelPrefix: String
-    let chainService: String
-    let bindingsService: String
     private let generationKey: String
     private let defaults: UserDefaults?
     private let now: @Sendable () -> Date
@@ -65,13 +61,10 @@ public final class NKClientIdentityStore: @unchecked Sendable {
 
     /// - Parameter defaults: Where ``generation`` is kept; in memory when `nil`.
     private init(keychain: NKClientIdentityKeychain, defaults: UserDefaults?, changeNotificationName: String, namespace: String, now: @escaping @Sendable () -> Date) {
-        self.keychain = keychain
+        self.storage = NKClientIdentityStorage(keychain: keychain, namespace: namespace)
         self.pendingRemovals = NKPendingAccountRemovals(defaults: defaults, key: namespace + ".pendingRemovals")
         self.defaults = defaults
         self.changeNotificationName = changeNotificationName
-        self.labelPrefix = namespace + ".identity."
-        self.chainService = namespace + ".chain"
-        self.bindingsService = namespace + ".bindings"
         self.generationKey = namespace + ".generation"
         self.now = now
     }
@@ -151,26 +144,13 @@ public final class NKClientIdentityStore: @unchecked Sendable {
     ///
     @discardableResult
     public func importPKCS12(_ data: Data, password: String) throws(NKClientIdentityError) -> NKClientIdentity {
-        let imported = try NKClientIdentityCredential(pkcs12: data, password: password)
-        let fingerprint = NKClientIdentity.fingerprint(of: imported.certificate)
-        let label = self.label(for: fingerprint)
+        let credential = try NKClientIdentityCredential(pkcs12: data, password: password)
+        let fingerprint = NKClientIdentity.fingerprint(of: credential.certificate)
 
         lock.lock()
         defer { lock.unlock() }
 
-        try keychain.addIdentity(imported.identity, label: label)
-
-        // A copy of the certificate without its chain must not strip the chain accounts already present.
-        var intermediates = imported.intermediates
-
-        if intermediates.isEmpty, let stored = try keychain.data(service: chainService, account: fingerprint) {
-            intermediates = Self.decode(stored)
-        } else {
-            try keychain.setData(Self.encode(intermediates), service: chainService, account: fingerprint)
-        }
-
-        guard try keychain.identity(label: label) != nil else { throw .noIdentity }
-
+        let stored = try storage.save(credential, fingerprint: fingerprint)
         var bindings = try loadBindings()
 
         if let index = bindings.loginAttempts.firstIndex(where: { $0.fingerprint == fingerprint }) {
@@ -181,7 +161,7 @@ public final class NKClientIdentityStore: @unchecked Sendable {
 
         try collectGarbage(bindings)
 
-        return NKClientIdentity(certificate: imported.certificate, hasIntermediates: intermediates.isEmpty == false)
+        return stored.clientIdentity
     }
 
     // MARK: - Bindings
@@ -309,7 +289,7 @@ public final class NKClientIdentityStore: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
 
-        try deleteIdentities(notIn: loadBindings())
+        try storage.deleteIdentities(notIn: loadBindings())
     }
 
     ///
@@ -319,12 +299,7 @@ public final class NKClientIdentityStore: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
 
-        for label in try keychain.identityLabels(prefix: labelPrefix) {
-            try keychain.deleteIdentity(label: label)
-        }
-
-        try keychain.deleteData(service: chainService, account: nil)
-        try keychain.deleteData(service: bindingsService, account: nil)
+        try storage.removeAll()
         allowedHosts.removeAll()
         didChange()
     }
@@ -340,7 +315,7 @@ public final class NKClientIdentityStore: @unchecked Sendable {
 
         guard let binding = try? loadBindings().accounts[account] else { return nil }
 
-        return try? loadIdentity(fingerprint: binding.fingerprint)
+        return try? storage.credential(fingerprint: binding.fingerprint)?.clientIdentity
     }
 
     ///
@@ -356,11 +331,7 @@ public final class NKClientIdentityStore: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
 
-        return try? loadIdentity(fingerprint: fingerprint)
-    }
-
-    private func loadIdentity(fingerprint: String) throws(NKClientIdentityError) -> NKClientIdentity? {
-        try loadCredential(fingerprint: fingerprint)?.clientIdentity
+        return try? storage.credential(fingerprint: fingerprint)?.clientIdentity
     }
 
     // MARK: - Challenges
@@ -455,7 +426,7 @@ public final class NKClientIdentityStore: @unchecked Sendable {
             let credential: NKClientIdentityCredential?
 
             do {
-                credential = try loadCredential(fingerprint: fingerprint)
+                credential = try storage.credential(fingerprint: fingerprint)
             } catch {
                 if error.isKeychainLocked {
                     return .locked
@@ -480,134 +451,24 @@ public final class NKClientIdentityStore: @unchecked Sendable {
 
     // MARK: - Storage
 
-    func label(for fingerprint: String) -> String {
-        labelPrefix + fingerprint
-    }
-
-    static func encode(_ certificates: [SecCertificate]) -> Data {
-        certificates.reduce(into: Data()) { $0.append(SecCertificateCopyData($1) as Data) }
-    }
-
-    static func decode(_ data: Data) -> [SecCertificate] {
-        NKCertificateDERReader.split(data).compactMap { SecCertificateCreateWithData(nil, $0 as CFData) }
-    }
-
-    private func loadCredential(fingerprint: String) throws(NKClientIdentityError) -> NKClientIdentityCredential? {
-        guard let identity = try keychain.identity(label: label(for: fingerprint)) else { return nil }
-
-        var certificate: SecCertificate?
-        SecIdentityCopyCertificate(identity, &certificate)
-
-        guard let certificate else { return nil }
-
-        let chain = try keychain.data(service: chainService, account: fingerprint) ?? Data()
-
-        return NKClientIdentityCredential(identity: identity, certificate: certificate, intermediates: Self.decode(chain))
-    }
-
     ///
     /// The bindings without expired login attempts.
     ///
     func loadBindings() throws(NKClientIdentityError) -> NKClientIdentityBindings {
-        guard let data = try keychain.data(service: bindingsService, account: Self.bindingsAccount) else { return NKClientIdentityBindings() }
-
-        // An unreadable item must not look empty, or garbage collection would delete every identity.
-        guard var bindings = try? JSONDecoder().decode(NKClientIdentityBindings.self, from: data) else { throw .keychain(errSecDecode) }
-
+        var bindings = try storage.loadBindings()
         let oldest = now().addingTimeInterval(-Self.loginAttemptLifetime)
         bindings.loginAttempts.removeAll { $0.date < oldest }
 
         return bindings
     }
 
-    private func saveBindings(_ bindings: NKClientIdentityBindings) throws(NKClientIdentityError) {
-        guard let data = try? JSONEncoder().encode(bindings) else { throw .keychain(errSecParam) }
-
-        try keychain.setData(data, service: bindingsService, account: Self.bindingsAccount)
-    }
-
     ///
     /// Saves the bindings, which starts sessions over, then deletes the identities nothing is bound to.
     ///
     private func collectGarbage(_ bindings: NKClientIdentityBindings) throws(NKClientIdentityError) {
-        try saveBindings(bindings)
+        try storage.saveBindings(bindings)
         didChange()
-        try deleteIdentities(notIn: bindings)
-    }
-
-    private func deleteIdentities(notIn bindings: NKClientIdentityBindings) throws(NKClientIdentityError) {
-        let referenced = bindings.referencedFingerprints
-
-        for label in try keychain.identityLabels(prefix: labelPrefix) {
-            let fingerprint = String(label.dropFirst(labelPrefix.count))
-
-            if referenced.contains(fingerprint) == false {
-                try deleteIdentity(fingerprint: fingerprint)
-            }
-        }
-    }
-
-    private func deleteIdentity(fingerprint: String) throws(NKClientIdentityError) {
-        try keychain.deleteIdentity(label: label(for: fingerprint))
-        try keychain.deleteData(service: chainService, account: fingerprint)
-    }
-}
-
-///
-/// Which identity is presented to which host, stored as one keychain item.
-///
-struct NKClientIdentityBindings: Codable, Equatable, Sendable {
-    struct AccountBinding: Codable, Equatable, Sendable {
-        var fingerprint: String
-
-        /// `host:port`
-        var host: String
-    }
-
-    ///
-    /// An identity imported during a login, or not bound yet, presented to the hosts the login went through.
-    ///
-    struct LoginAttempt: Codable, Equatable, Sendable {
-        var fingerprint: String
-
-        /// `host:port`
-        var hosts: [String]
-        var date: Date
-    }
-
-    var accounts: [String: AccountBinding] = [:]
-
-    /// `host:port` to fingerprint, for identities of removed accounts.
-    var hosts: [String: String] = [:]
-
-    var loginAttempts: [LoginAttempt] = []
-
-    ///
-    /// The fingerprints to try for a challenge from the host, best first: the account's own, the latest login attempts, host bindings, then other accounts on that host.
-    ///
-    func candidates(for host: NKClientCertificateHost, account: String?, allowedHosts: Set<NKClientCertificateHost> = []) -> [String] {
-        let key = host.description
-        var result: [String] = []
-
-        if let account, let binding = accounts[account], binding.host == key || allowedHosts.contains(host) {
-            result.append(binding.fingerprint)
-        }
-
-        result += loginAttempts.filter { $0.hosts.contains(key) }.sorted { $0.date > $1.date }.map(\.fingerprint)
-
-        if let fingerprint = hosts[key] {
-            result.append(fingerprint)
-        }
-
-        result += accounts.filter { $0.key != account && $0.value.host == key }.sorted { $0.key < $1.key }.map(\.value.fingerprint)
-
-        var seen = Set<String>()
-
-        return result.filter { seen.insert($0).inserted }
-    }
-
-    var referencedFingerprints: Set<String> {
-        Set(accounts.values.map(\.fingerprint) + hosts.values + loginAttempts.map(\.fingerprint))
+        try storage.deleteIdentities(notIn: bindings)
     }
 }
 

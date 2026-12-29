@@ -67,14 +67,14 @@ struct NKClientIdentityStoreIsolationTests {
         let test = NKClientIdentityStore(accessGroup: "group", groupIdentifier: "test.app", namespace: "com.example.test")
 
         // Changing the defaults would orphan the identities apps already stored.
-        #expect(app.labelPrefix == "com.nextcloud.mtls.identity.")
-        #expect(app.chainService == "com.nextcloud.mtls.chain")
-        #expect(app.bindingsService == "com.nextcloud.mtls.bindings")
+        #expect(app.storage.labelPrefix == "com.nextcloud.mtls.identity.")
+        #expect(app.storage.chainService == "com.nextcloud.mtls.chain")
+        #expect(app.storage.bindingsService == "com.nextcloud.mtls.bindings")
         #expect(app.changeNotificationName == "com.nextcloud.mtls.changed.test.app")
 
-        #expect(test.labelPrefix == "com.example.test.identity.")
-        #expect(test.chainService == "com.example.test.chain")
-        #expect(test.bindingsService == "com.example.test.bindings")
+        #expect(test.storage.labelPrefix == "com.example.test.identity.")
+        #expect(test.storage.chainService == "com.example.test.chain")
+        #expect(test.storage.bindingsService == "com.example.test.bindings")
         #expect(test.changeNotificationName == "com.example.test.changed.test.app")
     }
 }
