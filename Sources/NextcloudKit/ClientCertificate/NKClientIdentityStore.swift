@@ -41,7 +41,7 @@ public final class NKClientIdentityStore: @unchecked Sendable {
 
     ///
     /// - Parameters:
-    ///   - accessGroup: The keychain access group the app shares with its extensions. When `nil`, the first group of the entitlements.
+    ///   - accessGroup: The keychain access group the app shares with its extensions. When `nil`, certificates go to the first group of the entitlements.
     ///   - groupIdentifier: The app group in which ``generation`` is shared with the extensions.
     ///   - namespace: Prefixes the store's keychain items and generation, so tests can use a store that never touches the app's own.
     ///     It must not start with another store's namespace followed by `.identity.`, or that store's ``removeAll()`` and cleanup delete its identities.
