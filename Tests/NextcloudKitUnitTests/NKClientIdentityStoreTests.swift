@@ -24,7 +24,7 @@ struct NKClientIdentityStoreTests {
     }
 
     private func presented(_ store: NKClientIdentityStore, host: String, port: Int = 443, account: String? = nil, distinguishedNames: [Data] = []) -> String? {
-        if case .identity(_, _, let fingerprint) = store.resolution(for: NKClientCertificateHost(host: host, port: port), distinguishedNames: distinguishedNames, account: account) {
+        if case .identity(_, let fingerprint) = store.resolution(for: NKClientCertificateHost(host: host, port: port), distinguishedNames: distinguishedNames, account: account) {
             return fingerprint
         }
 
@@ -47,12 +47,12 @@ struct NKClientIdentityStoreTests {
     }
 
     @Test func importKeepsIntermediatesWithoutRoot() throws {
-        let imported = try NKClientIdentityStore.parsePKCS12(ClientCertificateFixtures.intermediate, password: ClientCertificateFixtures.password)
+        let imported = try NKClientIdentityCredential(pkcs12: ClientCertificateFixtures.intermediate, password: ClientCertificateFixtures.password)
 
         #expect(imported.intermediates.count == 1)
         #expect(imported.intermediates.first.map { SecCertificateCopySubjectSummary($0) as String? } == "Test Intermediate CA A")
 
-        let direct = try NKClientIdentityStore.parsePKCS12(ClientCertificateFixtures.root, password: ClientCertificateFixtures.password)
+        let direct = try NKClientIdentityCredential(pkcs12: ClientCertificateFixtures.root, password: ClientCertificateFixtures.password)
 
         #expect(direct.intermediates.isEmpty)
     }
@@ -68,12 +68,12 @@ struct NKClientIdentityStoreTests {
         #expect(copy.fingerprint == jane.fingerprint)
         #expect(copy.hasIntermediates)
 
-        guard case .identity(_, let intermediates, _) = store.resolution(for: NKClientCertificateHost(host: "cloud.example.com", port: 443), distinguishedNames: [], account: "a") else {
+        guard case .identity(let credential, _) = store.resolution(for: NKClientCertificateHost(host: "cloud.example.com", port: 443), distinguishedNames: [], account: "a") else {
             Issue.record("No identity for the account")
             return
         }
 
-        #expect(intermediates.count == 1)
+        #expect(credential.intermediates.count == 1)
     }
 
     @Test func importWithChainCompletesALeafOnlyImport() throws {
@@ -252,7 +252,7 @@ struct NKClientIdentityStoreTests {
     @Test func loginPresentsItsImportOverAnotherAccountsCertificate() throws {
         let (store, keychain) = ClientCertificateFixtures.makeStore()
         let jane = try importJane(into: store)
-        let rootA = try #require(NKClientIdentityStore.parsePKCS12(ClientCertificateFixtures.intermediate, password: ClientCertificateFixtures.password).intermediates.first)
+        let rootA = try #require(NKClientIdentityCredential(pkcs12: ClientCertificateFixtures.intermediate, password: ClientCertificateFixtures.password).intermediates.first)
         let rootAName = try #require(NKCertificateDERReader(der: SecCertificateCopyData(rootA) as Data)).issuer
 
         try store.bind(jane.fingerprint, account: "a", serverURL: cloud)
@@ -269,7 +269,7 @@ struct NKClientIdentityStoreTests {
     @Test func loginAttemptReplacesTheIdentityKeptForTheHost() throws {
         let (store, _) = ClientCertificateFixtures.makeStore()
         let jane = try importJane(into: store)
-        let rootA = try #require(NKClientIdentityStore.parsePKCS12(ClientCertificateFixtures.intermediate, password: ClientCertificateFixtures.password).intermediates.first)
+        let rootA = try #require(NKClientIdentityCredential(pkcs12: ClientCertificateFixtures.intermediate, password: ClientCertificateFixtures.password).intermediates.first)
         let rootAName = try #require(NKCertificateDERReader(der: SecCertificateCopyData(rootA) as Data)).issuer
 
         try store.bind(jane.fingerprint, account: "a", serverURL: cloud)
@@ -314,7 +314,7 @@ struct NKClientIdentityStoreTests {
     }
 
     private func johnCertificate() throws -> Data {
-        let imported = try NKClientIdentityStore.parsePKCS12(ClientCertificateFixtures.root, password: ClientCertificateFixtures.password)
+        let imported = try NKClientIdentityCredential(pkcs12: ClientCertificateFixtures.root, password: ClientCertificateFixtures.password)
 
         return SecCertificateCopyData(imported.certificate) as Data
     }

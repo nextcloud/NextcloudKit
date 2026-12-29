@@ -13,7 +13,7 @@ import Testing
 @Suite("Certificate DER reader")
 struct NKCertificateDERReaderTests {
     private func certificates(_ pkcs12: Data) throws -> (leaf: Data, intermediates: [Data]) {
-        let imported = try NKClientIdentityStore.parsePKCS12(pkcs12, password: ClientCertificateFixtures.password)
+        let imported = try NKClientIdentityCredential(pkcs12: pkcs12, password: ClientCertificateFixtures.password)
 
         return (SecCertificateCopyData(imported.certificate) as Data, imported.intermediates.map { SecCertificateCopyData($0) as Data })
     }

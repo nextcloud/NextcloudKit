@@ -21,14 +21,8 @@ public final class NKClientIdentityStore: @unchecked Sendable {
     /// Login attempts, and imports never bound, are removed after this.
     static let loginAttemptLifetime: TimeInterval = 24 * 60 * 60
 
-    struct ImportedIdentity {
-        let identity: SecIdentity
-        let certificate: SecCertificate
-        let intermediates: [SecCertificate]
-    }
-
     enum Resolution {
-        case identity(SecIdentity, intermediates: [SecCertificate], fingerprint: String)
+        case identity(NKClientIdentityCredential, fingerprint: String)
         case none
         case locked
     }
@@ -157,7 +151,7 @@ public final class NKClientIdentityStore: @unchecked Sendable {
     ///
     @discardableResult
     public func importPKCS12(_ data: Data, password: String) throws(NKClientIdentityError) -> NKClientIdentity {
-        let imported = try Self.parsePKCS12(data, password: password)
+        let imported = try NKClientIdentityCredential(pkcs12: data, password: password)
         let fingerprint = NKClientIdentity.fingerprint(of: imported.certificate)
         let label = self.label(for: fingerprint)
 
@@ -188,65 +182,6 @@ public final class NKClientIdentityStore: @unchecked Sendable {
         try collectGarbage(bindings)
 
         return NKClientIdentity(certificate: imported.certificate, hasIntermediates: intermediates.isEmpty == false)
-    }
-
-    static func parsePKCS12(_ data: Data, password: String) throws(NKClientIdentityError) -> ImportedIdentity {
-        var items: CFArray?
-        let status = SecPKCS12Import(data as CFData, [kSecImportExportPassphrase as String: password] as CFDictionary, &items)
-
-        guard status == errSecSuccess else { throw NKClientIdentityError(importStatus: status, password: password) }
-
-        let entries = items as? [[String: Any]] ?? []
-        let identities: [SecIdentity] = entries.compactMap { entry in
-            guard let value = entry[kSecImportItemIdentity as String], CFGetTypeID(value as CFTypeRef) == SecIdentityGetTypeID() else { return nil }
-
-            // swiftlint:disable:next force_cast
-            return (value as! SecIdentity)
-        }
-
-        guard identities.count < 2 else { throw .multipleIdentities }
-
-        guard let identity = identities.first else { throw .noIdentity }
-
-        var certificate: SecCertificate?
-        SecIdentityCopyCertificate(identity, &certificate)
-
-        guard let certificate else { throw .noIdentity }
-
-        let chain = entries.flatMap { $0[kSecImportItemCertChain as String] as? [SecCertificate] ?? [] }
-
-        return ImportedIdentity(identity: identity, certificate: certificate, intermediates: orderedIntermediates(for: certificate, from: chain))
-    }
-
-    ///
-    /// The certificates from the one that issued the leaf upwards, without the leaf and without a self-signed root.
-    ///
-    static func orderedIntermediates(for leaf: SecCertificate, from certificates: [SecCertificate]) -> [SecCertificate] {
-        var pool: [(certificate: SecCertificate, names: NKCertificateDERReader)] = []
-        var seen: Set<Data> = [SecCertificateCopyData(leaf) as Data]
-
-        for certificate in certificates {
-            let der = SecCertificateCopyData(certificate) as Data
-
-            if seen.insert(der).inserted, let names = NKCertificateDERReader(der: der) {
-                pool.append((certificate, names))
-            }
-        }
-
-        var result: [SecCertificate] = []
-        var current = NKCertificateDERReader(der: SecCertificateCopyData(leaf) as Data)
-
-        while let names = current, names.issuer != names.subject,
-              let index = pool.firstIndex(where: { $0.names.subject == names.issuer }) {
-            let issuer = pool.remove(at: index)
-
-            guard issuer.names.issuer != issuer.names.subject else { break }
-
-            result.append(issuer.certificate)
-            current = issuer.names
-        }
-
-        return result
     }
 
     // MARK: - Bindings
@@ -412,12 +347,9 @@ public final class NKClientIdentityStore: @unchecked Sendable {
     /// The identity a challenge from this server's host would be answered with, going by the certificate authorities it named last.
     ///
     public func identity(for url: URL, account: String? = nil) -> NKClientIdentity? {
-        guard let host = NKClientCertificateHost(url: url), case .identity(let identity, let intermediates, _) = resolution(for: host, distinguishedNames: nil, account: account) else { return nil }
+        guard let host = NKClientCertificateHost(url: url), case .identity(let credential, _) = resolution(for: host, distinguishedNames: nil, account: account) else { return nil }
 
-        var certificate: SecCertificate?
-        SecIdentityCopyCertificate(identity, &certificate)
-
-        return certificate.map { NKClientIdentity(certificate: $0, hasIntermediates: intermediates.isEmpty == false) }
+        return credential.clientIdentity
     }
 
     public func identity(fingerprint: String) -> NKClientIdentity? {
@@ -428,9 +360,7 @@ public final class NKClientIdentityStore: @unchecked Sendable {
     }
 
     private func loadIdentity(fingerprint: String) throws(NKClientIdentityError) -> NKClientIdentity? {
-        guard let credential = try loadCredential(fingerprint: fingerprint) else { return nil }
-
-        return NKClientIdentity(certificate: credential.certificate, hasIntermediates: credential.intermediates.isEmpty == false)
+        try loadCredential(fingerprint: fingerprint)?.clientIdentity
     }
 
     // MARK: - Challenges
@@ -449,10 +379,12 @@ public final class NKClientIdentityStore: @unchecked Sendable {
         let host = NKClientCertificateHost(host: space.host, port: space.port)
 
         switch resolution(for: host, distinguishedNames: space.distinguishedNames ?? [], account: account) {
-        case .identity(let identity, let intermediates, let fingerprint):
+        case .identity(let credential, let fingerprint):
             NKClientCertificateChallengeLog.shared.recordChallenge(host: host, presentedFingerprint: fingerprint)
 
-            return (.useCredential, URLCredential(identity: identity, certificates: intermediates.isEmpty ? nil : intermediates, persistence: .forSession))
+            let intermediates = credential.intermediates.isEmpty ? nil : credential.intermediates
+
+            return (.useCredential, URLCredential(identity: credential.identity, certificates: intermediates, persistence: .forSession))
 
         case .none:
             NKClientCertificateChallengeLog.shared.recordChallenge(host: host, presentedFingerprint: nil)
@@ -520,7 +452,7 @@ public final class NKClientIdentityStore: @unchecked Sendable {
         var fallback: Resolution?
 
         for fingerprint in candidates {
-            let credential: (identity: SecIdentity, certificate: SecCertificate, intermediates: [SecCertificate])?
+            let credential: NKClientIdentityCredential?
 
             do {
                 credential = try loadCredential(fingerprint: fingerprint)
@@ -534,10 +466,9 @@ public final class NKClientIdentityStore: @unchecked Sendable {
 
             guard let credential else { continue }
 
-            let resolution = Resolution.identity(credential.identity, intermediates: credential.intermediates, fingerprint: fingerprint)
-            let issuers = Self.issuerNames(of: credential.certificate, intermediates: credential.intermediates)
+            let resolution = Resolution.identity(credential, fingerprint: fingerprint)
 
-            if fingerprint == chosen || distinguishedNames.isEmpty || issuers.contains(where: distinguishedNames.contains) {
+            if fingerprint == chosen || distinguishedNames.isEmpty || credential.issuerNames.contains(where: distinguishedNames.contains) {
                 return resolution
             }
 
@@ -545,25 +476,6 @@ public final class NKClientIdentityStore: @unchecked Sendable {
         }
 
         return fallback ?? .none
-    }
-
-    ///
-    /// The names a server may list as acceptable certificate authorities for this identity.
-    ///
-    static func issuerNames(of certificate: SecCertificate, intermediates: [SecCertificate]) -> [Data] {
-        var names: [Data] = []
-
-        if let leaf = NKCertificateDERReader(der: SecCertificateCopyData(certificate) as Data) {
-            names.append(leaf.issuer)
-        }
-
-        for intermediate in intermediates {
-            if let reader = NKCertificateDERReader(der: SecCertificateCopyData(intermediate) as Data) {
-                names += [reader.subject, reader.issuer]
-            }
-        }
-
-        return names
     }
 
     // MARK: - Storage
@@ -580,7 +492,7 @@ public final class NKClientIdentityStore: @unchecked Sendable {
         NKCertificateDERReader.split(data).compactMap { SecCertificateCreateWithData(nil, $0 as CFData) }
     }
 
-    private func loadCredential(fingerprint: String) throws(NKClientIdentityError) -> (identity: SecIdentity, certificate: SecCertificate, intermediates: [SecCertificate])? {
+    private func loadCredential(fingerprint: String) throws(NKClientIdentityError) -> NKClientIdentityCredential? {
         guard let identity = try keychain.identity(label: label(for: fingerprint)) else { return nil }
 
         var certificate: SecCertificate?
@@ -590,7 +502,7 @@ public final class NKClientIdentityStore: @unchecked Sendable {
 
         let chain = try keychain.data(service: chainService, account: fingerprint) ?? Data()
 
-        return (identity, certificate, Self.decode(chain))
+        return NKClientIdentityCredential(identity: identity, certificate: certificate, intermediates: Self.decode(chain))
     }
 
     ///
