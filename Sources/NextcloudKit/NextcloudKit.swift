@@ -55,7 +55,7 @@ open class NextcloudKit: @unchecked Sendable {
     ///
     /// Starts new connections for requests of no account, such as the login, e.g. after a client certificate was imported.
     ///
-    /// Running requests finish on the previous session.
+    /// Running requests finish on the previous session, which is "retired".
     ///
     public func resetUnauthorizedSession() {
         let previous = unauthorizedSessionLock.perform {

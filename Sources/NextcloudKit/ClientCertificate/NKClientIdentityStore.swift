@@ -18,7 +18,7 @@ public final class NKClientIdentityStore: @unchecked Sendable {
     static let defaultNamespace = "com.nextcloud.mtls"
 
     /// Login attempts, and imports never bound, are removed after this.
-    static let loginAttemptLifetime: TimeInterval = 24 * 60 * 60
+    static let loginAttemptLifetime: TimeInterval = 24 * 60 * 60 // 24 h
 
     enum Resolution {
         case identity(NKClientIdentityCredential, fingerprint: String)
@@ -110,7 +110,7 @@ public final class NKClientIdentityStore: @unchecked Sendable {
     // MARK: - Generation
 
     ///
-    /// Changes whenever identities or bindings change, in any process of the app group.
+    /// Changes by +1 whenever identities or bindings change, in any process of the app group. An increased number indicates that the old sessions must be replaced.
     ///
     public var generation: Int {
         if let defaults {
