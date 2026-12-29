@@ -16,10 +16,6 @@ struct NKCertificateDERReader {
 
     let notValidAfter: Date?
 
-    private static let commonName: [UInt8] = [0x55, 0x04, 0x03]
-    private static let organization: [UInt8] = [0x55, 0x04, 0x0A]
-    private static let organizationalUnit: [UInt8] = [0x55, 0x04, 0x0B]
-
     init?(der: Data) {
         let bytes = [UInt8](der)
 
@@ -55,27 +51,24 @@ struct NKCertificateDERReader {
     static func summary(ofName name: Data) -> String? {
         let bytes = [UInt8](name)
 
-        guard let sequence = element(in: bytes, at: 0), sequence.tag == 0x30 else { return nil }
-
-        var values: [(type: [UInt8], value: String)] = []
-
-        for set in children(in: bytes, of: sequence) where set.tag == 0x31 {
-            for attribute in children(in: bytes, of: set) where attribute.tag == 0x30 {
-                let parts = children(in: bytes, of: attribute)
-
-                guard parts.count == 2, parts[0].tag == 0x06, let value = string(in: bytes, element: parts[1]) else { continue }
-
-                values.append((Array(bytes[parts[0].contentStart..<parts[0].end]), value))
+        // The last byte of the object identifiers 2.5.4.3, 2.5.4.10 and 2.5.4.11, whose value follows them.
+        for type: UInt8 in [0x03, 0x0A, 0x0B] {
+            guard let identifier = name.range(of: Data([0x06, 0x03, 0x55, 0x04, type]), options: .backwards),
+                  let value = element(in: bytes, at: identifier.upperBound) else {
+                continue
             }
+
+            let content = Data(bytes[value.contentStart..<value.end])
+
+            // BMPString
+            if value.tag == 0x1E {
+                return String(data: content, encoding: .utf16BigEndian)
+            }
+
+            return String(data: content, encoding: .utf8) ?? String(data: content, encoding: .isoLatin1)
         }
 
-        for type in [commonName, organization, organizationalUnit] {
-            if let match = values.last(where: { $0.type == type }) {
-                return match.value
-            }
-        }
-
-        return values.first?.value
+        return nil
     }
 
     // MARK: - TLV
@@ -126,18 +119,6 @@ struct NKCertificateDERReader {
         }
 
         return result
-    }
-
-    private static func string(in bytes: [UInt8], element: Element) -> String? {
-        let content = Data(bytes[element.contentStart..<element.end])
-
-        switch element.tag {
-        case 0x1E:
-            return String(data: content, encoding: .utf16BigEndian)
-
-        default:
-            return String(data: content, encoding: .utf8) ?? String(data: content, encoding: .isoLatin1)
-        }
     }
 
     ///
