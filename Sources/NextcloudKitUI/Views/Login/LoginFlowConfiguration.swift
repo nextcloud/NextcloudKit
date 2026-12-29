@@ -85,6 +85,7 @@ public struct LoginFlowConfiguration: Sendable {
 
     ///
     /// When not empty, a picker over these servers replaces the server address field, and QR codes, sign-ups and shared accounts for other hosts are refused.
+    /// If this contains only one server, a disabled edit field is shown instead of the dropdown, and ``initialServerAddress`` is ignored.
     ///
     public var enforcedServers: [Server] = []
 
