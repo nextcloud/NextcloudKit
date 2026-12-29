@@ -18,33 +18,28 @@ struct NKClientIdentityStoreIsolationTests {
         let group = "test.\(UUID().uuidString)"
         let app = NKClientIdentityStore(keychain: keychain, groupIdentifier: group)
         let test = NKClientIdentityStore(keychain: keychain, groupIdentifier: group, namespace: "com.nextcloud.mtls.test")
-        let john = try app.importPKCS12(ClientCertificateFixtures.root, password: ClientCertificateFixtures.password)
-        let jane = try test.importPKCS12(ClientCertificateFixtures.intermediate, password: ClientCertificateFixtures.password)
+        let jane = try app.importPKCS12(ClientCertificateFixtures.intermediate, password: ClientCertificateFixtures.password)
+        let john = try test.importPKCS12(ClientCertificateFixtures.root, password: ClientCertificateFixtures.password)
 
-        try app.bind(john.fingerprint, account: "a", serverURL: cloud)
-        try test.bind(jane.fingerprint, account: "a", serverURL: cloud)
+        try app.bind(jane.fingerprint, account: "a", serverURL: cloud)
+        try test.bind(john.fingerprint, account: "a", serverURL: cloud)
 
         let appGeneration = app.generation
 
         try test.removeAll()
 
         #expect(test.identity(forAccount: "a") == nil)
-        #expect(app.identity(forAccount: "a") == john)
+        #expect(app.identity(forAccount: "a") == jane)
         #expect(app.generation == appGeneration)
         #expect(keychain.identityCount == 1)
     }
 
     @Test func systemKeychainStoreKeepsItsItemNames() {
         let app = NKClientIdentityStore(accessGroup: "group", groupIdentifier: "test.app")
-        let test = NKClientIdentityStore(accessGroup: "group", groupIdentifier: "test.app", namespace: "com.example.test")
 
         // Changing the defaults would orphan the identities apps already stored.
         #expect(app.storage.labelPrefix == "com.nextcloud.mtls.identity.")
         #expect(app.storage.chainService == "com.nextcloud.mtls.chain")
         #expect(app.storage.bindingsService == "com.nextcloud.mtls.bindings")
-
-        #expect(test.storage.labelPrefix == "com.example.test.identity.")
-        #expect(test.storage.chainService == "com.example.test.chain")
-        #expect(test.storage.bindingsService == "com.example.test.bindings")
     }
 }

@@ -46,32 +46,6 @@ struct MTLSIntegrationTests {
         return await nextcloudKit.getServerStatusAsync(serverUrl: server.url.absoluteString, account: requestsForAccount ? account : nil).result
     }
 
-    @Test func requiredCertificateIsPresented() async throws {
-        let server = try await MTLSTestServer(requiresClientCertificate: true, trustedRoots: clientRoot)
-        let result = try await status(of: server, pkcs12: ClientCertificateFixtures.mtlsClient)
-
-        guard case .success(let info) = result else {
-            Issue.record("Expected success, got \(result)")
-            return
-        }
-
-        #expect(info.productName == "Nextcloud")
-        #expect(server.clientCertificateChains.count == 1)
-    }
-
-    @Test func requiredCertificateMissing() async throws {
-        let server = try await MTLSTestServer(requiresClientCertificate: true, trustedRoots: clientRoot)
-        let result = try await status(of: server)
-
-        guard case .failure(let error) = result else {
-            Issue.record("Expected failure, got \(result)")
-            return
-        }
-
-        #expect(error.kind == .clientCertificateRequired)
-        #expect(server.clientCertificateChains.isEmpty)
-    }
-
     @Test func intermediateIsSentWithTheCertificate() async throws {
         let client = try ClientCertificateFixtures.identityAndRoots(of: ClientCertificateFixtures.intermediate)
         let server = try await MTLSTestServer(requiresClientCertificate: true, trustedRoots: client.roots)

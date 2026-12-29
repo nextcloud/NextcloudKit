@@ -4,6 +4,7 @@
 
 import Foundation
 import Security
+@testable import NextcloudKit
 
 ///
 /// A server trust protection space carrying a trust built in tests, which the public initializer can't set.
@@ -28,21 +29,10 @@ final class TestServerTrustProtectionSpace: URLProtectionSpace, @unchecked Senda
     /// A server trust challenge for the leaf certificate of `ClientCertificateRoot.p12`, which the system doesn't trust.
     ///
     static func untrustedChallenge(host: String) throws -> URLAuthenticationChallenge {
-        var items: CFArray?
-        let status = SecPKCS12Import(ClientCertificateFixtures.root as CFData, [kSecImportExportPassphrase as String: ClientCertificateFixtures.password] as CFDictionary, &items)
-
-        guard status == errSecSuccess,
-              let item = (items as? [[String: Any]])?.first,
-              let identity = item[kSecImportItemIdentity as String] else {
-            throw NSError(domain: NSOSStatusErrorDomain, code: Int(status))
-        }
-
-        var certificate: SecCertificate?
-        SecIdentityCopyCertificate(identity as! SecIdentity, &certificate) // swiftlint:disable:this force_cast
-
+        let certificate = try NKClientIdentityCredential(pkcs12: ClientCertificateFixtures.root, password: ClientCertificateFixtures.password).certificate
         var trust: SecTrust?
 
-        guard let certificate, SecTrustCreateWithCertificates(certificate, SecPolicyCreateSSL(true, host as CFString), &trust) == errSecSuccess, let trust else {
+        guard SecTrustCreateWithCertificates(certificate, SecPolicyCreateSSL(true, host as CFString), &trust) == errSecSuccess, let trust else {
             throw NSError(domain: NSOSStatusErrorDomain, code: Int(errSecParam))
         }
 

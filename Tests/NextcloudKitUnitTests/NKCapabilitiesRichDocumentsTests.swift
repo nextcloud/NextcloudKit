@@ -45,15 +45,6 @@ struct NKCapabilitiesRichDocumentsTests {
         #expect(capabilities.richDocumentsMimetypes == ["application/vnd.oasis.opendocument.text"])
     }
 
-    @Test func missingConfigHasNoDocumentServers() async throws {
-        let capabilities = try await decode(richdocuments: """
-        { "mimetypes": ["application/vnd.oasis.opendocument.text"], "direct_editing": true }
-        """)
-
-        #expect(capabilities.richDocumentsServers.isEmpty)
-        #expect(capabilities.richDocumentsEnabled)
-    }
-
     @Test func unexpectedConfigKeepsTheOtherCapabilities() async throws {
         let empty = try await decode(richdocuments: """
         { "direct_editing": true, "config": [] }

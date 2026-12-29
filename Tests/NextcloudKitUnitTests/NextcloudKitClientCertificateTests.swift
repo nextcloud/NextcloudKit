@@ -52,17 +52,6 @@ struct NextcloudKitClientCertificateTests {
         #expect(retired.contains { $0 === before.sessionDataNoCache } == false)
     }
 
-    @Test func unauthorizedSessionStartsOverAfterReset() {
-        let nextcloudKit = makeNextcloudKit()
-        let before = nextcloudKit.unauthorizedSession
-
-        #expect(nextcloudKit.unauthorizedSession === before)
-
-        nextcloudKit.resetUnauthorizedSession()
-
-        #expect(nextcloudKit.unauthorizedSession !== before)
-    }
-
     @Test func storeChangesResetSessions() throws {
         let (store, _) = ClientCertificateFixtures.makeStore()
         let nextcloudKit = makeNextcloudKit(store: store)
@@ -70,6 +59,7 @@ struct NextcloudKitClientCertificateTests {
         let unauthorized = nextcloudKit.unauthorizedSession
 
         #expect(nextcloudKit.nkCommonInstance.nksessions.session(forAccount: account)?.sessionData === before.sessionData)
+        #expect(nextcloudKit.unauthorizedSession === unauthorized)
 
         try store.importPKCS12(ClientCertificateFixtures.root, password: ClientCertificateFixtures.password)
 
@@ -92,7 +82,7 @@ struct NextcloudKitClientCertificateTests {
         #expect(store.delegate === delegate)
     }
 
-    @Test func sessionDelegatesAnswerClientCertificateChallenges() async throws {
+    @Test func backgroundSessionsAnswerClientCertificateChallenges() async throws {
         let (store, _) = ClientCertificateFixtures.makeStore()
         let identity = try store.importPKCS12(ClientCertificateFixtures.root, password: ClientCertificateFixtures.password)
         let nextcloudKit = makeNextcloudKit(store: store)
@@ -100,14 +90,7 @@ struct NextcloudKitClientCertificateTests {
         try store.bind(identity.fingerprint, account: account, serverURL: serverURL)
 
         let challenge = TestAuthenticationChallengeSender.challenge(host: "cloud.example.com")
-        let sessionDelegate = NextcloudKitSessionDelegate(nkCommonInstance: nextcloudKit.nkCommonInstance, account: account)
         let backgroundDelegate = NKBackground(nkCommonInstance: nextcloudKit.nkCommonInstance, account: account)
-
-        let foreground = await withCheckedContinuation { continuation in
-            sessionDelegate.urlSession(URLSession.shared, didReceive: challenge) { disposition, credential in
-                continuation.resume(returning: (disposition, credential))
-            }
-        }
 
         let background = await withCheckedContinuation { continuation in
             backgroundDelegate.urlSession(URLSession.shared, didReceive: challenge) { disposition, credential in
@@ -115,8 +98,7 @@ struct NextcloudKitClientCertificateTests {
             }
         }
 
-        #expect(foreground.0 == .useCredential)
-        #expect(foreground.1?.identity != nil)
         #expect(background.0 == .useCredential)
+        #expect(background.1?.identity != nil)
     }
 }

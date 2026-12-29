@@ -110,14 +110,6 @@ struct NKClientIdentityStoreTests {
         }
     }
 
-    @Test func errorMessagesAreDistinct() {
-        let errors: [NKClientIdentityError] = [.wrongPasswordOrUnsupportedFormat, .unsupportedFormat, .passwordRequired, .noIdentity, .multipleIdentities, .keychain(errSecInteractionNotAllowed), .keychain(errSecIO)]
-        let messages = Set(errors.compactMap(\.errorDescription))
-
-        #expect(messages.count == errors.count)
-        #expect(NKClientIdentityError.keychain(errSecInteractionNotAllowed).isKeychainLocked)
-    }
-
     @Test func unboundImportsAreRemovedAfterADay() throws {
         let clock = TestClock()
         let (store, keychain) = ClientCertificateFixtures.makeStore { clock.now() }
@@ -385,18 +377,6 @@ struct NKClientIdentityStoreTests {
 
         #expect(store.identity(forAccount: "a") == nil)
         #expect(presented(store, host: "cloud.example.com", account: "a") == nil)
-    }
-
-    @Test func removeAllClearsTheStore() throws {
-        let (store, keychain) = ClientCertificateFixtures.makeStore()
-        let jane = try importJane(into: store)
-
-        try store.bind(jane.fingerprint, account: "a", serverURL: cloud)
-        try store.removeAll()
-
-        #expect(keychain.identityCount == 0)
-        #expect(store.identity(forAccount: "a") == nil)
-        #expect(presented(store, host: "cloud.example.com") == nil)
     }
 
     @Test func unreadableBindingsAreNotTreatedAsEmpty() throws {

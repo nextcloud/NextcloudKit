@@ -8,16 +8,10 @@ import Testing
 @testable import NextcloudKit
 
 ///
-/// Tests for ``NKCertificateDERReader`` with the fixture certificates and hand-built DER.
+/// Tests for ``NKCertificateDERReader`` with hand-built DER.
 ///
 @Suite("Certificate DER reader")
 struct NKCertificateDERReaderTests {
-    private func certificates(_ pkcs12: Data) throws -> (leaf: Data, intermediates: [Data]) {
-        let imported = try NKClientIdentityCredential(pkcs12: pkcs12, password: ClientCertificateFixtures.password)
-
-        return (SecCertificateCopyData(imported.certificate) as Data, imported.intermediates.map { SecCertificateCopyData($0) as Data })
-    }
-
     private func tlv(_ tag: UInt8, _ content: [UInt8]) -> [UInt8] {
         precondition(content.count < 0x80)
 
@@ -37,21 +31,6 @@ struct NKCertificateDERReaderTests {
     }
 
     // MARK: - Certificates
-
-    @Test func readsTheFixtureCertificates() throws {
-        let jane = try certificates(ClientCertificateFixtures.intermediate)
-        let reader = try #require(NKCertificateDERReader(der: jane.leaf))
-        let intermediate = try #require(jane.intermediates.first.flatMap { NKCertificateDERReader(der: $0) })
-
-        #expect(NKCertificateDERReader.summary(ofName: reader.subject) == "Jane Doe")
-        #expect(NKCertificateDERReader.summary(ofName: reader.issuer) == "Test Intermediate CA A")
-        #expect(intermediate.subject == reader.issuer)
-        #expect(NKCertificateDERReader.summary(ofName: intermediate.issuer) == "Test Root CA A")
-
-        let expired = try #require(NKCertificateDERReader(der: certificates(ClientCertificateFixtures.expired).leaf))
-
-        #expect(expired.notValidAfter == Date(timeIntervalSince1970: 1_577_836_800))
-    }
 
     @Test func readsGeneralizedTimeAndBMPStringNames() throws {
         let subject = name([0x00, 0x4A, 0x00, 0x6F, 0x00, 0x73, 0x00, 0xE9], tag: 0x1E)

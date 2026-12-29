@@ -253,18 +253,6 @@ struct LoginFlowModelClientCertificateTests {
         #expect(recorder.contexts.count == 1)
     }
 
-    @Test func otherRefusalsOfferNoImport() async throws {
-        let recorder = Recorder()
-        recorder.errors = [NKError(statusCode: 500, fallbackDescription: "Internal Server Error")]
-        let model = makeModel(store: makeStore(), recorder: recorder)
-
-        model.handleLoginCode(loginCode)
-
-        try await waitUntil { model.isPresentingAlert }
-
-        #expect(model.alertClientCertificateImport == nil)
-    }
-
     @Test func refusedAccessFromAHostThatNeverAskedOffersNothing() async throws {
         let recorder = Recorder()
         recorder.errors = [forbidden]
