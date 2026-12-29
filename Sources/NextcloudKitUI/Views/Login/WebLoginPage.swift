@@ -5,15 +5,26 @@
 import SwiftUI
 
 ///
-/// The page of a ``WebLoginModel`` with its loading and error states, colored like the page as in Safari.
+/// The login page of a server or the sign-up page of a provider. It closes once the page reached the login callback URL.
 ///
 struct WebLoginPage: View {
     let model: WebLoginModel
-
-    /// The accessibility identifier of the retry button shown on errors.
-    let retryIdentifier: String
+    let onCancel: () -> Void
 
     var body: some View {
+        NavigationStack {
+            page
+                // Colored like the page, as in Safari, since the bar does not track the web view's scrolling.
+                .toolbarBackground(model.pageColor ?? Color(uiColor: .systemBackground), for: .navigationBar)
+                .toolbarBackground(.visible, for: .navigationBar)
+                .toolbarColorScheme(model.pageColor.map { $0.readable == .white ? .dark : .light }, for: .navigationBar)
+        }
+        .onAppear {
+            model.start()
+        }
+    }
+
+    private var page: some View {
         ZStack {
             WebView(webView: model.webView)
                 .ignoresSafeArea(edges: .bottom)
@@ -25,7 +36,7 @@ struct WebLoginPage: View {
                     Button(String(localized: "Retry", bundle: .module)) {
                         model.retry()
                     }
-                    .accessibilityIdentifier(retryIdentifier)
+                    .accessibilityIdentifier("retryWebLogin")
                 }
                 .background(Color(uiColor: .systemBackground))
             } else if model.isLoading {
@@ -35,36 +46,15 @@ struct WebLoginPage: View {
         }
         .navigationTitle(model.url.host ?? "")
         .navigationBarTitleDisplayMode(.inline)
-        // Colored like the page, as in Safari, since the bar does not track the web view's scrolling.
-        .toolbarBackground(model.pageColor ?? Color(uiColor: .systemBackground), for: .navigationBar)
-        .toolbarBackground(.visible, for: .navigationBar)
-        .toolbarColorScheme(model.pageColor.map { $0.readable == .white ? .dark : .light }, for: .navigationBar)
-        .onAppear {
-            model.start()
-        }
-    }
-}
-
-///
-/// The login page in the app, which presents the client certificate bound to its host. It closes once the login succeeded.
-///
-struct LoginWebPageView: View {
-    let model: LoginFlowModel
-    let page: WebLoginModel
-
-    var body: some View {
-        NavigationStack {
-            WebLoginPage(model: page, retryIdentifier: "retryLoginPage")
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button {
-                            model.cancel()
-                        } label: {
-                            Text("Cancel", bundle: .module, comment: "Button label")
-                        }
-                        .accessibilityIdentifier("cancelLoginPage")
-                    }
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button {
+                    onCancel()
+                } label: {
+                    Text("Cancel", bundle: .module, comment: "Button label")
                 }
+                .accessibilityIdentifier("cancelWebLogin")
+            }
         }
     }
 }

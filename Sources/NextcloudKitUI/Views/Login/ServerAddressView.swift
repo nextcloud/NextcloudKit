@@ -147,12 +147,16 @@ public struct ServerAddressView: View {
             .fullScreenCover(item: $model.providerSignUp) {
                 model.providerSignUpDidClose()
             } content: { providerSignUp in
-                ProviderSignUpView(model: providerSignUp)
+                WebLoginPage(model: providerSignUp) {
+                    model.providerSignUp = nil
+                }
             }
             .fullScreenCover(item: $model.loginWebPage) {
                 model.loginWebPageDidClose()
             } content: { page in
-                LoginWebPageView(model: model, page: page)
+                WebLoginPage(model: page) {
+                    model.cancel()
+                }
             }
             .sheet(item: $model.clientCertificateImport) {
                 model.clientCertificateImportDidClose()
