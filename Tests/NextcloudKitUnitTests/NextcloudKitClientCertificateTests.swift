@@ -82,6 +82,33 @@ struct NextcloudKitClientCertificateTests {
         #expect(store.delegate === delegate)
     }
 
+    @Test func setupWithoutStoreCreatesOne() throws {
+        let nextcloudKit = NextcloudKit()
+        let delegate = TestClientCertificateDelegate()
+
+        nextcloudKit.setup(groupIdentifier: "test", clientCertificateDelegate: delegate)
+
+        let store = try #require(nextcloudKit.nkCommonInstance.clientIdentityStore)
+
+        #expect(store.delegate === delegate)
+    }
+
+    @Test func firstSessionFinishesAccountRemovals() throws {
+        let (store, _) = ClientCertificateFixtures.makeStore()
+        let identity = try store.importPKCS12(ClientCertificateFixtures.root, password: ClientCertificateFixtures.password)
+
+        try store.bind(identity.fingerprint, account: "removed", serverURL: serverURL)
+        store.accountRemoved("removed", identity: .deferred)
+
+        let nextcloudKit = NextcloudKit()
+
+        nextcloudKit.setup(clientIdentityStore: store, clientCertificateDelegate: TestClientCertificateDelegate())
+        #expect(store.identity(forAccount: "removed") != nil)
+
+        nextcloudKit.appendSession(account: account, urlBase: serverURL.absoluteString, user: "jane", userId: "jane", password: "secret", userAgent: "Test", groupIdentifier: "test")
+        #expect(store.identity(forAccount: "removed") == nil)
+    }
+
     @Test func backgroundSessionsAnswerClientCertificateChallenges() async throws {
         let (store, _) = ClientCertificateFixtures.makeStore()
         let identity = try store.importPKCS12(ClientCertificateFixtures.root, password: ClientCertificateFixtures.password)

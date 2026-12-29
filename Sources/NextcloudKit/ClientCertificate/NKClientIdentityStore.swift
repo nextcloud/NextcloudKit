@@ -72,7 +72,7 @@ public final class NKClientIdentityStore: @unchecked Sendable {
     ///
     /// The app's side of client certificates, or `nil` in extensions.
     ///
-    var delegate: NKClientCertificateDelegate? {
+    package internal(set) var delegate: NKClientCertificateDelegate? {
         get {
             lock.lock()
             defer { lock.unlock() }

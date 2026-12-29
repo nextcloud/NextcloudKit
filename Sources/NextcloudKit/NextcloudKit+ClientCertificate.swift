@@ -27,30 +27,42 @@ extension NextcloudKit {
 public extension NextcloudKit {
     ///
     /// Sets up NextcloudKit like ``setup(groupIdentifier:delegate:memoryCapacity:diskCapacity:removeAllCachedResponses:)``
-    /// and lets the store answer the client certificate challenges of all sessions. Other challenges still go to the delegate.
+    /// and lets a store answer the client certificate challenges of all sessions. Other challenges still go to the delegate.
     ///
-    /// A `nil` store or client certificate delegate keeps one set earlier. Sessions start over when the store's identities change, in this or another process.
+    /// Later calls keep the store, and a `nil` client certificate delegate keeps the one set earlier.
+    /// Sessions start over when the store's identities change, in this or another process.
     ///
-    /// - Parameter clientCertificateDelegate: The app's side of client certificates, held strongly; `nil` in extensions.
+    /// - Parameters:
+    ///   - clientIdentityStore: Pass one only to choose its keychain access group. By default, certificates go to the first group of the entitlements.
+    ///   - clientCertificateDelegate: The app's side of client certificates, held strongly; `nil` in extensions.
     ///
     func setup(groupIdentifier: String? = nil,
                delegate: NextcloudKitDelegate? = nil,
                memoryCapacity: Int = 30,
                diskCapacity: Int = 500,
                removeAllCachedResponses: Bool = false,
-               clientIdentityStore: NKClientIdentityStore?,
+               clientIdentityStore: NKClientIdentityStore? = nil,
                clientCertificateDelegate: NKClientCertificateDelegate?) {
         setup(groupIdentifier: groupIdentifier, delegate: delegate, memoryCapacity: memoryCapacity, diskCapacity: diskCapacity, removeAllCachedResponses: removeAllCachedResponses)
 
+        let store = nkCommonInstance.clientIdentityStore ?? clientIdentityStore ?? NKClientIdentityStore(accessGroup: nil, groupIdentifier: groupIdentifier)
+
         if let clientCertificateDelegate {
-            (nkCommonInstance.clientIdentityStore ?? clientIdentityStore)?.delegate = clientCertificateDelegate
+            store.delegate = clientCertificateDelegate
         }
 
-        guard let clientIdentityStore, nkCommonInstance.clientIdentityStoreBox.set(clientIdentityStore) else { return }
+        guard nkCommonInstance.clientIdentityStoreBox.set(store) else { return }
 
         nkCommonInstance.nksessions.setWillLookUpSession { [weak self] in
             self?.resetSessionsIfClientIdentitiesChanged()
         }
+    }
+
+    ///
+    /// Removes the client certificate of an account the app removed. See ``NKClientIdentityStore/accountRemoved(_:identity:)``.
+    ///
+    func accountRemoved(_ account: String, identity removal: NKClientIdentityRemoval = .delete) {
+        nkCommonInstance.clientIdentityStore?.accountRemoved(account, identity: removal)
     }
 
     ///
@@ -101,16 +113,16 @@ final class NKClientIdentityStoreBox: @unchecked Sendable {
     }
 
     ///
-    /// Sets the store, unless one is set already, so a later setup without a store doesn't remove it.
+    /// Sets the store, unless one is set already.
     ///
     /// - Returns: Whether the store was set.
     ///
-    func set(_ store: NKClientIdentityStore?) -> Bool {
+    func set(_ store: NKClientIdentityStore) -> Bool {
         generationLock.lock()
         defer { generationLock.unlock() }
 
         return lock.perform {
-            guard storage == nil, let store else { return false }
+            guard storage == nil else { return false }
 
             storage = store
             seenGeneration = store.generation

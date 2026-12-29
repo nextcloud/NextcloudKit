@@ -60,8 +60,8 @@ struct NKClientIdentityStoreRemovedAccountTests {
 
     @Test("A removal the app ended before finishing deletes the certificate at the next launch")
     func finishesDeferredRemoval() {
-        setAccounts([])
         store.accountRemoved("removed", identity: .deferred)
+        setAccounts([])
         store.finishAccountRemovals()
 
         #expect(keychain.identityCount == 0)
@@ -86,18 +86,17 @@ struct NKClientIdentityStoreRemovedAccountTests {
 
     @Test("An account added again since keeps its certificate")
     func keepsReaddedAccount() {
-        setAccounts([("removed", server)])
         store.accountRemoved("removed", identity: .deferred)
+        setAccounts([("removed", server)])
         store.finishAccountRemovals()
 
         #expect(store.identity(forAccount: "removed")?.fingerprint == fingerprint)
         #expect(store.pendingRemovals.all.isEmpty)
     }
 
-    @Test("Removals are finished once per launch, as another window may be in the middle of a remote wipe")
-    func finishesOnce() {
+    @Test("A removal deferred in this launch isn't finished before the next one, as the remote wipe may still be running")
+    func keepsRemovalOfThisLaunch() {
         setAccounts([])
-        store.finishAccountRemovals()
         store.accountRemoved("removed", identity: .deferred)
         store.finishAccountRemovals()
 

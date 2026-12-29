@@ -24,6 +24,8 @@ public extension NKClientIdentityStore {
             removeBinding(ofRemovedAccount: account, deleteIdentity: false)
 
         case .deferred:
+            // Uses up this launch's cleanup, so that the first session or login doesn't delete the certificate during the wipe.
+            finishAccountRemovals()
             pendingRemovals.set(true, account: account)
         }
     }
@@ -31,7 +33,7 @@ public extension NKClientIdentityStore {
     ///
     /// Finishes the removals of accounts that are gone, e.g. after the app ended during a remote wipe, and deletes the identities of unfinished logins.
     ///
-    /// Call it when the app starts, once its accounts are loaded. Later calls do nothing, as another window may be in the middle of a remote wipe.
+    /// NextcloudKit calls it at the first `appendSession(account:…)` and when its login opens. Later calls do nothing, as another window may be in the middle of a remote wipe.
     ///
     func finishAccountRemovals() {
         guard let delegate, pendingRemovals.startFinishing() else { return }

@@ -121,6 +121,10 @@ open class NextcloudKit: @unchecked Sendable {
                               httpMaximumConnectionsPerHostInDownload: Int = 6,
                               httpMaximumConnectionsPerHostInUpload: Int = 6,
                               groupIdentifier: String) {
+#if os(iOS) || os(visionOS)
+        nkCommonInstance.clientIdentityStore?.finishAccountRemovals()
+#endif
+
         if nkCommonInstance.nksessions.contains(account: account) {
             return updateSession(account: account, urlBase: urlBase, userId: userId, password: password, userAgent: userAgent)
         }
