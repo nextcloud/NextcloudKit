@@ -18,7 +18,7 @@ struct NextcloudKitClientCertificateTests {
     private func makeNextcloudKit(store: NKClientIdentityStore? = nil) -> NextcloudKit {
         let nextcloudKit = NextcloudKit()
 
-        nextcloudKit.setup(groupIdentifier: "test.\(UUID().uuidString)", clientIdentityStore: store)
+        nextcloudKit.setup(groupIdentifier: "test.\(UUID().uuidString)", clientIdentityStore: store, clientCertificateDelegate: nil)
         nextcloudKit.appendSession(account: account, urlBase: serverURL.absoluteString, user: "jane", userId: "jane", password: "secret", userAgent: "Test", groupIdentifier: "test")
 
         return nextcloudKit
@@ -92,16 +92,19 @@ struct NextcloudKitClientCertificateTests {
         #expect(nextcloudKit.unauthorizedSession !== unauthorized)
     }
 
-    @Test func laterSetupKeepsTheStore() {
+    @Test func laterSetupKeepsTheStoreAndItsDelegate() {
         let (store, _) = ClientCertificateFixtures.makeStore()
+        let delegate = TestClientCertificateDelegate()
         let nextcloudKit = makeNextcloudKit(store: store)
         let earlierCopy = nextcloudKit.nkCommonInstance
 
-        nextcloudKit.setup(groupIdentifier: "test", clientIdentityStore: nil)
+        nextcloudKit.setup(groupIdentifier: "test", clientIdentityStore: store, clientCertificateDelegate: delegate)
+        nextcloudKit.setup(groupIdentifier: "test", clientIdentityStore: nil, clientCertificateDelegate: nil)
         nextcloudKit.setup(groupIdentifier: "test")
 
         #expect(nextcloudKit.nkCommonInstance.clientIdentityStore === store)
         #expect(earlierCopy.clientIdentityStore === store)
+        #expect(store.delegate === delegate)
     }
 
     @Test func sessionDelegatesAnswerClientCertificateChallenges() async throws {

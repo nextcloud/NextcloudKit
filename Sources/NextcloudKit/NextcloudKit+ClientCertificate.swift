@@ -70,15 +70,22 @@ public extension NextcloudKit {
     /// Sets up NextcloudKit like ``setup(groupIdentifier:delegate:memoryCapacity:diskCapacity:removeAllCachedResponses:)``
     /// and lets the store answer the client certificate challenges of all sessions. Other challenges still go to the delegate.
     ///
-    /// A `nil` store keeps one set earlier. Sessions start over when the store's identities change, in this or another process.
+    /// A `nil` store or client certificate delegate keeps one set earlier. Sessions start over when the store's identities change, in this or another process.
+    ///
+    /// - Parameter clientCertificateDelegate: The app's side of client certificates, held strongly; `nil` in extensions.
     ///
     func setup(groupIdentifier: String? = nil,
                delegate: NextcloudKitDelegate? = nil,
                memoryCapacity: Int = 30,
                diskCapacity: Int = 500,
                removeAllCachedResponses: Bool = false,
-               clientIdentityStore: NKClientIdentityStore?) {
+               clientIdentityStore: NKClientIdentityStore?,
+               clientCertificateDelegate: NKClientCertificateDelegate?) {
         setup(groupIdentifier: groupIdentifier, delegate: delegate, memoryCapacity: memoryCapacity, diskCapacity: diskCapacity, removeAllCachedResponses: removeAllCachedResponses)
+
+        if let clientCertificateDelegate {
+            (nkCommonInstance.clientIdentityStore ?? clientIdentityStore)?.delegate = clientCertificateDelegate
+        }
 
         guard let clientIdentityStore, nkCommonInstance.clientIdentityStoreBox.set(clientIdentityStore) else { return }
 

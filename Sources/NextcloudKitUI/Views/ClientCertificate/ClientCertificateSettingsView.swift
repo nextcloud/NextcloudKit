@@ -127,6 +127,7 @@ public struct ClientCertificateSettingsView: View {
 
     private func remove() {
         do {
+            // Not handed over to other accounts on the server, or two accounts could pass it back and forth and never delete it.
             try store.unbind(account: account, deleteIdentity: true)
         } catch {
             errorMessage = error.localizedDescription

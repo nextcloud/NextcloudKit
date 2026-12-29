@@ -29,7 +29,7 @@ struct MTLSIntegrationTests {
         let serverURL = boundURL ?? server.url
         let account = "jane \(serverURL.absoluteString)"
 
-        nextcloudKit.setup(groupIdentifier: "test.\(UUID().uuidString)", delegate: delegate, clientIdentityStore: store)
+        nextcloudKit.setup(groupIdentifier: "test.\(UUID().uuidString)", delegate: delegate, clientIdentityStore: store, clientCertificateDelegate: nil)
         nextcloudKit.appendSession(account: account, urlBase: serverURL.absoluteString, user: "jane", userId: "jane", password: "secret", userAgent: "Test", groupIdentifier: "test")
 
         if let pkcs12 {
@@ -141,7 +141,7 @@ struct MTLSIntegrationTests {
         let nextcloudKit = NextcloudKit()
         let url = server.url.absoluteString
 
-        nextcloudKit.setup(groupIdentifier: "test.\(UUID().uuidString)", delegate: delegate, clientIdentityStore: store)
+        nextcloudKit.setup(groupIdentifier: "test.\(UUID().uuidString)", delegate: delegate, clientIdentityStore: store, clientCertificateDelegate: nil)
 
         // The server refuses the first account's certificate.
         for (account, pkcs12) in [("a \(url)", ClientCertificateFixtures.root), ("b \(url)", ClientCertificateFixtures.mtlsClient)] {
@@ -175,7 +175,7 @@ struct MTLSIntegrationTests {
         capabilities.termsOfService = true
         await NKCapabilities.shared.setCapabilities(for: account, capabilities: capabilities)
 
-        nextcloudKit.setup(groupIdentifier: group, delegate: delegate, clientIdentityStore: store)
+        nextcloudKit.setup(groupIdentifier: group, delegate: delegate, clientIdentityStore: store, clientCertificateDelegate: nil)
         nextcloudKit.appendSession(account: account, urlBase: server.url.absoluteString, user: "jane", userId: "jane", password: "secret", userAgent: "Test", groupIdentifier: group)
 
         let identity = try store.importPKCS12(ClientCertificateFixtures.mtlsClient, password: ClientCertificateFixtures.password)
