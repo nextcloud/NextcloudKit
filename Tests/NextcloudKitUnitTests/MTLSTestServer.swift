@@ -82,52 +82,17 @@ final class MTLSTestServer: @unchecked Sendable {
             Self.serve(connection, response: response, queue: queue)
         }
 
-        port = try await start(on: queue)
+        listener.start(queue: queue)
+
+        while listener.state != .ready {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+
+        port = listener.port?.rawValue ?? 0
     }
 
     deinit {
         listener.cancel()
-    }
-
-    private func start(on queue: DispatchQueue) async throws -> UInt16 {
-        let resumed = NSLock()
-        var didResume = false
-
-        return try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<UInt16, Error>) in
-            let resume: (Result<UInt16, Error>) -> Void = { result in
-                let first = resumed.withLock {
-                    defer { didResume = true }
-
-                    return didResume == false
-                }
-
-                if first {
-                    continuation.resume(with: result)
-                }
-            }
-
-            listener.stateUpdateHandler = { [listener] state in
-                switch state {
-                case .ready:
-                    if let port = listener.port?.rawValue {
-                        resume(.success(port))
-                    } else {
-                        resume(.failure(POSIXError(.EADDRNOTAVAIL)))
-                    }
-
-                case .failed(let error):
-                    resume(.failure(error))
-
-                case .cancelled:
-                    resume(.failure(CancellationError()))
-
-                default:
-                    break
-                }
-            }
-
-            listener.start(queue: queue)
-        }
     }
 
     /// Accepts any chain that ends at one of `roots`.

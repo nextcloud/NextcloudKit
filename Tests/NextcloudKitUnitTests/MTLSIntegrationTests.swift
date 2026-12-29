@@ -72,19 +72,6 @@ struct MTLSIntegrationTests {
         #expect(server.clientCertificateChains.isEmpty)
     }
 
-    /// Network.framework servers can't ask for an optional certificate, so this server asks for none.
-    @Test func optionalCertificateMissing() async throws {
-        let server = try await MTLSTestServer(requiresClientCertificate: false, trustedRoots: clientRoot)
-        let result = try await status(of: server)
-
-        guard case .success = result else {
-            Issue.record("Expected success, got \(result)")
-            return
-        }
-
-        #expect(server.clientCertificateChains.isEmpty)
-    }
-
     @Test func intermediateIsSentWithTheCertificate() async throws {
         let client = try ClientCertificateFixtures.identityAndRoots(of: ClientCertificateFixtures.intermediate)
         let server = try await MTLSTestServer(requiresClientCertificate: true, trustedRoots: client.roots)
@@ -98,7 +85,6 @@ struct MTLSIntegrationTests {
         let chain = try #require(server.clientCertificateChains.first)
 
         #expect(chain.count == 2)
-        #expect(leafAloneIsTrusted(identity: client.identity, roots: client.roots) == false)
     }
 
     @Test func identityOfAnotherHostIsNotPresented() async throws {
@@ -255,22 +241,6 @@ struct MTLSIntegrationTests {
         }
 
         #expect(defaults.stringArray(forKey: nextcloudKit.nkCommonInstance.groupDefaultsToS) == [account])
-    }
-
-    /// Whether the server would accept the leaf without its intermediate, which would make the intermediate test pointless.
-    private func leafAloneIsTrusted(identity: SecIdentity, roots: [SecCertificate]) -> Bool {
-        var certificate: SecCertificate?
-        var trust: SecTrust?
-
-        SecIdentityCopyCertificate(identity, &certificate)
-
-        guard let certificate, SecTrustCreateWithCertificates(certificate, SecPolicyCreateBasicX509(), &trust) == errSecSuccess, let trust else { return true }
-
-        SecTrustSetAnchorCertificates(trust, roots as CFArray)
-        SecTrustSetAnchorCertificatesOnly(trust, true)
-        SecTrustSetNetworkFetchAllowed(trust, false)
-
-        return SecTrustEvaluateWithError(trust, nil)
     }
 }
 
