@@ -198,7 +198,7 @@ open class NextcloudKit: @unchecked Sendable {
                 NKRetiringSessions.shared.retire(session.sessionData, account: account)
                 NKRetiringSessions.shared.retire(session.sessionDataNoCache)
 
-                return NKSession(resetting: session, nkCommonInstance: nkCommonInstance)
+                return session.reset(nkCommonInstance: nkCommonInstance)
             }
         }
     }

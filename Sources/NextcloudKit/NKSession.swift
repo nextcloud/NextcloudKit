@@ -18,8 +18,8 @@ public struct NKSession: Sendable {
     public let httpMaximumConnectionsPerHostInUpload: Int
     public let dav: String = "remote.php/dav"
     public var sharedCookieStorage = ""
-    public let sessionData: Alamofire.Session
-    public let sessionDataNoCache: Alamofire.Session
+    public internal(set) var sessionData: Alamofire.Session
+    public internal(set) var sessionDataNoCache: Alamofire.Session
     public let sessionDownloadBackground: URLSession
     public let backgroundSessionDelegate: URLSessionDelegate?
     public let sessionUploadBackground: URLSession
@@ -162,35 +162,22 @@ public struct NKSession: Sendable {
     ///
     /// The session with new Alamofire sessions, so new connections and TLS handshakes are made. The background sessions can't be recreated and stay.
     ///
-    init(resetting session: NKSession, nkCommonInstance: NKCommon) {
-        self.urlBase = session.urlBase
-        self.user = session.user
-        self.userId = session.userId
-        self.password = session.password
-        self.account = session.account
-        self.userAgent = session.userAgent
-        self.groupIdentifier = session.groupIdentifier
-        self.httpMaximumConnectionsPerHost = session.httpMaximumConnectionsPerHost
-        self.httpMaximumConnectionsPerHostInDownload = session.httpMaximumConnectionsPerHostInDownload
-        self.httpMaximumConnectionsPerHostInUpload = session.httpMaximumConnectionsPerHostInUpload
-        self.sharedCookieStorage = session.sharedCookieStorage
-        self.backgroundSessionDelegate = session.backgroundSessionDelegate
-        self.extensionSessionDelegate = session.extensionSessionDelegate
-        self.sessionDownloadBackground = session.sessionDownloadBackground
-        self.sessionUploadBackground = session.sessionUploadBackground
-        self.sessionUploadBackgroundWWan = session.sessionUploadBackgroundWWan
-        self.sessionData = Self.makeSessionData(nkCommonInstance: nkCommonInstance,
-                                                account: session.account,
-                                                cachePolicy: .useProtocolCachePolicy,
-                                                usesMultipath: true,
-                                                httpMaximumConnectionsPerHost: session.httpMaximumConnectionsPerHost,
-                                                sharedCookieStorage: session.sharedCookieStorage)
-        self.sessionDataNoCache = Self.makeSessionData(nkCommonInstance: nkCommonInstance,
-                                                       account: session.account,
-                                                       cachePolicy: .reloadIgnoringLocalAndRemoteCacheData,
-                                                       usesMultipath: false,
-                                                       httpMaximumConnectionsPerHost: session.httpMaximumConnectionsPerHost,
-                                                       sharedCookieStorage: session.sharedCookieStorage)
+    func reset(nkCommonInstance: NKCommon) -> NKSession {
+        var session = self
+        session.sessionData = Self.makeSessionData(nkCommonInstance: nkCommonInstance,
+                                                   account: account,
+                                                   cachePolicy: .useProtocolCachePolicy,
+                                                   usesMultipath: true,
+                                                   httpMaximumConnectionsPerHost: httpMaximumConnectionsPerHost,
+                                                   sharedCookieStorage: sharedCookieStorage)
+        session.sessionDataNoCache = Self.makeSessionData(nkCommonInstance: nkCommonInstance,
+                                                          account: account,
+                                                          cachePolicy: .reloadIgnoringLocalAndRemoteCacheData,
+                                                          usesMultipath: false,
+                                                          httpMaximumConnectionsPerHost: httpMaximumConnectionsPerHost,
+                                                          sharedCookieStorage: sharedCookieStorage)
+
+        return session
     }
 
     private static func makeSessionData(nkCommonInstance: NKCommon,
