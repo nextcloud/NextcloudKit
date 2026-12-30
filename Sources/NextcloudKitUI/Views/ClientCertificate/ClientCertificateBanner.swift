@@ -215,7 +215,14 @@ public final class ClientCertificateBanner {
     }
 
     private func pause(in windowScene: UIWindowScene, presenting viewController: UIViewController?) {
-        startPause(account: delegate?.activeAccount(in: windowScene), generation: store?.generation, presenting: viewController, sceneID: ObjectIdentifier(windowScene))
+        let sceneID = ObjectIdentifier(windowScene)
+
+        // The user didn't close it, so another 403 may show it again afterwards.
+        if isShown(in: windowScene), let account = scenes[sceneID]?.shown?.account {
+            scenes[sceneID]?.refusedAccounts.remove(account)
+        }
+
+        startPause(account: delegate?.activeAccount(in: windowScene), generation: store?.generation, presenting: viewController, sceneID: sceneID)
         dismiss(in: windowScene)
     }
 
