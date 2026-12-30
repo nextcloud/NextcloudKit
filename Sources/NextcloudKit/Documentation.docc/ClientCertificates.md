@@ -78,7 +78,7 @@ The store is `NextcloudKit.shared.nkCommonInstance.clientIdentityStore`.
 - **Your own `URLSession`:** answer its challenges with `await NextcloudKit.shared.answer(challenge, account: account)`. It refuses self-signed servers unless you pass a `serverTrustEvaluator`. Create a new session when `store.generation` changed, as open connections keep the old certificate.
 - **Web views:** answer their challenges the same way, in `webView(_:respondTo:)`. Call `store.allowEditorHosts(of:capabilities:forAccount:)` before opening an editor, which may run on another host.
 - **Your own login screen:** call `store.finishAccountRemovals()` when it opens. Show `ClientCertificateImportView`, then call `store.setLoginAttempt(_:hosts:)` and repeat the request. Create an `AddAccountContext(serverURL:)` to bind the certificate.
-- **The server revoked the app password:** call `NextcloudKit.shared.accountRemoved(account, identity: .keepForServer)`, so logging in again needs no import.
+- **The server revoked the app password:** call `NextcloudKit.shared.accountRemoved(account, identity: .keepForServer)`, so logging in again needs no import. Then call `ClientCertificateBanner.shared.dismiss(account:)`, as its banner may still be up.
 - **Remote wipe:** call `NextcloudKit.shared.accountRemoved(account, identity: .deferred)`, confirm the wipe to the server, then call `NextcloudKit.shared.accountRemoved(account)`. Keep the account's session until then.
 - **App reset, and the first launch after an install:** call `store.removeAll()`, as keychain items outlive the app.
 
