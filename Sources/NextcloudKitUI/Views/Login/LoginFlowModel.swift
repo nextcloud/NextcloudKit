@@ -243,16 +243,11 @@ final class LoginFlowModel: QRCodeParsing, URLSanitizing {
     }
 
     private func makeLoginWebPage(_ url: URL) -> WebLoginModel {
-        let store = clientIdentityStore
         let serverTrustEvaluator = configuration.serverTrustEvaluator
 
         // Safari's user agent, since identity providers may refuse web views.
         return WebLoginModel(url: url, callbackScheme: configuration.loginURLScheme, userAgent: nil, sendsAPIHeader: false) { challenge in
-            guard let store else { return (.performDefaultHandling, nil) }
-
-            let answer = store.answer(challenge, account: nil, serverTrustEvaluator: serverTrustEvaluator)
-
-            return (answer.disposition, answer.credential)
+            await NextcloudKit.shared.answer(challenge, account: nil, serverTrustEvaluator: serverTrustEvaluator)
         } onCallback: { [weak self] callbackURL in
             self?.loginWebPageDidReachCallback(callbackURL)
         }

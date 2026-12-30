@@ -16,7 +16,7 @@ import UIKit
 @MainActor
 @Observable
 final class WebLoginModel: NSObject, Identifiable, WKNavigationDelegate {
-    typealias ChallengeHandler = @MainActor (URLAuthenticationChallenge) -> (URLSession.AuthChallengeDisposition, URLCredential?)
+    typealias ChallengeHandler = @MainActor (URLAuthenticationChallenge) async -> (URLSession.AuthChallengeDisposition, URLCredential?)
 
     ///
     /// What happens to a page load the web view is about to start.
@@ -281,14 +281,8 @@ final class WebLoginModel: NSObject, Identifiable, WKNavigationDelegate {
         showLoadError(error)
     }
 
-    func webView(_ webView: WKWebView, didReceive challenge: URLAuthenticationChallenge, completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
-        guard let challengeHandler else {
-            completionHandler(.performDefaultHandling, nil)
-            return
-        }
-
-        let (disposition, credential) = challengeHandler(challenge)
-        completionHandler(disposition, credential)
+    func webView(_ webView: WKWebView, respondTo challenge: URLAuthenticationChallenge) async -> (URLSession.AuthChallengeDisposition, URLCredential?) {
+        await challengeHandler?(challenge) ?? (.performDefaultHandling, nil)
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
