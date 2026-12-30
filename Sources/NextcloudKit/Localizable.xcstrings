@@ -17219,7 +17219,7 @@
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "För många begäranden. Vänta en stund och försök igen."
+            "value" : "För många förfrågningar. Vänta en stund och försök igen."
           }
         },
         "sw" : {
