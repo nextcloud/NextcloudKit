@@ -9,7 +9,8 @@ import SwiftyJSON
 public extension NextcloudKit {
     ///
     /// Sends a WebDAV `LOCK` or `UNLOCK` request for a file on the server, depending on the `shouldLock` flag.
-    /// This is used to prevent or release concurrent edits on a file.
+    /// Set `Lock-Token` in `options.customHeader` to release only the matching WebDAV lock.
+    /// Without it, an unlock uses Nextcloud's user override.
     ///
     /// > Structured Concurrency: Use ``lockUnlockFileResult(serverUrlFileName:type:shouldLock:account:options:taskHandler:)`` for an `async` implementation which `throws`.
     ///
@@ -45,11 +46,16 @@ public extension NextcloudKit {
                 }
             }
 
-            headers.update(name: "X-User-Lock", value: "1")
-            let capabilities = await NKCapabilities.shared.getCapabilities(for: account)
-
-            if capabilities.filesLockTypes, let type {
-                headers.update(name: "X-User-Lock-Type", value: String(type.rawValue))
+            if !shouldLock, headers["Lock-Token"] != nil {
+                // The user override bypasses the server's token check.
+                headers.remove(name: "X-User-Lock")
+                headers.remove(name: "X-User-Lock-Type")
+            } else {
+                headers.update(name: "X-User-Lock", value: "1")
+                let capabilities = await NKCapabilities.shared.getCapabilities(for: account)
+                if capabilities.filesLockTypes, let type {
+                    headers.update(name: "X-User-Lock-Type", value: String(type.rawValue))
+                }
             }
 
             nkSession

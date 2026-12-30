@@ -7,6 +7,16 @@ import Testing
 
 @Suite("NKLock parsing")
 struct NKLockUnitTests {
+    @Test(arguments: ["files_lock/token", "opaquelocktoken:files_lock/token"])
+    func formatsDAVLockToken(token: String) {
+        #expect(NKLock.davTokenHeaderValue(token) == "<opaquelocktoken:files_lock/token>")
+    }
+
+    @Test(arguments: [nil, "", "opaquelocktoken:", "a b", "a\r\nb", "<token>", "(token)"] as [String?])
+    func rejectsInvalidDAVLockToken(token: String?) {
+        #expect(NKLock.davTokenHeaderValue(token) == nil)
+    }
+
     private func makeLockData(etagElement: String = "") -> Data {
         let xml = """
         <?xml version="1.0"?>
