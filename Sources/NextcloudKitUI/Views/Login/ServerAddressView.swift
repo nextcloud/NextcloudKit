@@ -41,7 +41,8 @@ public struct AddAccountContext: Sendable {
     }
 
     ///
-    /// Binds the client certificate the login presented to its account, if there was one. Call it once the account is stored.
+    /// Binds the client certificate the login presented to its account, if there was one. Call it once the account is stored,
+    /// or before its first request if the app may have had the account before.
     ///
     /// An account that already has a certificate keeps it, unless this login imported another one.
     /// An imported certificate that isn't bound is deleted after a day.

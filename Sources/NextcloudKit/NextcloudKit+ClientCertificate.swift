@@ -66,6 +66,23 @@ public extension NextcloudKit {
     }
 
     ///
+    /// Answers a challenge of the app's own web view or `URLSession`: a client certificate challenge with the account's certificate,
+    /// a server certificate the system doesn't trust through `serverTrustEvaluator`, and anything else with default handling.
+    ///
+    /// Until ``setup(groupIdentifier:delegate:memoryCapacity:diskCapacity:removeAllCachedResponses:clientIdentityStore:clientCertificateDelegate:)`` ran, every challenge gets default handling.
+    ///
+    /// - Parameters:
+    ///   - challenge: The challenge a `WKNavigationDelegate` or `URLSessionDelegate` got.
+    ///   - account: The account that is shown or used, if any.
+    ///   - serverTrustEvaluator: Whether to trust the server certificate of a host although the system doesn't. By default, none is.
+    ///
+    func answer(_ challenge: URLAuthenticationChallenge,
+                account: String?,
+                serverTrustEvaluator: (@Sendable (SecTrust, String) -> Bool)? = nil) async -> (disposition: URLSession.AuthChallengeDisposition, credential: URLCredential?) {
+        nkCommonInstance.clientIdentityStore?.answer(challenge, account: account, serverTrustEvaluator: serverTrustEvaluator) ?? (.performDefaultHandling, nil)
+    }
+
+    ///
     /// Starts new connections everywhere when the store changed since the last check, in this or another process.
     ///
     internal func resetSessionsIfClientIdentitiesChanged() {

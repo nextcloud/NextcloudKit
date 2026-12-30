@@ -61,9 +61,11 @@ The context is the fourth value `ServerAddressView` passes to your closure. A ce
 
 When the user logs in to an account the app already has, bind before that account's first request. Otherwise the request presents the old certificate, which may be why the user logs in again. The account keeps its certificate unless the login imported another one.
 
+When a request fails while your closure adds the account, throw its `NKError` itself. The login then offers the import and runs the closure again.
+
 Use the same `account` string as in `appendSession(account:…)` everywhere.
 
-**4. A settings entry.** `ClientCertificateSettingsView(account:serverURL:)` shows, replaces and removes an account's certificate. Push it onto a navigation stack.
+**4. A settings entry.** `ClientCertificateSettingsView(account:serverURL:)` shows, replaces and removes an account's certificate. Push it onto a navigation stack. The banner would cover it, so call `ClientCertificateBanner.shared.pause(in:)` when your settings open and `resume(in:)` when they close.
 
 ### What some apps need
 
@@ -71,11 +73,10 @@ The store is `NextcloudKit.shared.nkCommonInstance.clientIdentityStore`.
 
 - **Another keychain group:** certificates go to the first keychain access group in the entitlements, which the app and all extensions must share. Otherwise pass `clientIdentityStore: NKClientIdentityStore(accessGroup:groupIdentifier:)` to the setup, with a group they do share. Don't use a group that another app uses too: the keychain keeps one copy of a certificate per group, so apps that import the same one take it from each other, even with different namespaces.
 - **Your own LucidBanners:** don't show one while `ClientCertificateBanner.shared.isShown(in:)`, as it would replace the certificate banner.
-- **Settings the banner would cover:** call `ClientCertificateBanner.shared.pause(in:)` when they open and `resume(in:)` when they close.
 - **Several accounts:** call `ClientCertificateBanner.shared.dismissIfAccountChanged(in:)` after a window switched accounts.
 - **No NextcloudKitUI:** adopt `NKClientCertificateDelegate` and show the problems yourself.
-- **Your own `URLSession`:** answer its challenges with `store.answer(_:account:)`. Create a new session when `store.generation` changed, as open connections keep the old certificate.
-- **Web views:** answer their challenges with `store.answer(_:account:)` too. Call `store.allowEditorHosts(of:capabilities:forAccount:)` before opening an editor, which may run on another host.
+- **Your own `URLSession`:** answer its challenges with `await NextcloudKit.shared.answer(challenge, account: account)`. It refuses self-signed servers unless you pass a `serverTrustEvaluator`. Create a new session when `store.generation` changed, as open connections keep the old certificate.
+- **Web views:** answer their challenges the same way, in `webView(_:respondTo:)`. Call `store.allowEditorHosts(of:capabilities:forAccount:)` before opening an editor, which may run on another host.
 - **Your own login screen:** call `store.finishAccountRemovals()` when it opens. Show `ClientCertificateImportView`, then call `store.setLoginAttempt(_:hosts:)` and repeat the request. Create an `AddAccountContext(serverURL:)` to bind the certificate.
 - **The server revoked the app password:** call `NextcloudKit.shared.accountRemoved(account, identity: .keepForServer)`, so logging in again needs no import.
 - **Remote wipe:** call `NextcloudKit.shared.accountRemoved(account, identity: .deferred)`, confirm the wipe to the server, then call `NextcloudKit.shared.accountRemoved(account)`. Keep the account's session until then.

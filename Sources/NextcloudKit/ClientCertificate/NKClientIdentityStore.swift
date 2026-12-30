@@ -337,12 +337,11 @@ public final class NKClientIdentityStore: @unchecked Sendable {
     }
 
     ///
-    /// Answers a challenge of a web view or session: client certificates through ``resolve(_:account:)``,
-    /// server certificates the system doesn't trust through `serverTrustEvaluator`, and anything else with default handling.
+    /// See ``NextcloudKit/answer(_:account:serverTrustEvaluator:)``.
     ///
-    public func answer(_ challenge: URLAuthenticationChallenge,
-                       account: String?,
-                       serverTrustEvaluator: (@Sendable (SecTrust, String) -> Bool)? = nil) -> (disposition: URLSession.AuthChallengeDisposition, credential: URLCredential?) {
+    package func answer(_ challenge: URLAuthenticationChallenge,
+                        account: String?,
+                        serverTrustEvaluator: (@Sendable (SecTrust, String) -> Bool)? = nil) -> (disposition: URLSession.AuthChallengeDisposition, credential: URLCredential?) {
         let space = challenge.protectionSpace
 
         switch space.authenticationMethod {

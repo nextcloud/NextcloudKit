@@ -93,6 +93,20 @@ struct NextcloudKitClientCertificateTests {
         #expect(store.delegate === delegate)
     }
 
+    @Test func challengesOfTheAppsOwnSessionsAreAnswered() async throws {
+        let (store, _) = ClientCertificateFixtures.makeStore()
+        let john = try store.importPKCS12(ClientCertificateFixtures.root, password: ClientCertificateFixtures.password)
+
+        try store.bind(john.fingerprint, account: account, serverURL: serverURL)
+
+        let challenge = TestAuthenticationChallengeSender.challenge(host: "cloud.example.com")
+        let answer = await makeNextcloudKit(store: store).answer(challenge, account: account)
+        let withoutStore = await NextcloudKit().answer(challenge, account: account)
+
+        #expect(answer.credential?.identity != nil)
+        #expect(withoutStore.disposition == .performDefaultHandling)
+    }
+
     @Test func firstSessionFinishesAccountRemovals() throws {
         let (store, _) = ClientCertificateFixtures.makeStore()
         let identity = try store.importPKCS12(ClientCertificateFixtures.root, password: ClientCertificateFixtures.password)
