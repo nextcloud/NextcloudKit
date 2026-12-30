@@ -160,8 +160,18 @@ public final class NKBackground: NSObject, URLSessionTaskDelegate, URLSessionDel
         var uploadSession: URLSession?
         let groupDefaults = UserDefaults(suiteName: NextcloudKit.shared.nkCommonInstance.groupIdentifier)
 
-        guard FileManager.default.fileExists(atPath: fileNameLocalPath) else {
+        var isDirectory: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: fileNameLocalPath, isDirectory: &isDirectory), !isDirectory.boolValue else {
             return (nil, .urlError)
+        }
+
+        // A background session raises an Objective-C exception, which Swift cannot catch, when it
+        // cannot read the file. A file can exist and still be unreadable, for example while the
+        // device is locked, so open it once to find out and report an error instead of crashing.
+        do {
+            try FileHandle(forReadingFrom: URL(fileURLWithPath: fileNameLocalPath)).close()
+        } catch {
+            return (nil, NKError(error: error))
         }
 
         /// Check if error is in groupDefaults

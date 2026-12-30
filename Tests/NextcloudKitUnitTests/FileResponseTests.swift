@@ -223,6 +223,40 @@ struct FileResponseTests {
         )
     }
 
+    @Test
+    func readsBlurhashOfImages() async throws {
+        let files = await parse("""
+        <d:multistatus xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns" xmlns:nc="http://nextcloud.org/ns">
+          <d:response>
+            <d:href>/remote.php/dav/files/user/photo.jpg</d:href>
+            <d:propstat>
+              <d:prop>
+                <oc:id>00000042instance</oc:id>
+                <nc:metadata-blurhash>LEHV6nWB2yk8pyo0adR*.7kCMdnj</nc:metadata-blurhash>
+              </d:prop>
+              <d:status>HTTP/1.1 200 OK</d:status>
+            </d:propstat>
+          </d:response>
+          <d:response>
+            <d:href>/remote.php/dav/files/user/video.mov</d:href>
+            <d:propstat>
+              <d:prop><oc:id>00000043instance</oc:id></d:prop>
+              <d:status>HTTP/1.1 200 OK</d:status>
+            </d:propstat>
+            <d:propstat>
+              <d:prop><nc:metadata-blurhash/></d:prop>
+              <d:status>HTTP/1.1 404 Not Found</d:status>
+            </d:propstat>
+          </d:response>
+        </d:multistatus>
+        """)
+
+        #expect(files.count == 2)
+        #expect(files.first?.blurhash == "LEHV6nWB2yk8pyo0adR*.7kCMdnj")
+        // The server has no BlurHash for videos, and for images it has not processed yet.
+        #expect(files.last?.blurhash == nil)
+    }
+
     private func parse(_ xml: String) async -> [NKFile] {
         let common = NKCommon()
         return await NKDataFileXML(nkCommonInstance: common).convertDataFile(

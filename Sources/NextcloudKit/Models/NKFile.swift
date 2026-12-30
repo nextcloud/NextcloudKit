@@ -83,6 +83,10 @@ public struct NKFile: Sendable {
     }
     public var exifPhotos: [[String: String?]]
     public var placePhotos: String?
+    /// A BlurHash (https://blurha.sh): a short string that decodes to a blurred picture of the image,
+    /// to show while its preview loads. The server makes it for images only, in a background job,
+    /// since Nextcloud 29: `nil` when it has none.
+    public var blurhash: String?
     public var typeIdentifier: String
 
     public init(
@@ -147,6 +151,7 @@ public struct NKFile: Sendable {
         datePhotosOriginal: Date? = nil,
         exifPhotos: [[String : String?]] = .init(),
         placePhotos: String? = nil,
+        blurhash: String? = nil,
         typeIdentifier: String = "") {
 
             self.account = account
@@ -210,6 +215,7 @@ public struct NKFile: Sendable {
             self.datePhotosOriginal = datePhotosOriginal
             self.exifPhotos = exifPhotos
             self.placePhotos = placePhotos
+            self.blurhash = blurhash
             self.typeIdentifier = typeIdentifier
     }
 }

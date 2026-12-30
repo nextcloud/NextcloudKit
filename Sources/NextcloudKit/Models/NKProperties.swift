@@ -59,6 +59,8 @@ public enum NKProperties: String, CaseIterable {
     case metadataphotoplace = "<metadata-photos-place xmlns=\"http://nextcloud.org/ns\"/>"
     case metadataphotossize = "<metadata-photos-size xmlns=\"http://nextcloud.org/ns\"/>"
     case metadatafileslivephoto = "<metadata-files-live-photo xmlns=\"http://nextcloud.org/ns\"/>"
+    /// The BlurHash of an image, made by the server since Nextcloud 29.
+    case metadatablurhash = "<metadata-blurhash xmlns=\"http://nextcloud.org/ns\"/>"
     case hidden = "<hidden xmlns=\"http://nextcloud.org/ns\"/>"
     /// open-collaboration-services.org
     case sharepermissionscollaboration = "<share-permissions xmlns=\"http://open-collaboration-services.org/ns\"/>"
