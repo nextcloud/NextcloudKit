@@ -206,6 +206,7 @@ NextcloudKit covers the server side of [end-to-end encryption](https://github.co
 | File types | Type class and icon of a file, from its MIME type, extension and type identifier | [`TypeIdentifiers/NKFilePropertyResolver.swift`](Sources/NextcloudKit/TypeIdentifiers/NKFilePropertyResolver.swift), [`TypeIdentifiers/NKTypeIdentifiers.swift`](Sources/NextcloudKit/TypeIdentifiers/NKTypeIdentifiers.swift) |
 | Sessions and requests | Several accounts at once, per-request options (headers, timeout, queue, pagination), cancellable searches with `NKOperationHandle` | [`NKSession.swift`](Sources/NextcloudKit/NKSession.swift), [`NKRequestOptions.swift`](Sources/NextcloudKit/NKRequestOptions.swift), [`NKOperationHandle.swift`](Sources/NextcloudKit/NKOperationHandle.swift) |
 | Events | Certificate challenges, network reachability and transfer progress through `NextcloudKitDelegate` | [`NKCommon.swift`](Sources/NextcloudKit/NKCommon.swift) |
+| Client certificates | Import, storage and presentation of certificates for servers with mTLS (iOS and visionOS), see the [guide](Sources/NextcloudKit/Documentation.docc/ClientCertificates.md) | [`ClientCertificate`](Sources/NextcloudKit/ClientCertificate) |
 | Shared accounts | `NKShareAccounts` stores and reads the accounts that Nextcloud apps on the device share through an app group, for one-tap login in other apps | [`Models/NKShareAccounts.swift`](Sources/NextcloudKit/Models/NKShareAccounts.swift) |
 | Custom requests | `generalWithEndpoint` calls any OCS or WebDAV endpoint that has no dedicated API, with the session's credentials | [`NextcloudKit+API.swift`](Sources/NextcloudKit/NextcloudKit+API.swift) |
 
@@ -217,6 +218,7 @@ NextcloudKit covers the server side of [end-to-end encryption](https://github.co
 | Unified sharing | `UnifiedShareListView`, `UnifiedShareEditView`, `CreateUnifiedShareTrigger` | Lists a file's shares and their recipients; creates and edits shares for invited people or anyone with the link, with permission presets or custom permissions and the share options the server defines (passwords, dates, choices, text) |
 | Onboarding | `OnboardingView`, `OnboardingFeature` | First-run screen with the app icon, a title, a list of features and a Continue button; adapts to Dynamic Type and Reduce Motion |
 | Account menu | `AccountButtonView`, `Account` | Toolbar button with a popover to switch between accounts, add one and open the settings |
+| Client certificates | `ClientCertificateBannerDelegate`, `ClientCertificateSettingsView` | Banner for a missing or refused certificate, with import, account switch and account removal; certificate page for the account settings. See the [guide](Sources/NextcloudKit/Documentation.docc/ClientCertificates.md) |
 | Building blocks | `FormDetailView`, `WebView`, `Image.appIcon` | A label and value row for forms; a `WKWebView` with a custom user agent, no stored website data and Safari inspection; the app's own icon |
 
 Sources: [`Sources/NextcloudKitUI`](Sources/NextcloudKitUI).

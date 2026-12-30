@@ -16,12 +16,25 @@ import SwiftyJSON
 final class NextcloudKitSessionDelegate: SessionDelegate, @unchecked Sendable {
     public let nkCommonInstance: NKCommon?
 
-    public init(fileManager: FileManager = .default, nkCommonInstance: NKCommon? = nil) {
+    /// The account whose client certificate comes first; `nil` for requests before login.
+    let account: String?
+
+    public init(fileManager: FileManager = .default, nkCommonInstance: NKCommon? = nil, account: String? = nil) {
         self.nkCommonInstance = nkCommonInstance
+        self.account = account
         super.init(fileManager: fileManager)
     }
 
     public func urlSession(_ session: URLSession, didReceive challenge: URLAuthenticationChallenge, completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
+        #if os(iOS) || os(visionOS)
+        if challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodClientCertificate,
+           let store = nkCommonInstance?.clientIdentityStore {
+            let resolution = store.resolve(challenge, account: account)
+            completionHandler(resolution.disposition, resolution.credential)
+            return
+        }
+        #endif
+
         if let nkCommon = self.nkCommonInstance,
            let delegate = nkCommon.delegate {
             delegate.authenticationChallenge(session, didReceive: challenge) { authChallengeDisposition, credential in

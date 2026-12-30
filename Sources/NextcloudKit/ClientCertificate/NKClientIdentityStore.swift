@@ -1,0 +1,441 @@
+// SPDX-FileCopyrightText: Nextcloud GmbH
+// SPDX-FileCopyrightText: 2026 Milen Pivchev
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#if os(iOS) || os(visionOS)
+
+import Foundation
+import Security
+
+///
+/// Keeps client certificates (identities) in the keychain and answers TLS client certificate challenges with them.
+///
+/// An identity is presented only to the host and port it's bound to: through an account, a host binding, a login attempt
+/// or the account's allowed hosts. Other hosts never see it.
+/// Every change bumps ``generation`` in the app group, so all processes start new connections.
+///
+public final class NKClientIdentityStore: @unchecked Sendable {
+    static let defaultNamespace = "com.nextcloud.mtls"
+
+    /// Login attempts, and imports never bound, are removed after this.
+    static let loginAttemptLifetime: TimeInterval = 24 * 60 * 60 // 24 h
+
+    enum Resolution {
+        case identity(NKClientIdentityCredential, fingerprint: String)
+        case none
+        case locked
+    }
+
+    let storage: NKClientIdentityStorage
+    let pendingRemovals: NKPendingAccountRemovals
+    private let generationKey: String
+    private let defaults: UserDefaults
+    private let now: @Sendable () -> Date
+    private let lock = NSRecursiveLock()
+    private var delegateStorage: NKClientCertificateDelegate?
+    private var allowedHosts: [String: Set<NKClientCertificateHost>] = [:]
+
+    /// The certificate authorities each host named at its last challenge in this process.
+    private var acceptedAuthorities: [NKClientCertificateHost: [Data]] = [:]
+
+    ///
+    /// - Parameters:
+    ///   - accessGroup: The keychain access group the app shares with its extensions. When `nil`, certificates go to the first group of the entitlements.
+    ///   - groupIdentifier: The app group in which ``generation`` is shared with the extensions.
+    ///   - namespace: Prefixes the store's keychain items and generation, so tests can use a store that never touches the app's own.
+    ///     It must not start with another store's namespace followed by `.identity.`, or that store's ``removeAll()`` and cleanup delete its identities.
+    ///     It doesn't separate stores that import the same certificate into one access group.
+    ///
+    public convenience init(accessGroup: String?, groupIdentifier: String? = nil, namespace: String = "com.nextcloud.mtls") {
+        self.init(keychain: NKSystemClientIdentityKeychain(accessGroup: accessGroup), groupIdentifier: groupIdentifier, namespace: namespace)
+    }
+
+    init(keychain: NKClientIdentityKeychain, groupIdentifier: String?, namespace: String = defaultNamespace, now: @escaping @Sendable () -> Date = { Date() }) {
+        let defaults = groupIdentifier.flatMap { UserDefaults(suiteName: $0) } ?? .standard
+
+        self.storage = NKClientIdentityStorage(keychain: keychain, namespace: namespace)
+        self.pendingRemovals = NKPendingAccountRemovals(defaults: defaults, key: namespace + ".pendingRemovals")
+        self.defaults = defaults
+        self.generationKey = namespace + ".generation"
+        self.now = now
+    }
+
+    #if DEBUG
+    /// A store whose identities and bindings live in memory, for tests of code that uses a store.
+    public static func inMemory() -> NKClientIdentityStore {
+        NKClientIdentityStore(keychain: NKInMemoryClientIdentityKeychain(), groupIdentifier: "test.\(UUID().uuidString)")
+    }
+    #endif
+
+    // MARK: - Delegate
+
+    ///
+    /// The app's side of client certificates, or `nil` in extensions.
+    ///
+    package internal(set) var delegate: NKClientCertificateDelegate? {
+        get {
+            lock.lock()
+            defer { lock.unlock() }
+
+            return delegateStorage
+        }
+        set {
+            lock.lock()
+            defer { lock.unlock() }
+
+            delegateStorage = newValue
+        }
+    }
+
+    // MARK: - Generation
+
+    ///
+    /// Changes by +1 whenever identities or bindings change, in any process of the app group. An increased number indicates that the old sessions must be replaced.
+    ///
+    public var generation: Int {
+        defaults.integer(forKey: generationKey)
+    }
+
+    private func didChange() {
+        defaults.set(generation &+ 1, forKey: generationKey)
+    }
+
+    // MARK: - Import
+
+    ///
+    /// Imports the identity of a PKCS #12 file with its intermediate certificates.
+    ///
+    /// Bind it with ``bind(_:account:serverURL:)`` or ``setLoginAttempt(_:hosts:)``. Identities never bound are removed after a day.
+    ///
+    @discardableResult
+    public func importPKCS12(_ data: Data, password: String) throws(NKClientIdentityError) -> NKClientIdentity {
+        let credential = try NKClientIdentityCredential(pkcs12: data, password: password)
+        let fingerprint = NKClientIdentity.fingerprint(of: credential.certificate)
+
+        lock.lock()
+        defer { lock.unlock() }
+
+        let stored = try storage.save(credential, fingerprint: fingerprint)
+        var bindings = try loadBindings()
+
+        if let index = bindings.loginAttempts.firstIndex(where: { $0.fingerprint == fingerprint }) {
+            bindings.loginAttempts[index].date = now()
+        } else if bindings.referencedFingerprints.contains(fingerprint) == false {
+            bindings.loginAttempts.append(.init(fingerprint: fingerprint, hosts: [], date: now()))
+        }
+
+        try saveAndRemoveUnusedIdentities(bindings)
+
+        return stored.clientIdentity
+    }
+
+    // MARK: - Bindings
+
+    ///
+    /// Presents the identity to the server's host and port for the account's requests.
+    ///
+    /// The account's previous identity is removed unless something else is still bound to it.
+    /// So are the identity kept for the host and the other login attempts on it, such as certificates the server rejected during the login.
+    ///
+    public func bind(_ fingerprint: String, account: String, serverURL: URL) throws(NKClientIdentityError) {
+        guard let host = NKClientCertificateHost(url: serverURL) else { throw .keychain(errSecParam) }
+
+        lock.lock()
+        defer { lock.unlock() }
+
+        var bindings = try loadBindings()
+        bindings.accounts[account] = .init(fingerprint: fingerprint, host: host.description)
+        bindings.loginAttempts.removeAll { $0.fingerprint == fingerprint || $0.hosts.contains(host.description) }
+
+        // shortcut: also drops a certificate kept for another account on this host, which then imports it again; keep the account with host bindings if that hurts.
+        bindings.hosts[host.description] = nil
+
+        try saveAndRemoveUnusedIdentities(bindings)
+    }
+
+    ///
+    /// Removes the account's binding.
+    ///
+    /// - Parameter deleteIdentity: Whether the identity is deleted, unless something else is still bound to it.
+    ///   When `false`, it stays bound to the account's host, so logging in again needs no import, e.g. after the server revoked the account's password.
+    ///
+    package func unbind(account: String, deleteIdentity: Bool) throws(NKClientIdentityError) {
+        lock.lock()
+        defer { lock.unlock() }
+
+        var bindings = try loadBindings()
+
+        guard let binding = bindings.accounts.removeValue(forKey: account) else { return }
+
+        if deleteIdentity == false {
+            bindings.hosts[binding.host] = binding.fingerprint
+        }
+
+        allowedHosts[account] = nil
+
+        try saveAndRemoveUnusedIdentities(bindings)
+    }
+
+    ///
+    /// Presents the identity to these hosts for requests of no account during a login: the entered address, the login page, the poll endpoint and the server it returns.
+    ///
+    /// Calling it again for the same identity adds hosts. Bind the identity once the account exists; the attempt is removed after a day otherwise.
+    /// Other login attempts and the identity kept for these hosts no longer go to them, so the certificate just imported is the one presented.
+    ///
+    public func setLoginAttempt(_ fingerprint: String, hosts: [URL]) throws(NKClientIdentityError) {
+        let keys = hosts.compactMap { NKClientCertificateHost(url: $0)?.description }
+
+        lock.lock()
+        defer { lock.unlock() }
+
+        var bindings = try loadBindings()
+
+        // Attempts left without hosts held certificates this one replaces, so they go.
+        bindings.loginAttempts = bindings.loginAttempts.compactMap { attempt in
+            guard attempt.fingerprint != fingerprint, attempt.hosts.contains(where: keys.contains) else { return attempt }
+
+            var attempt = attempt
+            attempt.hosts.removeAll { keys.contains($0) }
+
+            return attempt.hosts.isEmpty ? nil : attempt
+        }
+
+        for key in keys where bindings.hosts[key] != fingerprint {
+            bindings.hosts[key] = nil
+        }
+
+        let index = bindings.loginAttempts.firstIndex { $0.fingerprint == fingerprint } ?? {
+            bindings.loginAttempts.append(.init(fingerprint: fingerprint, hosts: [], date: now()))
+            return bindings.loginAttempts.count - 1
+        }()
+
+        for key in keys where bindings.loginAttempts[index].hosts.contains(key) == false {
+            bindings.loginAttempts[index].hosts.append(key)
+        }
+
+        bindings.loginAttempts[index].date = now()
+
+        try saveAndRemoveUnusedIdentities(bindings)
+    }
+
+    ///
+    /// Whether the identity was imported for a login to this server that isn't finished.
+    ///
+    package func isLoginAttempt(_ fingerprint: String, for serverURL: URL) -> Bool {
+        guard let host = NKClientCertificateHost(url: serverURL) else { return false }
+
+        lock.lock()
+        defer { lock.unlock() }
+
+        return (try? loadBindings())?.loginAttempts.contains { $0.fingerprint == fingerprint && $0.hosts.contains(host.description) } ?? false
+    }
+
+    ///
+    /// Also presents the account's identity to these hosts in this process, e.g. to the document server of Nextcloud Office.
+    ///
+    public func setAllowedHosts(_ urls: [URL], forAccount account: String) {
+        lock.lock()
+        defer { lock.unlock() }
+
+        allowedHosts[account] = Set(urls.compactMap { NKClientCertificateHost(url: $0) })
+    }
+
+    ///
+    /// Also presents the account's identity to the editor at `link` and to the account's Nextcloud Office servers (Collabora only, see `richDocumentsServers`), which may be hosted elsewhere.
+    ///
+    public func allowEditorHosts(of link: URL, capabilities: NKCapabilities.Capabilities?, forAccount account: String) {
+        setAllowedHosts([link] + (capabilities?.richDocumentsServers ?? []), forAccount: account)
+    }
+
+    // MARK: - Removal
+
+    ///
+    /// Deletes the identities nothing is bound to any more, e.g. of a login that was never finished.
+    ///
+    func removeUnusedIdentities() throws(NKClientIdentityError) {
+        lock.lock()
+        defer { lock.unlock() }
+
+        try storage.deleteIdentities(notIn: loadBindings())
+    }
+
+    ///
+    /// Deletes every identity and binding of the store, e.g. when the app is reset.
+    ///
+    public func removeAll() throws(NKClientIdentityError) {
+        lock.lock()
+        defer { lock.unlock() }
+
+        try storage.removeAll()
+        allowedHosts.removeAll()
+        didChange()
+    }
+
+    // MARK: - Queries
+
+    ///
+    /// The identity bound to the account.
+    ///
+    public func identity(forAccount account: String) -> NKClientIdentity? {
+        lock.lock()
+        defer { lock.unlock() }
+
+        guard let binding = try? loadBindings().accounts[account] else { return nil }
+
+        return try? storage.credential(fingerprint: binding.fingerprint)?.clientIdentity
+    }
+
+    ///
+    /// The identity a challenge from this server's host would be answered with, going by the certificate authorities it named last.
+    ///
+    public func identity(for url: URL, account: String? = nil) -> NKClientIdentity? {
+        guard let host = NKClientCertificateHost(url: url), case .identity(let credential, _) = resolution(for: host, distinguishedNames: nil, account: account) else { return nil }
+
+        return credential.clientIdentity
+    }
+
+    public func identity(fingerprint: String) -> NKClientIdentity? {
+        lock.lock()
+        defer { lock.unlock() }
+
+        return try? storage.credential(fingerprint: fingerprint)?.clientIdentity
+    }
+
+    // MARK: - Challenges
+
+    ///
+    /// Answers a client certificate challenge with the identity bound to its host and port, or with default handling when there is none.
+    ///
+    /// The account's own identity comes first, or else the one imported for a login, whatever certificate authorities the server names.
+    /// Those authorities choose among the host bindings and other accounts on the host. A locked keychain cancels the challenge rather than continuing without a certificate.
+    ///
+    public func resolve(_ challenge: URLAuthenticationChallenge, account: String?) -> (disposition: URLSession.AuthChallengeDisposition, credential: URLCredential?) {
+        let space = challenge.protectionSpace
+
+        guard space.authenticationMethod == NSURLAuthenticationMethodClientCertificate else { return (.performDefaultHandling, nil) }
+
+        let host = NKClientCertificateHost(host: space.host, port: space.port)
+
+        switch resolution(for: host, distinguishedNames: space.distinguishedNames ?? [], account: account) {
+        case .identity(let credential, let fingerprint):
+            NKClientCertificateChallengeLog.shared.recordChallenge(host: host, presentedFingerprint: fingerprint)
+
+            let intermediates = credential.intermediates.isEmpty ? nil : credential.intermediates
+
+            return (.useCredential, URLCredential(identity: credential.identity, certificates: intermediates, persistence: .forSession))
+
+        case .none:
+            NKClientCertificateChallengeLog.shared.recordChallenge(host: host, presentedFingerprint: nil)
+
+            return (.performDefaultHandling, nil)
+
+        case .locked:
+            nkLog(error: "The keychain is locked, cancelling the client certificate challenge of \(host)")
+
+            return (.cancelAuthenticationChallenge, nil)
+        }
+    }
+
+    ///
+    /// See ``NextcloudKit/answer(_:account:serverTrustEvaluator:)``.
+    ///
+    package func answer(_ challenge: URLAuthenticationChallenge,
+                        account: String?,
+                        serverTrustEvaluator: (@Sendable (SecTrust, String) -> Bool)? = nil) -> (disposition: URLSession.AuthChallengeDisposition, credential: URLCredential?) {
+        let space = challenge.protectionSpace
+
+        switch space.authenticationMethod {
+        case NSURLAuthenticationMethodClientCertificate:
+            return resolve(challenge, account: account)
+
+        case NSURLAuthenticationMethodServerTrust:
+            guard let serverTrustEvaluator, let trust = space.serverTrust, SecTrustEvaluateWithError(trust, nil) == false else {
+                return (.performDefaultHandling, nil)
+            }
+
+            guard serverTrustEvaluator(trust, space.host) else { return (.cancelAuthenticationChallenge, nil) }
+
+            return (.useCredential, URLCredential(trust: trust))
+
+        default:
+            return (.performDefaultHandling, nil)
+        }
+    }
+
+    ///
+    /// - Parameter distinguishedNames: The certificate authorities a challenge names, or `nil` for those the host named last.
+    ///
+    func resolution(for host: NKClientCertificateHost, distinguishedNames: [Data]?, account: String?) -> Resolution {
+        lock.lock()
+        defer { lock.unlock() }
+
+        let distinguishedNames = distinguishedNames ?? acceptedAuthorities[host] ?? []
+        acceptedAuthorities[host] = distinguishedNames
+
+        let bindings: NKClientIdentityBindings
+
+        do {
+            bindings = try loadBindings()
+        } catch {
+            return error.isKeychainLocked ? .locked : .none
+        }
+
+        let candidates = bindings.candidates(for: host, account: account, allowedHosts: account.flatMap { allowedHosts[$0] } ?? [])
+
+        // The user picked these for the account or the login, so another account's certificate must not replace them.
+        let own = account.flatMap { bindings.accounts[$0]?.fingerprint }
+        let imported = bindings.loginAttempts.filter { $0.hosts.contains(host.description) }.max { $0.date < $1.date }?.fingerprint
+        let chosen = candidates.first { $0 == own || $0 == imported }
+        var fallback: Resolution?
+
+        for fingerprint in candidates {
+            let credential: NKClientIdentityCredential?
+
+            do {
+                credential = try storage.credential(fingerprint: fingerprint)
+            } catch {
+                if error.isKeychainLocked {
+                    return .locked
+                }
+
+                continue
+            }
+
+            guard let credential else { continue }
+
+            let resolution = Resolution.identity(credential, fingerprint: fingerprint)
+
+            if fingerprint == chosen || distinguishedNames.isEmpty || credential.issuerNames.contains(where: distinguishedNames.contains) {
+                return resolution
+            }
+
+            fallback = fallback ?? resolution
+        }
+
+        return fallback ?? .none
+    }
+
+    // MARK: - Storage
+
+    ///
+    /// The bindings without expired login attempts.
+    ///
+    func loadBindings() throws(NKClientIdentityError) -> NKClientIdentityBindings {
+        var bindings = try storage.loadBindings()
+        let oldest = now().addingTimeInterval(-Self.loginAttemptLifetime)
+        bindings.loginAttempts.removeAll { $0.date < oldest }
+
+        return bindings
+    }
+
+    ///
+    /// Saves the bindings, which starts sessions over, then deletes the identities nothing is bound to.
+    ///
+    private func saveAndRemoveUnusedIdentities(_ bindings: NKClientIdentityBindings) throws(NKClientIdentityError) {
+        try storage.saveBindings(bindings)
+        didChange()
+        try storage.deleteIdentities(notIn: bindings)
+    }
+}
+
+#endif

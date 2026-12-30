@@ -5,12 +5,11 @@
 import SwiftUI
 
 ///
-/// The sign-up page of a provider. It closes by itself once the sign-up reached the login callback URL.
+/// The login page of a server or the sign-up page of a provider. It closes once the login or sign-up is done.
 ///
-struct ProviderSignUpView: View {
-    let model: ProviderSignUpModel
-
-    @Environment(\.dismiss) private var dismiss
+struct WebLoginPage: View {
+    let model: WebLoginModel
+    let onCancel: () -> Void
 
     var body: some View {
         NavigationStack {
@@ -37,7 +36,7 @@ struct ProviderSignUpView: View {
                     Button(String(localized: "Retry", bundle: .module)) {
                         model.retry()
                     }
-                    .accessibilityIdentifier("retryProviderSignUp")
+                    .accessibilityIdentifier("retryWebLogin")
                 }
                 .background(Color(uiColor: .systemBackground))
             } else if model.isLoading {
@@ -50,11 +49,11 @@ struct ProviderSignUpView: View {
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button {
-                    dismiss()
+                    onCancel()
                 } label: {
                     Text("Cancel", bundle: .module, comment: "Button label")
                 }
-                .accessibilityIdentifier("cancelProviderSignUp")
+                .accessibilityIdentifier("cancelWebLogin")
             }
         }
     }

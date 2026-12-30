@@ -255,10 +255,12 @@ public extension NextcloudKit {
     ///
     /// Parameters:
     /// - serverUrl: The base URL of the Nextcloud server (e.g., https://cloud.example.com).
+    /// - account: The account whose client certificate is presented, and to which a problem with it is reported; `nil` during a login.
     /// - options: Optional request configuration (e.g., headers, queue, etc.).
     /// - taskHandler: Callback for the underlying URLSessionTask.
     /// - completion: Returns the raw response and a `ServerInfoResult` containing server status information or an error.
     func getServerStatus(serverUrl: String,
+                         account: String? = nil,
                          options: NKRequestOptions = NKRequestOptions(),
                          taskHandler: @escaping (_ task: URLSessionTask) -> Void = { _ in },
                          completion: @escaping (_ responseData: AFDataResponse<Data>?, ServerInfoResult) -> Void) {
@@ -271,13 +273,18 @@ public extension NextcloudKit {
             headers = [HTTPHeader.userAgent(userAgent)]
         }
 
-        unauthorizedSession.request(url, method: .get, encoding: URLEncoding.default, headers: headers).validate(statusCode: 200..<300).onURLSessionTaskCreation { task in
+        unauthorizedSession(presentingCertificateOf: account).request(url, method: .get, encoding: URLEncoding.default, headers: headers).validate(statusCode: 200..<300).onURLSessionTaskCreation { task in
             task.taskDescription = options.taskDescription
             taskHandler(task)
         }.responseData(queue: self.nkCommonInstance.responseQueue) { response in
             switch response.result {
             case .failure(let error):
                 let error = NKError(error: error, afResponse: response, responseData: response.data)
+
+                #if os(iOS) || os(visionOS)
+                self.reportClientCertificateProblem(error, account: account)
+                #endif
+
                 return options.queue.async { completion(response, ServerInfoResult.failure(error)) }
             case .success(let jsonData):
                 let json = JSON(jsonData)
@@ -314,10 +321,12 @@ public extension NextcloudKit {
     /// Asynchronously retrieves the status information of a Nextcloud server.
     /// - Parameters:
     ///   - serverUrl: The server's base URL (e.g., https://cloud.example.com).
+    ///   - account: The account whose client certificate is presented; `nil` during a login.
     ///   - options: Optional request configuration (e.g., version, queue, headers).
     ///   - taskHandler: Optional callback to monitor the underlying URLSessionTask.
     /// - Returns: A tuple containing the AFDataResponse and the ServerInfoResult.
     func getServerStatusAsync(serverUrl: String,
+                              account: String? = nil,
                               options: NKRequestOptions = NKRequestOptions(),
                               taskHandler: @escaping (_ task: URLSessionTask) -> Void = { _ in }
     ) async -> (
@@ -326,6 +335,7 @@ public extension NextcloudKit {
     ) {
         await withCheckedContinuation { continuation in
             getServerStatus(serverUrl: serverUrl,
+                            account: account,
                             options: options,
                             taskHandler: taskHandler) { responseData, result in
                 continuation.resume(returning: (
@@ -1064,7 +1074,7 @@ public extension NextcloudKit {
             headers.add(.userAgent(userAgent))
         }
 
-        unauthorizedSession.request(url, method: .post, parameters: parameters, encoding: URLEncoding.default, headers: headers).validate(statusCode: 200..<300).onURLSessionTaskCreation { task in
+        unauthorizedSession(presentingCertificateOf: account).request(url, method: .post, parameters: parameters, encoding: URLEncoding.default, headers: headers).validate(statusCode: 200..<300).onURLSessionTaskCreation { task in
             task.taskDescription = options.taskDescription
             taskHandler(task)
         }.responseData(queue: self.nkCommonInstance.responseQueue) { response in
@@ -1141,7 +1151,7 @@ public extension NextcloudKit {
             headers.add(.userAgent(userAgent))
         }
 
-        unauthorizedSession.request(url, method: .post, parameters: parameters, encoding: URLEncoding.default, headers: headers).validate(statusCode: 200..<300).onURLSessionTaskCreation { task in
+        unauthorizedSession(presentingCertificateOf: account).request(url, method: .post, parameters: parameters, encoding: URLEncoding.default, headers: headers).validate(statusCode: 200..<300).onURLSessionTaskCreation { task in
             task.taskDescription = options.taskDescription
             taskHandler(task)
         }.responseData(queue: self.nkCommonInstance.responseQueue) { response in

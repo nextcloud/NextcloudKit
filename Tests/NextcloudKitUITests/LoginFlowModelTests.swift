@@ -33,7 +33,7 @@ struct LoginFlowModelTests {
     private let loginCode = "nc://login/user:jane&password:secret&server:https://cloud.example.com"
 
     private func makeModel(configuration: LoginFlowConfiguration = LoginFlowConfiguration(), recorder: Recorder) -> LoginFlowModel {
-        let model = LoginFlowModel(userAgent: nil, configuration: configuration) { host, name, password in
+        let model = LoginFlowModel(userAgent: nil, configuration: configuration) { host, name, password, _ in
             recorder.isActiveDuringAddAccount = recorder.model?.isActive
             recorder.isAddingAccountDuringAddAccount = recorder.model?.isAddingAccount
             recorder.isPresentingCodeScannerDuringAddAccount = recorder.model?.isPresentingCodeScanner

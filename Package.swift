@@ -31,6 +31,7 @@ let package = Package(
         .package(url: "https://github.com/SwiftyJSON/SwiftyJSON", .upToNextMajor(from: "5.0.2")),
         .package(url: "https://github.com/yahoojapan/SwiftyXMLParser", .upToNextMajor(from: "5.6.0")),
         .package(url: "https://github.com/twostraws/CodeScanner.git", .upToNextMajor(from: "2.5.2")),
+        .package(url: "https://github.com/marinofaggiana/LucidBanner", .upToNextMinor(from: "0.9.4")),
     ],
     targets: [
         .target(
@@ -38,7 +39,7 @@ let package = Package(
             dependencies: ["Alamofire", "SwiftyJSON", "SwiftyXMLParser"]),
         .target(
             name: "NextcloudKitUI",
-            dependencies: ["NextcloudKit", "CodeScanner"]),
+            dependencies: ["NextcloudKit", "CodeScanner", "LucidBanner"]),
         .testTarget(
             name: "NextcloudKitUnitTests",
             dependencies: ["NextcloudKit", "Mocker"],
@@ -50,6 +51,9 @@ let package = Package(
             dependencies: ["NextcloudKit", "Mocker"]),
         .testTarget(
             name: "NextcloudKitUITests",
-            dependencies: ["NextcloudKit", "NextcloudKitUI", "CodeScanner", "Mocker"]),
+            dependencies: ["NextcloudKit", "NextcloudKitUI", "CodeScanner", "Mocker"],
+            resources: [
+                .process("Resources")
+            ]),
     ]
 )

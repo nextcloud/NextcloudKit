@@ -144,11 +144,11 @@ public extension NextcloudKit {
 
         let taskDescription = options.taskDescription
 
-        let request = unauthorizedSession.request(finalURL,
-                                                  method: httpMethod,
-                                                  parameters: queryParams,
-                                                  encoding: URLEncoding.queryString,
-                                                  headers: headers)
+        let request = nkSession.sessionDataNoCache.request(finalURL,
+                                                           method: httpMethod,
+                                                           parameters: queryParams,
+                                                           encoding: URLEncoding.queryString,
+                                                           headers: headers)
             .validate(statusCode: 200..<300)
             .onURLSessionTaskCreation { [taskDescription] task in
                 task.taskDescription = taskDescription

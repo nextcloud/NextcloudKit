@@ -44,11 +44,13 @@ public struct NKError: Error, Equatable, Sendable {
     public let responseData: Data?
 
     /// What went wrong, for choosing the message shown to users; `nil` for ``success``.
-    public let kind: Kind?
+    public private(set) var kind: Kind?
     /// The OCS message the server sent with the error.
     private let serverMessage: String?
     /// The URL path of the request that failed, when known.
     private var requestPath: String?
+    /// The URL of the response, after any redirects.
+    private var responseURL: URL?
     /// Whether the server wrote ``serverMessage`` for users, e.g. a server app's client integration action.
     private var isUserFriendlyServerMessage = false
 
@@ -83,6 +85,11 @@ public struct NKError: Error, Equatable, Sendable {
         let isUnifiedShareProperty = requestPath.contains("/apps/sharing/api/v1/share/") && requestPath.hasSuffix("/property")
 
         return isShareAPI || isUnifiedShareProperty ? serverMessage : nil
+    }
+
+    /// The URL that failed after any redirects, when known.
+    public var failingURL: URL? {
+        responseURL ?? Kind.failingURL(of: error as NSError)
     }
 
     /// The code, ``kind`` and ``errorDescription`` in one line, for logs.
@@ -133,6 +140,12 @@ public struct NKError: Error, Equatable, Sendable {
 
         case -1202:
             return "The certificate for this server is invalid"
+
+        case -1205:
+            return "The server rejected the client certificate"
+
+        case -1206:
+            return "The server requires a client certificate"
 
         case 0:
             return ""
@@ -257,11 +270,14 @@ public struct NKError: Error, Equatable, Sendable {
     ///   - error: The source error.
     ///   - responseData: Optional raw response data associated with the error.
     public init(error: Error, responseData: Data? = nil) {
-        self.errorCode = error._code
+        let kind = Kind(error: error)
+
+        // CFNetwork reports a 403 after a client certificate was sent as -1206.
+        self.errorCode = kind == .forbidden ? 403 : error._code
         self.errorDescription = error.localizedDescription
         self.error = error
         self.responseData = responseData
-        self.kind = Kind(error: error)
+        self.kind = kind
         self.serverMessage = nil
     }
 
@@ -271,12 +287,7 @@ public struct NKError: Error, Equatable, Sendable {
     ///   - nsError: The source `NSError`.
     ///   - responseData: Optional raw response data associated with the error.
     public init(nsError: NSError, responseData: Data? = nil) {
-        self.errorCode = nsError.code
-        self.errorDescription = nsError.localizedDescription
-        self.error = nsError
-        self.responseData = responseData
-        self.kind = Kind(error: nsError)
-        self.serverMessage = nil
+        self.init(error: nsError, responseData: responseData)
     }
 
     /// Creates an `NKError` from an OCS JSON response.
@@ -417,6 +428,11 @@ public struct NKError: Error, Equatable, Sendable {
         }
 
         requestPath = dataResponse?.request?.url?.path
+        responseURL = afResponse.response?.url
+
+        if afResponse.response?.statusCode == 400, let kind = Kind(clientCertificateResponseBody: dataResponse?.data) {
+            self.kind = kind
+        }
     }
 
     public static func == (lhs: NKError, rhs: NKError) -> Bool {

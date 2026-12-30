@@ -18,8 +18,8 @@ public struct NKSession: Sendable {
     public let httpMaximumConnectionsPerHostInUpload: Int
     public let dav: String = "remote.php/dav"
     public var sharedCookieStorage = ""
-    public let sessionData: Alamofire.Session
-    public let sessionDataNoCache: Alamofire.Session
+    public internal(set) var sessionData: Alamofire.Session
+    public internal(set) var sessionDataNoCache: Alamofire.Session
     public let sessionDownloadBackground: URLSession
     public let backgroundSessionDelegate: URLSessionDelegate?
     public let sessionUploadBackground: URLSession
@@ -59,8 +59,11 @@ public struct NKSession: Sendable {
         #if os(iOS) || targetEnvironment(macCatalyst)
         config.multipathServiceType = .handover
         #endif
-        return URLSession(configuration: config, delegate: backgroundSessionDelegate, delegateQueue: .main)
+        return URLSession(configuration: config, delegate: extensionSessionDelegate, delegateQueue: .main)
     }
+
+    /// The delegate of the extension sessions, without an account, so they answer client certificate challenges by host only.
+    private let extensionSessionDelegate: URLSessionDelegate
 
     init(nkCommonInstance: NKCommon,
          urlBase: String,
@@ -84,40 +87,24 @@ public struct NKSession: Sendable {
         self.httpMaximumConnectionsPerHost = httpMaximumConnectionsPerHost
         self.httpMaximumConnectionsPerHostInDownload = httpMaximumConnectionsPerHostInDownload
         self.httpMaximumConnectionsPerHostInUpload = httpMaximumConnectionsPerHostInUpload
-        self.backgroundSessionDelegate = NKBackground(nkCommonInstance: nkCommonInstance)
+        self.backgroundSessionDelegate = NKBackground(nkCommonInstance: nkCommonInstance, account: account)
+        self.extensionSessionDelegate = NKBackground(nkCommonInstance: nkCommonInstance)
 
         // Strange but works ?!?!
         sharedCookieStorage = user + "@" + urlBase
 
-        // SessionData Alamofire
-        let configurationSessionData = URLSessionConfiguration.af.default
-        configurationSessionData.requestCachePolicy = .useProtocolCachePolicy
-        configurationSessionData.httpMaximumConnectionsPerHost = httpMaximumConnectionsPerHost
-
-        #if os(iOS) || targetEnvironment(macCatalyst)
-        configurationSessionData.multipathServiceType = .handover
-        #endif
-
-        configurationSessionData.httpCookieStorage = HTTPCookieStorage.sharedCookieStorage(forGroupContainerIdentifier: sharedCookieStorage)
-        sessionData = sessionDataOverride ?? Alamofire.Session(configuration: configurationSessionData,
-                                                               delegate: NextcloudKitSessionDelegate(nkCommonInstance: nkCommonInstance),
-                                                               rootQueue: nkCommonInstance.rootQueue,
-                                                               requestQueue: nkCommonInstance.requestQueue,
-                                                               serializationQueue: nkCommonInstance.serializationQueue,
-                                                               eventMonitors: [NKMonitor(nkCommonInstance: nkCommonInstance)])
-
-        // SessionDataNoCache Alamofire
-        let configurationSessionDataNoCache = URLSessionConfiguration.af.default
-        configurationSessionDataNoCache.requestCachePolicy = .reloadIgnoringLocalAndRemoteCacheData
-        configurationSessionDataNoCache.httpMaximumConnectionsPerHost = httpMaximumConnectionsPerHost
-        configurationSessionDataNoCache.httpCookieStorage = HTTPCookieStorage.sharedCookieStorage(forGroupContainerIdentifier: sharedCookieStorage)
-
-        sessionDataNoCache = Alamofire.Session(configuration: configurationSessionDataNoCache,
-                                               delegate: NextcloudKitSessionDelegate(nkCommonInstance: nkCommonInstance),
-                                               rootQueue: nkCommonInstance.rootQueue,
-                                               requestQueue: nkCommonInstance.requestQueue,
-                                               serializationQueue: nkCommonInstance.serializationQueue,
-                                               eventMonitors: [NKMonitor(nkCommonInstance: nkCommonInstance)])
+        sessionData = sessionDataOverride ?? Self.makeSessionData(nkCommonInstance: nkCommonInstance,
+                                                                  account: account,
+                                                                  cachePolicy: .useProtocolCachePolicy,
+                                                                  usesMultipath: true,
+                                                                  httpMaximumConnectionsPerHost: httpMaximumConnectionsPerHost,
+                                                                  sharedCookieStorage: sharedCookieStorage)
+        sessionDataNoCache = Self.makeSessionData(nkCommonInstance: nkCommonInstance,
+                                                  account: account,
+                                                  cachePolicy: .reloadIgnoringLocalAndRemoteCacheData,
+                                                  usesMultipath: false,
+                                                  httpMaximumConnectionsPerHost: httpMaximumConnectionsPerHost,
+                                                  sharedCookieStorage: sharedCookieStorage)
 
         // Session Download Background
         let configurationDownloadBackground = URLSessionConfiguration.background(withIdentifier: NKCommon().getSessionConfigurationIdentifier(NKCommon().identifierSessionDownloadBackground, account: account))
@@ -170,5 +157,52 @@ public struct NKSession: Sendable {
         configurationUploadBackgroundWWan.requestCachePolicy = .useProtocolCachePolicy
         configurationUploadBackgroundWWan.httpCookieStorage = HTTPCookieStorage.sharedCookieStorage(forGroupContainerIdentifier: sharedCookieStorage)
         sessionUploadBackgroundWWan = URLSession(configuration: configurationUploadBackgroundWWan, delegate: backgroundSessionDelegate, delegateQueue: OperationQueue.main)
+    }
+
+    ///
+    /// The session with new Alamofire sessions, so new connections and TLS handshakes are made. The background sessions can't be recreated and stay.
+    ///
+    func reset(nkCommonInstance: NKCommon) -> NKSession {
+        var session = self
+        session.sessionData = Self.makeSessionData(nkCommonInstance: nkCommonInstance,
+                                                   account: account,
+                                                   cachePolicy: .useProtocolCachePolicy,
+                                                   usesMultipath: true,
+                                                   httpMaximumConnectionsPerHost: httpMaximumConnectionsPerHost,
+                                                   sharedCookieStorage: sharedCookieStorage)
+        session.sessionDataNoCache = Self.makeSessionData(nkCommonInstance: nkCommonInstance,
+                                                          account: account,
+                                                          cachePolicy: .reloadIgnoringLocalAndRemoteCacheData,
+                                                          usesMultipath: false,
+                                                          httpMaximumConnectionsPerHost: httpMaximumConnectionsPerHost,
+                                                          sharedCookieStorage: sharedCookieStorage)
+
+        return session
+    }
+
+    private static func makeSessionData(nkCommonInstance: NKCommon,
+                                        account: String,
+                                        cachePolicy: URLRequest.CachePolicy,
+                                        usesMultipath: Bool,
+                                        httpMaximumConnectionsPerHost: Int,
+                                        sharedCookieStorage: String) -> Alamofire.Session {
+        let configuration = URLSessionConfiguration.af.default
+        configuration.requestCachePolicy = cachePolicy
+        configuration.httpMaximumConnectionsPerHost = httpMaximumConnectionsPerHost
+
+        #if os(iOS) || targetEnvironment(macCatalyst)
+        if usesMultipath {
+            configuration.multipathServiceType = .handover
+        }
+        #endif
+
+        configuration.httpCookieStorage = HTTPCookieStorage.sharedCookieStorage(forGroupContainerIdentifier: sharedCookieStorage)
+
+        return Alamofire.Session(configuration: configuration,
+                                 delegate: NextcloudKitSessionDelegate(nkCommonInstance: nkCommonInstance, account: account),
+                                 rootQueue: nkCommonInstance.rootQueue,
+                                 requestQueue: nkCommonInstance.requestQueue,
+                                 serializationQueue: nkCommonInstance.serializationQueue,
+                                 eventMonitors: [NKMonitor(nkCommonInstance: nkCommonInstance)])
     }
 }

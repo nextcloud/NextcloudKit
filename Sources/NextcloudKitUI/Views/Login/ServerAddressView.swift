@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import AuthenticationServices
+import NextcloudKit
 import SwiftUI
 
 ///
@@ -16,6 +17,50 @@ import SwiftUI
 public typealias AddAccountHandler = @MainActor (_ host: URL, _ name: String, _ password: String) async throws -> Void
 
 ///
+/// Like ``AddAccountHandler``, with what else the login knows about the new account.
+///
+public typealias AddAccountContextHandler = @MainActor (_ host: URL, _ name: String, _ password: String, _ context: AddAccountContext) async throws -> Void
+
+///
+/// What the login knows about a new account besides its credentials.
+///
+public struct AddAccountContext: Sendable {
+    private let serverURL: URL
+    private let clientIdentityStore: NKClientIdentityStore?
+
+    /// The client certificate the login presented to the server, if any.
+    let clientIdentityFingerprint: String?
+
+    ///
+    /// Remembers the client certificate that is presented to the server now. Only for accounts added without ``ServerAddressView``, which passes a context.
+    ///
+    public init(serverURL: URL, clientIdentityStore: NKClientIdentityStore? = NextcloudKit.shared.nkCommonInstance.clientIdentityStore) {
+        self.serverURL = serverURL
+        self.clientIdentityStore = clientIdentityStore
+        self.clientIdentityFingerprint = clientIdentityStore?.identity(for: serverURL)?.fingerprint
+    }
+
+    ///
+    /// Binds the client certificate the login presented to its account, if there was one. Call it once the account is stored,
+    /// or before its first request if the app may have had the account before.
+    ///
+    /// An account that already has a certificate keeps it, unless this login imported another one.
+    /// An imported certificate that isn't bound is deleted after a day.
+    ///
+    /// - Parameter account: The account, named as in `appendSession(account:…)`.
+    ///
+    public func bindClientCertificate(to account: String) throws {
+        guard let clientIdentityStore,
+              let clientIdentityFingerprint,
+              clientIdentityStore.isLoginAttempt(clientIdentityFingerprint, for: serverURL) || clientIdentityStore.identity(forAccount: account) == nil else {
+            return
+        }
+
+        try clientIdentityStore.bind(clientIdentityFingerprint, account: account, serverURL: serverURL)
+    }
+}
+
+///
 /// The full screen view in which a user enters the address of the server to log in on.
 ///
 public struct ServerAddressView: View {
@@ -24,7 +69,7 @@ public struct ServerAddressView: View {
     let configuration: LoginFlowConfiguration
 
     ///
-    /// Create a new server address view.
+    /// Create a new server address view, which doesn't offer importing a client certificate.
     ///
     /// - Parameters:
     ///     - backgroundColor: The main theme color the view should use. Foreground color will be adapted automatically based on this.
@@ -35,6 +80,18 @@ public struct ServerAddressView: View {
     ///     - addAccount: see ``AddAccountHandler``.
     ///
     public init(backgroundColor: Binding<Color>, brandImage: Image, sharedAccounts: [SharedAccount], userAgent: String? = nil, configuration: LoginFlowConfiguration = LoginFlowConfiguration(), addAccount: @escaping AddAccountHandler) {
+        var configuration = configuration
+        configuration.offersClientCertificateImport = false
+
+        self.init(backgroundColor: backgroundColor, brandImage: brandImage, sharedAccounts: sharedAccounts, userAgent: userAgent, configuration: configuration) { host, name, password, _ in
+            try await addAccount(host, name, password)
+        }
+    }
+
+    ///
+    /// Create a new server address view whose account handler also gets an ``AddAccountContext``, e.g. with the client certificate to bind to the account.
+    ///
+    public init(backgroundColor: Binding<Color>, brandImage: Image, sharedAccounts: [SharedAccount], userAgent: String? = nil, configuration: LoginFlowConfiguration = LoginFlowConfiguration(), addAccount: @escaping AddAccountContextHandler) {
         self._backgroundColor = backgroundColor
         self.brandImage = brandImage
         let model = LoginFlowModel(userAgent: userAgent, configuration: configuration, addAccount: addAccount)
@@ -109,13 +166,36 @@ public struct ServerAddressView: View {
             .fullScreenCover(item: $model.providerSignUp) {
                 model.providerSignUpDidClose()
             } content: { providerSignUp in
-                ProviderSignUpView(model: providerSignUp)
+                WebLoginPage(model: providerSignUp) {
+                    model.providerSignUp = nil
+                }
+            }
+            .fullScreenCover(item: $model.loginWebPage) {
+                model.loginPageDidClose()
+            } content: { page in
+                WebLoginPage(model: page) {
+                    model.cancel()
+                }
+            }
+            .sheet(item: $model.clientCertificateImport) {
+                model.clientCertificateImportDidClose()
+            } content: { request in
+                if let store = model.clientIdentityStore {
+                    ClientCertificateImportView(store: store, serverURL: request.host, reason: request.reason) { identity in
+                        model.clientCertificateImported(identity)
+                    }
+                }
+            }
+            .onAppear {
+                // Without accounts no session does this, and the login could still present a removed account's certificate.
+                model.clientIdentityStore?.finishAccountRemovals()
             }
             .task(id: model.isPresentingLoginPage) {
                 // Clearing the flag cancels this task, which closes the browser sheet.
                 guard model.isPresentingLoginPage, let loginAddress = model.loginAddress else { return }
 
                 await model.presentLoginPage(loginAddress, using: webAuthenticationSession)
+                model.loginPageDidClose()
             }
             .alert(String(localized: "Login Failed", bundle: .module, comment: "Alert title"), isPresented: $model.isPresentingAlert) {
                 if model.alertOffersSettings {
@@ -125,6 +205,14 @@ public struct ServerAddressView: View {
                         }
                     } label: {
                         Text("Open Settings", bundle: .module, comment: "Button label in the login error alert which opens the system settings of the app.")
+                    }
+                }
+
+                if model.alertClientCertificateImport != nil {
+                    Button {
+                        model.presentOfferedClientCertificateImport()
+                    } label: {
+                        Text("Use Client Certificate…", bundle: .module, comment: "Button label in the login error alert which imports a client certificate and tries again.")
                     }
                 }
 
