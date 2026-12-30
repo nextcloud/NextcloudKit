@@ -43,14 +43,19 @@ public struct AddAccountContext: Sendable {
     ///
     /// Binds the client certificate the login presented to its account, if there was one. Call it once the account is stored.
     ///
+    /// An account that already has a certificate keeps it, unless this login imported another one.
     /// An imported certificate that isn't bound is deleted after a day.
     ///
     /// - Parameter account: The account, named as in `appendSession(account:…)`.
     ///
     public func bindClientCertificate(to account: String) throws {
-        guard let clientIdentityFingerprint else { return }
+        guard let clientIdentityStore,
+              let clientIdentityFingerprint,
+              clientIdentityStore.isLoginAttempt(clientIdentityFingerprint, for: serverURL) || clientIdentityStore.identity(forAccount: account) == nil else {
+            return
+        }
 
-        try clientIdentityStore?.bind(clientIdentityFingerprint, account: account, serverURL: serverURL)
+        try clientIdentityStore.bind(clientIdentityFingerprint, account: account, serverURL: serverURL)
     }
 }
 

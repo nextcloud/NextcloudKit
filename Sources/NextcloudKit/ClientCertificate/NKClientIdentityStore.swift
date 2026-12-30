@@ -219,6 +219,18 @@ public final class NKClientIdentityStore: @unchecked Sendable {
     }
 
     ///
+    /// Whether the identity was imported for a login to this server that isn't finished.
+    ///
+    package func isLoginAttempt(_ fingerprint: String, for serverURL: URL) -> Bool {
+        guard let host = NKClientCertificateHost(url: serverURL) else { return false }
+
+        lock.lock()
+        defer { lock.unlock() }
+
+        return (try? loadBindings())?.loginAttempts.contains { $0.fingerprint == fingerprint && $0.hosts.contains(host.description) } ?? false
+    }
+
+    ///
     /// Also presents the account's identity to these hosts in this process, e.g. to the document server of Nextcloud Office.
     ///
     public func setAllowedHosts(_ urls: [URL], forAccount account: String) {

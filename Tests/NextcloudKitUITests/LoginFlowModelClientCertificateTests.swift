@@ -54,9 +54,18 @@ struct LoginFlowModelClientCertificateTests {
         NKClientIdentity(fingerprint: fingerprint, subject: "Jane Doe", issuer: "Test CA", notValidAfter: nil, hasIntermediates: false)
     }
 
-    /// "John Roe" from `ClientCertificateRoot.p12`, imported into the store.
+    /// "John Roe", imported into the store.
     private func importJohn(into store: NKClientIdentityStore) throws -> NKClientIdentity {
-        let url = try #require(Bundle.module.url(forResource: "ClientCertificateRoot", withExtension: "p12"))
+        try importIdentity("ClientCertificateRoot", into: store)
+    }
+
+    /// "Jane Doe", imported into the store.
+    private func importJane(into store: NKClientIdentityStore) throws -> NKClientIdentity {
+        try importIdentity("ClientCertificateLeafOnly", into: store)
+    }
+
+    private func importIdentity(_ resource: String, into store: NKClientIdentityStore) throws -> NKClientIdentity {
+        let url = try #require(Bundle.module.url(forResource: resource, withExtension: "p12"))
 
         return try store.importPKCS12(Data(contentsOf: url), password: "secret")
     }
@@ -112,6 +121,25 @@ struct LoginFlowModelClientCertificateTests {
 
         #expect(store.identity(forAccount: "jane")?.fingerprint == identity.fingerprint)
         #expect(store.identity(for: loginURL) == nil)
+    }
+
+    @Test("Logging in again to an account keeps its certificate, unless the login imported another one")
+    func loginAgainKeepsTheAccountsCertificate() throws {
+        let store = makeStore()
+        let serverURL = try #require(URL(string: "https://cloud.example.com"))
+        let john = try importJohn(into: store)
+        let jane = try importJane(into: store)
+
+        try store.bind(john.fingerprint, account: "a", serverURL: serverURL)
+        try store.bind(jane.fingerprint, account: "b", serverURL: serverURL)
+        try AddAccountContext(serverURL: serverURL, clientIdentityStore: store).bindClientCertificate(to: "b")
+
+        #expect(store.identity(forAccount: "b")?.fingerprint == jane.fingerprint)
+
+        try store.setLoginAttempt(john.fingerprint, hosts: [serverURL])
+        try AddAccountContext(serverURL: serverURL, clientIdentityStore: store).bindClientCertificate(to: "b")
+
+        #expect(store.identity(forAccount: "b")?.fingerprint == john.fingerprint)
     }
 
     @Test func contextWithoutCertificateBindsNothing() throws {
