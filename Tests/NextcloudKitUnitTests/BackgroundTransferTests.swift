@@ -38,4 +38,36 @@ struct BackgroundTransferTests {
             background.urlSession(session, task: uploadTask, didCompleteWithError: nil)
         }
     }
+
+    @Test func uploadOfUnreadableFileReturnsAnError() throws {
+        let fileURL = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try Data("content".utf8).write(to: fileURL)
+        // No read permission: the file exists, but opening it fails.
+        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: fileURL.path)
+        defer { try? FileManager.default.removeItem(at: fileURL) }
+
+        let (task, error) = NKBackground(nkCommonInstance: NKCommon()).upload(
+            serverUrlFileName: "https://example.invalid/file.mov",
+            fileNameLocalPath: fileURL.path,
+            dateCreationFile: nil,
+            dateModificationFile: nil,
+            account: "account",
+            sessionIdentifier: "session")
+
+        #expect(task == nil)
+        #expect(error != .success)
+    }
+
+    @Test func uploadOfDirectoryReturnsAnError() {
+        let (task, error) = NKBackground(nkCommonInstance: NKCommon()).upload(
+            serverUrlFileName: "https://example.invalid/file.mov",
+            fileNameLocalPath: FileManager.default.temporaryDirectory.path,
+            dateCreationFile: nil,
+            dateModificationFile: nil,
+            account: "account",
+            sessionIdentifier: "session")
+
+        #expect(task == nil)
+        #expect(error == .urlError)
+    }
 }
