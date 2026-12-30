@@ -51,6 +51,7 @@ struct ClientCertificateBannerView: View {
             }
 
             buttons
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         }
         .padding(12)
         .modifier(CardBackground())
