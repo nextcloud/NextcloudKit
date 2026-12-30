@@ -6,6 +6,7 @@ import Foundation
 import NextcloudKit
 @testable import NextcloudKitUI
 import Testing
+import UIKit
 
 @Suite("Client certificate banner")
 @MainActor
@@ -37,5 +38,34 @@ struct ClientCertificateBannerTests {
         _ = banner.willShow(for: forbidden, account: account, sceneID: scene)
 
         #expect(banner.willShow(for: required, account: account, sceneID: scene) == true)
+    }
+
+    @Test("After a pause the server is checked only if a request failed or a certificate changed")
+    func pauseChecksServerWhenNeeded() {
+        banner.startPause(account: account, generation: 1, sceneID: scene)
+        #expect(banner.endPause(generation: 1, sceneID: scene) == nil)
+
+        banner.startPause(account: account, generation: 1, sceneID: scene)
+        #expect(banner.endPause(generation: 2, sceneID: scene) == account)
+
+        banner.startPause(account: account, generation: 1, sceneID: scene)
+        #expect(banner.isPaused(notingErrorOf: account, sceneID: scene))
+        #expect(banner.endPause(generation: 1, sceneID: scene) == account)
+        #expect(!banner.isPaused(notingErrorOf: account, sceneID: scene))
+    }
+
+    @Test("A pause ends when the app closed what the banner paused for")
+    func pauseEndsWithItsAlert() {
+        banner.startPause(account: account, generation: 1, presenting: UIViewController(), sceneID: scene)
+
+        #expect(!banner.isPaused(notingErrorOf: account, sceneID: scene))
+    }
+
+    @Test("A pause left by another account doesn't replace the active account's")
+    func pauseIsPerAccount() {
+        banner.startPause(account: "bob https://cloud.example.com", generation: 1, presenting: UIViewController(), sceneID: scene)
+        banner.startPause(account: account, generation: 1, sceneID: scene)
+
+        #expect(banner.endPause(generation: 2, sceneID: scene) == account)
     }
 }

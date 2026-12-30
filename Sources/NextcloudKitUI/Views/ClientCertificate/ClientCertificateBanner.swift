@@ -21,6 +21,8 @@ public final class ClientCertificateBanner {
         /// Set while the user fixes the certificate or adds an account; the banner waits until they are done.
         /// Without a generation of the certificates, the account's server is checked afterwards anyway.
         var pause: (account: String?, generation: Int?)?
+        /// What the banner paused for. The pause ends with it, also when the app closes it without an answer.
+        var presented: UIViewController?
         /// Accounts that already got the banner for a 403 in this window.
         var refusedAccounts: Set<String> = []
     }
@@ -62,10 +64,7 @@ public final class ClientCertificateBanner {
     private func show(_ error: NKError, account: String, serverURL: URL, in windowScene: UIWindowScene, delegate: ClientCertificateBannerDelegate) {
         let sceneID = ObjectIdentifier(windowScene)
 
-        if scenes[sceneID]?.pause != nil {
-            scenes[sceneID]?.pause = (account, nil)
-            return
-        }
+        guard !isPaused(notingErrorOf: account, sceneID: sceneID) else { return }
 
         // LucidBanner drops banners in the background; the app checks the server again when it comes back.
         guard windowScene.activationState != .background, let bounds = windowScene.appWindow?.safeAreaLayoutGuide.layoutFrame else { return }
@@ -212,29 +211,57 @@ public final class ClientCertificateBanner {
     /// Hides the banner while the user is in the account's settings, which it would cover, until ``resume(in:)``.
     ///
     public func pause(in windowScene: UIWindowScene) {
-        let sceneID = ObjectIdentifier(windowScene)
+        pause(in: windowScene, presenting: nil)
+    }
 
-        guard scenes[sceneID]?.pause == nil else { return }
-
-        let generation = scenes[sceneID]?.shown == nil ? store?.generation : nil
-
-        scenes[sceneID, default: SceneState()].pause = (delegate?.activeAccount(in: windowScene), generation)
+    private func pause(in windowScene: UIWindowScene, presenting viewController: UIViewController?) {
+        startPause(account: delegate?.activeAccount(in: windowScene), generation: store?.generation, presenting: viewController, sceneID: ObjectIdentifier(windowScene))
         dismiss(in: windowScene)
+    }
+
+    func startPause(account: String?, generation: Int?, presenting viewController: UIViewController? = nil, sceneID: ObjectIdentifier) {
+        scenes[sceneID, default: SceneState()].presented = viewController
+
+        if let pause = scenes[sceneID]?.pause, pause.account == account { return }
+
+        let isShown = scenes[sceneID]?.shown != nil
+
+        scenes[sceneID]?.pause = (account, isShown ? nil : generation)
+    }
+
+    ///
+    /// Whether the banner waits for the user, which remembers that the account's server is to be checked afterwards.
+    ///
+    func isPaused(notingErrorOf account: String, sceneID: ObjectIdentifier) -> Bool {
+        if let presented = scenes[sceneID]?.presented, presented.presentingViewController == nil {
+            _ = endPause(generation: nil, sceneID: sceneID)
+        }
+
+        guard scenes[sceneID]?.pause != nil else { return false }
+
+        scenes[sceneID]?.pause = (account, nil)
+
+        return true
+    }
+
+    ///
+    /// - Returns: The account whose server to check, or `nil` when there was no problem and no certificate changed.
+    ///
+    func endPause(generation: Int?, sceneID: ObjectIdentifier) -> String? {
+        guard let pause = scenes[sceneID]?.pause else { return nil }
+
+        scenes[sceneID]?.pause = nil
+        scenes[sceneID]?.presented = nil
+
+        return pause.generation == nil || pause.generation != generation ? pause.account : nil
     }
 
     ///
     /// Ends ``pause(in:)`` and checks the server again if there was a problem or a certificate changed, so the banner returns if the account is still active and its certificate still fails.
     ///
     public func resume(in windowScene: UIWindowScene) {
-        let sceneID = ObjectIdentifier(windowScene)
-
-        guard let pause = scenes[sceneID]?.pause else { return }
-
-        scenes[sceneID]?.pause = nil
-
-        guard pause.generation == nil || pause.generation != store?.generation,
+        guard let account = endPause(generation: store?.generation, sceneID: ObjectIdentifier(windowScene)),
               let delegate,
-              let account = pause.account,
               account == delegate.activeAccount(in: windowScene),
               serverURL(of: account) != nil else {
             return
@@ -275,6 +302,9 @@ public final class ClientCertificateBanner {
         let alert = UIAlertController(title: String(localized: "Remove Account from This Device?", bundle: .module, comment: "Title of the confirmation before removing an account from the app."), message: label, preferredStyle: .alert)
 
         alert.addAction(UIAlertAction(title: String(localized: "Remove Account", bundle: .module, comment: "Button label which removes an account from the app."), style: .destructive) { _ in
+            // Closed with an answer, so the pause lasts until the account is gone.
+            self.scenes[ObjectIdentifier(windowScene)]?.presented = nil
+
             Task {
                 await delegate.removeAccount(account)
 
@@ -300,7 +330,7 @@ public final class ClientCertificateBanner {
             presenter = presented
         }
 
-        pause(in: windowScene)
+        pause(in: windowScene, presenting: viewController)
         presenter.present(viewController, animated: true)
     }
 
