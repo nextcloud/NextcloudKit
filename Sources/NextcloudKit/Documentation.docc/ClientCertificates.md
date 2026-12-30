@@ -10,7 +10,7 @@ Files, the Nextcloud app for iOS, is the reference implementation.
 
 ### What every app needs
 
-**1. The setup, in the app and in every extension.** Pass a `clientCertificateDelegate` to the setup call your app already has:
+**1. The setup, in the app and in every extension.** Pass a `clientCertificateDelegate` to the setup call your app already has. Call it at launch, before the login can open:
 
 ```swift
 NextcloudKit.shared.setup(groupIdentifier: "group.com.example.app",
@@ -18,7 +18,7 @@ NextcloudKit.shared.setup(groupIdentifier: "group.com.example.app",
                           clientCertificateDelegate: certificateDelegate)
 ```
 
-Extensions pass `nil`. An app without extensions needs no `groupIdentifier`.
+Extensions pass `nil`. The app and its extensions must share the first keychain access group of their entitlements; see *Another keychain group* below if they don't. An app without extensions needs no `groupIdentifier`.
 
 **2. A delegate,** for what only your app knows. `ClientCertificateBannerDelegate` is in NextcloudKitUI, which then shows the problems and lets the user fix them:
 
@@ -48,7 +48,7 @@ final class CertificateDelegate: ClientCertificateBannerDelegate {
 
 It works the same in UIKit and SwiftUI apps. Two more functions are optional. `addAccount(in:onClose:)`, with `canAddAccount`, puts the login behind a button. `checkServer(of:in:)` replaces the default check of the server status, which runs every 15 seconds while the banner is up: implement it to also load what failed, and call `ClientCertificateBanner.shared.dismiss(account:)` once the server accepts the account.
 
-NextcloudKit reports problems of the server status check only, so call `getServerStatusAsync(serverUrl:account:)` with the account when the app opens or comes back. For errors of other requests, call `ClientCertificateBanner.shared.show(_:account:)` when `NKError.isClientCertificateError` is true.
+NextcloudKit reports problems of the server status check only, so call `getServerStatusAsync(serverUrl:account:)` with the account when the app opens, comes back or switches to another account. For errors of other requests, call `ClientCertificateBanner.shared.show(_:account:)` when `NKError.isClientCertificateError` is true.
 
 **3. Two calls.**
 
@@ -59,7 +59,7 @@ NextcloudKit reports problems of the server status check only, so call `getServe
 
 The context is the fourth value `ServerAddressView` passes to your closure. A certificate that isn't bound is deleted after a day, so the login doesn't offer the import to a closure without the context.
 
-When the user logs in to an account the app already has, bind before that account's first request. Otherwise the request presents the old certificate, which may be why the user logs in again.
+When the user logs in to an account the app already has, bind before that account's first request. Otherwise the request presents the old certificate, which may be why the user logs in again. The account keeps its certificate unless the login imported another one.
 
 Use the same `account` string as in `appendSession(account:…)` everywhere.
 
@@ -88,6 +88,7 @@ A 403 can come from a proxy that wants another certificate. Don't discard local 
 - `AVPlayer`, VLC and PhotoKit upload jobs can't present a certificate. Download media before playing it, and upload without PhotoKit.
 - Safari and in-app Safari views only use certificates installed on the device.
 - The login page shown in the app can't use passkeys.
+- During the login only the server, its login page and its poll endpoint get the certificate, so single sign-on on another host that requires it doesn't work.
 - WebRTC connections, such as calls, can't present a certificate.
 - A session shared by several accounts can't tell them apart, so it may present another account's certificate for the same server.
 - On your own sessions a lost connection can look like a refused certificate, as NextcloudKit doesn't see their responses.
