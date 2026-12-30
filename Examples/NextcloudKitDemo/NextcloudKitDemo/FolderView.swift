@@ -100,7 +100,7 @@ struct FolderView: View {
                                                                      account: account.account)
 
         guard result.error == .success, let readFiles = result.files else {
-            errorMessage = DemoError(error: result.error).errorDescription
+            errorMessage = account.report(result.error)
             return
         }
 
@@ -129,7 +129,7 @@ struct FolderView: View {
                                                                  account: account.account)
 
         guard result.error == .success else {
-            errorMessage = DemoError(error: result.error).errorDescription
+            errorMessage = account.report(result.error)
             return
         }
 
@@ -156,7 +156,7 @@ struct FolderView: View {
                                                            account: account.account)
 
         guard result.error == .success else {
-            errorMessage = DemoError(error: result.error).errorDescription
+            errorMessage = account.report(result.error)
             return
         }
 
@@ -169,7 +169,7 @@ struct FolderView: View {
                                                                            account: account.account)
 
             guard result.error == .success else {
-                errorMessage = DemoError(error: result.error).errorDescription
+                errorMessage = account.report(result.error)
                 break
             }
         }

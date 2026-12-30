@@ -6,7 +6,7 @@ Let users connect to servers that ask for a client certificate (mTLS).
 
 NextcloudKit imports and stores the certificates, shows them to the right servers, offers the import during the login, and tells the user when a certificate is missing or refused. This page lists what is left for your app. It needs iOS 17; without NextcloudKitUI, visionOS works too.
 
-Files, the Nextcloud app for iOS, is the reference implementation.
+The demo app shows all of it in `Examples/NextcloudKitDemo`; start with `DemoCertificateDelegate.swift`. Files, the Nextcloud app for iOS, also covers what only some apps need.
 
 ### What every app needs
 

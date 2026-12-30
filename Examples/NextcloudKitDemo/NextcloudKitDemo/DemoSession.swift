@@ -4,6 +4,7 @@
 
 import Foundation
 import NextcloudKit
+import NextcloudKitUI
 
 ///
 /// Holds the logged-in account and registers it with NextcloudKit.
@@ -23,10 +24,10 @@ final class DemoSession {
     ///
     /// Called by `ServerAddressView` once the Login Flow v2 has produced an app password.
     ///
-    /// This is the `AddAccountHandler` of NextcloudKitUI: the view stays busy until it returns
+    /// This is the `AddAccountContextHandler` of NextcloudKitUI: the view stays busy until it returns
     /// and shows the error it throws.
     ///
-    func addAccount(host: URL, name: String, password: String) async throws {
+    func addAccount(host: URL, name: String, password: String, context: AddAccountContext) async throws {
         var urlBase = host.absoluteString
 
         while urlBase.hasSuffix("/") {
@@ -34,6 +35,10 @@ final class DemoSession {
         }
 
         let account = "\(name) \(urlBase)"
+
+        // Keep the client certificate the login used, if the server asked for one. This comes before the account's
+        // first request, which would present the old certificate if the account was logged in before.
+        try context.bindClientCertificate(to: account)
 
         // 1. Register a session for the account. From now on, every API finds the server address
         //    and credentials through `account:`. The user id is not known yet, so start with the login name.
@@ -50,7 +55,10 @@ final class DemoSession {
 
         guard result.error == .success, let profile = result.userProfile else {
             NextcloudKit.shared.nkCommonInstance.nksessions.remove(account: account)
-            throw DemoError(error: result.error)
+            NextcloudKit.shared.accountRemoved(account, identity: .keepForServer)
+
+            // An `NKError`, so that the login can offer importing a client certificate and try again.
+            throw result.error == .success ? NKError.invalidData : result.error
         }
 
         // 3. Store the real user id, which WebDAV addresses need.
@@ -90,6 +98,8 @@ final class DemoSession {
         }
 
         sessions.remove(account: account)
+        // Deletes the account's client certificate, unless another account uses it.
+        NextcloudKit.shared.accountRemoved(account)
         await NKCapabilities.shared.removeCapabilities(for: account)
         self.current = nil
     }

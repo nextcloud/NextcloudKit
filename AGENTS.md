@@ -29,7 +29,7 @@ Networking is built on Alamofire; responses are parsed with SwiftyJSON and Swift
 | `Tests/NextcloudKitUnitTests` | Unit tests; network requests are mocked with Mocker (see `LoginUnitTests.swift`). | Prefer this target for new tests. Try to add unit tests for new features, where applicable and makes sense; do not overcomplicate them. |
 | `Tests/NextcloudKitIntegrationTests` | Integration tests against a Nextcloud server at `http://localhost:8080` (see `create-docker-test-server.sh` and `Tests/NextcloudKitIntegrationTests/Common/TestConstants.swift`). | Require a running test server locally; CI provisions its own server and runs these tests on every PR (`xcode.yml`). |
 | `Tests/NextcloudKitUITests` | Tests for `NextcloudKitUI`. | — |
-| `Examples/NextcloudKitDemo` | SwiftUI demo app that logs in with `NextcloudKitUI` and calls the main file APIs; it uses this package through a local package reference. Linked from `README.md` as the starting point for new adopters. | When a public API the demo calls changes, update the demo in the same PR. Keep it small and readable: each screen documents the APIs it uses. |
+| `Examples/NextcloudKitDemo` | SwiftUI demo app that logs in with `NextcloudKitUI`, supports client certificates and calls the main file APIs; it uses this package through a local package reference. Linked from `README.md` as the starting point for new adopters. | When a public API the demo calls changes, update the demo in the same PR. Keep it small and readable: each screen documents the APIs it uses. |
 
 Keep this table up to date: when a change adds, removes or repurposes a directory listed here, update the table in the same PR.
 

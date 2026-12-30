@@ -3,13 +3,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import NextcloudKit
+import NextcloudKitUI
 import SwiftUI
 
 ///
 /// Shows what the server reports about itself and lets the user log out.
 ///
 /// APIs shown here:
-/// - `getServerStatusAsync` reads `status.php`, which needs no login.
+/// - `getServerStatusAsync` reads `status.php`, which needs no login. With an `account`, problems with its client certificate are reported.
 /// - `getCapabilitiesAsync` reads the features the server supports for this account. Check them
 ///   before using an optional feature. NextcloudKit also caches them per account in `NKCapabilities.shared`.
 ///
@@ -29,6 +30,15 @@ struct ServerInfoView: View {
                 LabeledContent("Name", value: account.displayName)
                 LabeledContent("User ID", value: account.userId)
                 LabeledContent("Server", value: account.urlBase)
+
+                if let serverURL = URL(string: account.urlBase) {
+                    NavigationLink("Client Certificate") {
+                        // The certificate banner would cover this page, so it waits until the page closes.
+                        ClientCertificateSettingsView(account: account.account, serverURL: serverURL)
+                            .onAppear { windowScene.map(ClientCertificateBanner.shared.pause(in:)) }
+                            .onDisappear { windowScene.map(ClientCertificateBanner.shared.resume(in:)) }
+                    }
+                }
             }
 
             if let serverInfo {
@@ -64,6 +74,11 @@ struct ServerInfoView: View {
         .refreshable { await load() }
     }
 
+    /// shortcut: the first window, an app that opens several needs the one showing this view.
+    private var windowScene: UIWindowScene? {
+        UIApplication.shared.connectedScenes.first as? UIWindowScene
+    }
+
     private func capabilityRow(_ title: String, _ isEnabled: Bool) -> some View {
         LabeledContent(title) {
             Image(systemName: isEnabled ? "checkmark.circle.fill" : "xmark.circle")
@@ -74,19 +89,19 @@ struct ServerInfoView: View {
     // MARK: - NextcloudKit calls
 
     private func load() async {
-        let status = await NextcloudKit.shared.getServerStatusAsync(serverUrl: account.urlBase)
+        let status = await NextcloudKit.shared.getServerStatusAsync(serverUrl: account.urlBase, account: account.account)
 
         switch status.result {
         case .success(let info):
             serverInfo = info
         case .failure(let error):
-            errorMessage = DemoError(error: error).errorDescription
+            errorMessage = account.report(error)
         }
 
         let result = await NextcloudKit.shared.getCapabilitiesAsync(account: account.account)
 
         guard result.error == .success else {
-            errorMessage = DemoError(error: result.error).errorDescription
+            errorMessage = account.report(result.error)
             return
         }
 
