@@ -5130,7 +5130,63 @@
       }
     },
     "If the file was exported with OpenSSL 3, export it again with the -legacy option." : {
-      "comment" : "Hint on iOS 17 for client certificate files with modern encryption. Keep -legacy untranslated."
+      "comment" : "Hint on iOS 17 for client certificate files with modern encryption. Keep -legacy untranslated.",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si el fitxer es va exportar amb l'OpenSSL 3, torneu-lo a exportar amb l'opció -legacy."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hvis filen er eksporteret med OpenSSL 3, så eksportér den igen med indstillingen -legacy."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn die Datei mit OpenSSL 3 exportiert wurde, diese mit der Option -legacy erneut exportieren."
+          }
+        },
+        "en_GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If the file was exported with OpenSSL 3, export it again with the -legacy option."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Если файл был экспортирован с помощью OpenSSL 3, экспортируйте его снова с параметром -legacy."
+          }
+        },
+        "sk_SK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ak bol súbor exportovaný pomocou OpenSSL 3, exportujte ho znova s voľbou -legacy."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Om filen exporterades med OpenSSL 3 ska du exportera den igen med alternativet -legacy."
+          }
+        },
+        "zh_HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果檔案是使用 OpenSSL 3 匯出的，請使用 -legacy 選項重新匯出。"
+          }
+        },
+        "zh_TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果該檔案是使用 OpenSSL 3 匯出的，請使用 -legacy 選項重新匯出該檔案。"
+          }
+        }
+      }
     },
     "Login was unsuccessful. Please try again." : {
       "comment" : "Error message when the server rejects the account's credentials.",
@@ -8338,22 +8394,358 @@
       }
     },
     "The certificate can't be read while the device is locked." : {
-      "comment" : "Error message when the keychain is not available yet."
+      "comment" : "Error message when the keychain is not available yet.",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No es pot llegir el certificat mentre el dispositiu està bloquejat."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certifikatet kan ikke læses, mens enheden er låst."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Zertifikat kann nicht gelesen werden, während das Gerät gesperrt ist."
+          }
+        },
+        "en_GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The certificate can't be read while the device is locked."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сертификат невозможно прочитать, пока устройство заблокировано."
+          }
+        },
+        "sk_SK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certifikát sa nedá načítať, keď je zariadenie zamknuté."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certifikatet kan inte läsas när enheten är låst."
+          }
+        },
+        "zh_HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "裝置鎖定時無法讀取憑證。"
+          }
+        },
+        "zh_TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "當裝置處於鎖定狀態時，無法讀取該憑證。"
+          }
+        }
+      }
     },
     "The certificate couldn't be stored (error %d)." : {
-      "comment" : "Error message for an unexpected keychain failure. %d is the error code."
+      "comment" : "Error message for an unexpected keychain failure. %d is the error code.",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No s'ha pogut emmagatzemar el certificat (error %d)."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certifikatet kunne ikke gemmes (fejl %d)."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Zertifikat konnte nicht gespeichert werden (Fehler %d)."
+          }
+        },
+        "en_GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The certificate couldn't be stored (error %d)."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось сохранить сертификат (ошибка %d)."
+          }
+        },
+        "sk_SK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certifikát sa nepodarilo uložiť (chyba %d)."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certifikatet kunde inte sparas (fel %d)."
+          }
+        },
+        "zh_HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法儲存憑證（錯誤 %d）。"
+          }
+        },
+        "zh_TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法儲存憑證（錯誤 %d）。"
+          }
+        }
+      }
     },
     "The certificate file isn't supported." : {
-      "comment" : "Error message when a client certificate file can't be read."
+      "comment" : "Error message when a client certificate file can't be read.",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El fitxer del certificat no és compatible."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certifikatfilen understøttes ikke."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Zertifikatsdatei wird nicht unterstützt."
+          }
+        },
+        "en_GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The certificate file isn't supported."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файл сертификата не поддерживается."
+          }
+        },
+        "sk_SK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Súbor certifikátu nie je podporovaný."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certifikatfilen stöds inte."
+          }
+        },
+        "zh_HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不支援此憑證檔案。"
+          }
+        },
+        "zh_TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不支援此憑證檔案。"
+          }
+        }
+      }
     },
     "The certificate file needs a password. Files without a password aren't supported." : {
-      "comment" : "Error message when a client certificate file is imported without a password."
+      "comment" : "Error message when a client certificate file is imported without a password.",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El fitxer del certificat ha de tenir una contrasenya. No s'admeten fitxers sense contrasenya."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certifikatfilen skal have en adgangskode. Filer uden adgangskode understøttes ikke."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Zertifikatsdatei benötigt ein Passwort. Dateien ohne Passwort werden nicht unterstützt."
+          }
+        },
+        "en_GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The certificate file needs a password. Files without a password aren't supported."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для файла сертификата требуется пароль. Файлы без пароля не поддерживаются."
+          }
+        },
+        "sk_SK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Súbor certifikátu musí byť chránený heslom. Súbory bez hesla nie sú podporované."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certifikatfilen kräver ett lösenord. Filer utan lösenord stöds inte."
+          }
+        },
+        "zh_HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "憑證檔案必須設有密碼。不支援沒有密碼的檔案。"
+          }
+        },
+        "zh_TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "憑證檔案需要設定密碼。不支援未設定密碼的檔案。"
+          }
+        }
+      }
     },
     "The file contains more than one certificate with a private key. Export only one." : {
-      "comment" : "Error message when a client certificate file has several identities."
+      "comment" : "Error message when a client certificate file has several identities.",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El fitxer conté més d'un certificat amb clau privada. Exporteu-ne només un."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filen indeholder mere end ét certifikat med en privat nøgle. Eksportér kun ét."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Datei enthält mehr als ein Zertifikat mit privatem Schlüssel. Nur eines exportieren."
+          }
+        },
+        "en_GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file contains more than one certificate with a private key. Export only one."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файл содержит несколько сертификатов с закрытым ключом. Экспортируйте только один."
+          }
+        },
+        "sk_SK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Súbor obsahuje viac než jeden certifikát so súkromným kľúčom. Exportujte iba jeden."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filen innehåller fler än ett certifikat med en privat nyckel. Exportera bara ett."
+          }
+        },
+        "zh_HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "檔案包含多於一個附有私密金鑰的憑證。請只匯出一個。"
+          }
+        },
+        "zh_TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "該檔案包含多個附有私鑰的憑證。請僅匯出其中一個。"
+          }
+        }
+      }
     },
     "The file contains no certificate with a private key." : {
-      "comment" : "Error message when a client certificate file has no identity."
+      "comment" : "Error message when a client certificate file has no identity.",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El fitxer no conté cap certificat amb clau privada."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filen indeholder ikke et certifikat med en privat nøgle."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Datei enthält kein Zertifikat mit privatem Schlüssel."
+          }
+        },
+        "en_GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file contains no certificate with a private key."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файл не содержит сертификата с закрытым ключом."
+          }
+        },
+        "sk_SK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Súbor neobsahuje žiadny certifikát so súkromným kľúčom."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filen innehåller inget certifikat med en privat nyckel."
+          }
+        },
+        "zh_HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "檔案不包含任何附有私密金鑰的憑證。"
+          }
+        },
+        "zh_TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "該檔案中沒有包含私鑰的憑證。"
+          }
+        }
+      }
     },
     "The file is locked. Try again later." : {
       "comment" : "Error message when the file is locked on the server.",
@@ -10920,7 +11312,63 @@
       }
     },
     "The password is wrong, or the certificate file isn't supported." : {
-      "comment" : "Error message when a client certificate file can't be opened with the entered password."
+      "comment" : "Error message when a client certificate file can't be opened with the entered password.",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La contrasenya no és correcta o el fitxer del certificat no és compatible."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adgangskoden er forkert, eller certifikatfilen understøttes ikke."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Passwort ist falsch oder die Zertifikatsdatei wird nicht unterstützt."
+          }
+        },
+        "en_GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The password is wrong, or the certificate file isn't supported."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Неверный пароль или файл сертификата не поддерживается."
+          }
+        },
+        "sk_SK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heslo je nesprávne alebo súbor certifikátu nie je podporovaný."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lösenordet är fel eller så stöds inte certifikatfilen."
+          }
+        },
+        "zh_HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "密碼錯誤，或不支援此憑證檔案。"
+          }
+        },
+        "zh_TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "密碼錯誤，或不支援憑證檔案。"
+          }
+        }
+      }
     },
     "The request was cancelled." : {
       "comment" : "Error message when a request was cancelled.",
@@ -11564,7 +12012,63 @@
       }
     },
     "The server didn't accept the client certificate." : {
-      "comment" : "Error message when the server refuses the TLS client certificate that was sent."
+      "comment" : "Error message when the server refuses the TLS client certificate that was sent.",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El servidor no ha acceptat el certificat de client."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serveren accepterede ikke klientcertifikatet."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Server hat das Client-Zertifikat nicht akzeptiert."
+          }
+        },
+        "en_GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The server didn't accept the client certificate."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сервер не принял сертификат клиента."
+          }
+        },
+        "sk_SK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server neprijal klientsky certifikát."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Servern godkände inte klientcertifikatet."
+          }
+        },
+        "zh_HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "伺服器不接受此用戶端憑證。"
+          }
+        },
+        "zh_TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "伺服器不接受客戶端憑證。"
+          }
+        }
+      }
     },
     "The server is temporarily unavailable. Try again later." : {
       "comment" : "Error message when the server is unavailable, e.g. in maintenance mode.",
@@ -12849,7 +13353,63 @@
       }
     },
     "The server requires a client certificate." : {
-      "comment" : "Error message when the server asks for a TLS client certificate and none was sent."
+      "comment" : "Error message when the server asks for a TLS client certificate and none was sent.",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El servidor requereix un certificat de client."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serveren kræver et klientcertifikat."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Server erfordert ein Client-Zertifikat."
+          }
+        },
+        "en_GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The server requires a client certificate."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сервер требует сертификат клиента."
+          }
+        },
+        "sk_SK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server vyžaduje klientsky certifikát."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Servern kräver ett klientcertifikat."
+          }
+        },
+        "zh_HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "伺服器要求提供用戶端憑證。"
+          }
+        },
+        "zh_TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "伺服器需要客戶端憑證。"
+          }
+        }
+      }
     },
     "The server sent an unexpected response. Try again later." : {
       "comment" : "Error message when the server's response cannot be read.",
