@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Marino Faggiana
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import NextcloudKit
 import SwiftUI
 
 ///
@@ -9,6 +10,8 @@ import SwiftUI
 ///
 struct AccountView: View {
     let account: DemoAccount
+
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         TabView {
@@ -24,6 +27,16 @@ struct AccountView: View {
             }
             .tabItem {
                 Label("Server", systemImage: "server.rack")
+            }
+        }
+        .onChange(of: scenePhase) {
+            guard scenePhase == .active else {
+                return
+            }
+
+            // NextcloudKit reports a client certificate problem when this check fails, so repeat it whenever the app comes back.
+            Task {
+                _ = await NextcloudKit.shared.getServerStatusAsync(serverUrl: account.urlBase, account: account.account)
             }
         }
     }

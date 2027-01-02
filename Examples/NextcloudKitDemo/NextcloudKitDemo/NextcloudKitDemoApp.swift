@@ -17,12 +17,13 @@ import SwiftUI
 ///
 @main
 struct NextcloudKitDemoApp: App {
-    @State private var session = DemoSession()
+    private let session = DemoSession()
 
     init() {
         // Configure NextcloudKit once, before the first request.
         // Pass `groupIdentifier` when app extensions share the sessions through an app group.
-        NextcloudKit.shared.setup()
+        // `clientCertificateDelegate` turns on client certificates, for servers that ask for one.
+        NextcloudKit.shared.setup(clientCertificateDelegate: DemoCertificateDelegate(session: session))
     }
 
     var body: some Scene {

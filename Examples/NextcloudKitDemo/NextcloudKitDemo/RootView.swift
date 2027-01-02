@@ -45,8 +45,8 @@ struct RootView: View {
             ServerAddressView(backgroundColor: $backgroundColor,
                               brandImage: Image(systemName: "cloud.fill"),
                               sharedAccounts: [],
-                              userAgent: DemoSession.userAgent) { host, name, password in
-                try await session.addAccount(host: host, name: name, password: password)
+                              userAgent: DemoSession.userAgent) { host, name, password, context in
+                try await session.addAccount(host: host, name: name, password: password, context: context)
             }
         }
     }

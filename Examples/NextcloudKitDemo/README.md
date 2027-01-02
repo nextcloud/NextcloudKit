@@ -12,6 +12,7 @@ A small SwiftUI app that shows how to use NextcloudKit and NextcloudKitUI. It is
 |--------|------|---------------|
 | Onboarding and login | [`RootView.swift`](NextcloudKitDemo/RootView.swift) | `OnboardingView` from NextcloudKitUI introduces the app; then `ServerAddressView` runs the complete Login Flow v2, QR code login included. |
 | Account setup | [`DemoSession.swift`](NextcloudKitDemo/DemoSession.swift) | `appendSession`, `getUserProfileAsync` and `updateSession` turn the login result into a session, and `getCapabilitiesAsync` tells which features the server has. `deleteAppPasswordAsync` revokes it on log out. |
+| Client certificates | [`DemoCertificateDelegate.swift`](NextcloudKitDemo/DemoCertificateDelegate.swift) | `ClientCertificateBannerDelegate` and the calls that go with it, for servers that ask for a client certificate (mTLS). |
 | Files | [`FolderView.swift`](NextcloudKitDemo/FolderView.swift) | `readFileOrFolderAsync`, `createFolderAsync`, `uploadAsync` and `deleteFileOrFolderAsync`. |
 | File | [`FileView.swift`](NextcloudKitDemo/FileView.swift) | `downloadAsync` with progress, then a Quick Look preview. |
 | Sharing | [`ShareView.swift`](NextcloudKitDemo/ShareView.swift) | `UnifiedShareListView` from NextcloudKitUI lists, creates and edits the shares of a file, on servers with unified sharing. |

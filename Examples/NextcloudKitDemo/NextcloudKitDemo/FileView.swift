@@ -90,7 +90,7 @@ struct FileView: View {
         })
 
         guard result.nkError == .success else {
-            errorMessage = DemoError(error: result.nkError).errorDescription
+            errorMessage = account.report(result.nkError)
             return
         }
 

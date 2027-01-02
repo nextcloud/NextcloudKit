@@ -29,7 +29,7 @@ struct ShareView: View {
                              internalLink: account.urlBase + "/index.php/f/" + file.fileId,
                              isDirectory: file.directory,
                              createTrigger: createTrigger) { error in
-            errorMessage = DemoError(error: error).errorDescription
+            errorMessage = account.report(error)
         }
         .navigationTitle("Sharing")
         .navigationBarTitleDisplayMode(.inline)

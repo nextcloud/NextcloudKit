@@ -88,6 +88,9 @@ final class ChunkedUploadIntegrationTests: BaseIntegrationXCTestCase {
         let original = try await readDestination()
         XCTAssertEqual(original.bytes, originalBytes)
 
+        // The server keeps the ETag of a file that is saved twice within the same second.
+        try await Task.sleep(for: .seconds(1.1))
+
         let replacementBytes = Data("replacement from matching ETag".utf8)
         try await replaceDestination(with: replacementBytes, etag: original.etag, chunkFolder: matchingFolder)
         let replacement = try await readDestination()
