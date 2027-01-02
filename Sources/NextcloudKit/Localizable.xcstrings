@@ -12065,7 +12065,7 @@
         "zh_TW" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "伺服器不接受客戶端憑證。"
+            "value" : "伺服器不接受用戶端憑證。"
           }
         }
       }
@@ -13406,7 +13406,7 @@
         "zh_TW" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "伺服器需要客戶端憑證。"
+            "value" : "伺服器需要用戶端憑證。"
           }
         }
       }

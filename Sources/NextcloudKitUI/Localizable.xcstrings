@@ -9924,7 +9924,7 @@
         "zh_TW" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "客戶端憑證"
+            "value" : "用戶端憑證"
           }
         }
       }
@@ -9983,7 +9983,7 @@
         "zh_TW" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "客戶端憑證遭拒"
+            "value" : "用戶端憑證遭拒"
           }
         }
       }
@@ -10042,7 +10042,7 @@
         "zh_TW" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "需要客戶端憑證"
+            "value" : "需要用戶端憑證"
           }
         }
       }
@@ -10588,12 +10588,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Затвори"
-          }
-        },
-        "sr-Latn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zatvori"
           }
         },
         "sv" : {
@@ -19382,12 +19376,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Завршено"
-          }
-        },
-        "sr-Latn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gotovo"
           }
         },
         "sv" : {
@@ -41551,12 +41539,6 @@
             "value" : "Промени налог"
           }
         },
-        "sr-Latn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Promeni nalog"
-          }
-        },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
@@ -46924,7 +46906,7 @@
         "zh_TW" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "伺服器拒絕存取。可能需要客戶端憑證。"
+            "value" : "伺服器拒絕存取。可能需要用戶端憑證。"
           }
         }
       }
@@ -48959,7 +48941,7 @@
         "zh_TW" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此伺服器可能需要客戶端憑證。若您的系統管理員已提供憑證，請將其匯入。"
+            "value" : "此伺服器可能需要用戶端憑證。若您的系統管理員已提供憑證，請將其匯入。"
           }
         }
       }
@@ -49018,7 +49000,7 @@
         "zh_TW" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此伺服器可能需要不同的客戶端憑證。若您的系統管理員已提供新的憑證，請將其替換為新憑證。"
+            "value" : "此伺服器可能需要不同的用戶端憑證。若您的系統管理員已提供新的憑證，請將其取代為新憑證。"
           }
         }
       }
@@ -50650,12 +50632,6 @@
             "value" : "Искористи"
           }
         },
-        "sr-Latn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Iskoristi ovu"
-          }
-        },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
@@ -50772,7 +50748,7 @@
         "zh_TW" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用客戶端憑證⋯⋯"
+            "value" : "使用用戶端憑證⋯⋯"
           }
         }
       }
